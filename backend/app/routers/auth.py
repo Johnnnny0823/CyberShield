@@ -73,7 +73,18 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
         .select_from(LoginAttempt)
         .where(LoginAttempt.email_hash == email_hash, LoginAttempt.success.is_(False), LoginAttempt.ts >= window_start)
     )
-    if failures >= s.login_max_failures:
+    ip = request.client.host if request.client else None
+    ip_hash = sha256_hex(ip) if ip else ""
+    ip_failures = (
+        db.scalar(
+            select(func.count())
+            .select_from(LoginAttempt)
+            .where(LoginAttempt.ip_hash == ip_hash, LoginAttempt.success.is_(False), LoginAttempt.ts >= window_start)
+        )
+        if ip_hash
+        else 0
+    )
+    if failures >= s.login_max_failures or ip_failures >= s.login_ip_max_failures:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "登入失敗次數過多，請稍後再試")
 
     user = db.scalar(select(User).where(User.email == email))
@@ -87,8 +98,7 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
         if ok and user
         else None
     )
-    ip = request.client.host if request.client else None
-    db.add(LoginAttempt(email_hash=email_hash, success=bool(ok and membership)))
+    db.add(LoginAttempt(email_hash=email_hash, ip_hash=ip_hash, success=bool(ok and membership)))
     if not ok or membership is None:
         audit.record(
             db, "auth.login_failed", tenant_id=None, actor_user_id=None, details={"email_sha256": email_hash}, ip=ip

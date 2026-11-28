@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app import audit
 from app.db import bind_tenant, get_db
 from app.deps import Ctx, current_ctx, writer
-from app.federation.coordinator import CATEGORIES, run_round
+from app.federation.coordinator import CATEGORIES, client_apply_feedback, run_round
 from app.models import FederationRound, FederationSubmission, Tenant, now
 
 router = APIRouter(prefix="/api/federation", tags=["federation"])
@@ -72,7 +72,10 @@ def start_round(body: RoundIn, ctx: Ctx = Depends(writer("owner")), db: Session 
         end=end,
         k_min=body.k_min,
         tenant_ids=tenant_ids,
+        feedback=False,  # never modify other tenants' findings from this request
     )
+    bind_tenant(db, ctx.tenant_id)
+    client_apply_feedback(db, ctx.tenant_id, res.round)
     bind_tenant(db, ctx.tenant_id)
     audit.record(
         db,

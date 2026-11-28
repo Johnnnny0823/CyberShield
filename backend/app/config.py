@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     session_hours: int = 12
     login_max_failures: int = 5
     login_window_minutes: int = 15
+    login_ip_max_failures: int = 20  # across all accounts from one client address (password spraying)
 
     # Upload hard limits (ADR-015)
     max_text_bytes: int = 1_000_000

@@ -3,7 +3,7 @@
 import json
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.models import AuditLog, now
@@ -46,6 +46,9 @@ def record(
     details: dict | None = None,
     ip: str | None = None,
 ) -> AuditLog:
+    # Serialize appends per tenant chain within this transaction, otherwise two concurrent writers can read the
+    # same prev_hash and fork the chain.
+    db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"audit:{tenant_id or 'system'}"})
     prev = db.scalar(
         select(AuditLog.entry_hash)
         .where(AuditLog.tenant_id == tenant_id if tenant_id else AuditLog.tenant_id.is_(None))

@@ -2,6 +2,14 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-29 — Phase 2 M1：保存成果、規格審查、回歸測試、系統自身安全基準
+
+- 第二階段規格逐字保存為 `CyberShield_AI_Phase2.md`；審查與範圍縮減見 `docs/PHASE2_REVIEW.md`、ADR-023～030；新增 `FUTURE_RESEARCH.md`、H8／H9。
+- 原始工作階段〔82a5a7〕確認停止寫入，由本工作階段接手；`a9cf69b` 的文獻修正保留。
+- 回歸測試（變更前）：`uv run pytest` **100 passed**；`npm run test:e2e` **9 passed**（3.5 分鐘）。
+- 自我安全稽核：修正 S1 密碼噴灑、S2 稽核鏈並行分叉、S3 聯防 UI 跨租戶寫入（migration 0003 加 `login_attempts.ip_hash`，並建立裝置權杖資料表供 M2 使用）。詳見 `docs/SELF_SECURITY_AUDIT.md`。
+- 變更後：`uv run pytest` **103 passed**；`uvx pip-audit` 0 個已知弱點；`npm audit` 0 個。
+
 ## 2026-11-28（晚）— 最終驗證、聯防分程序、Docker 版 E2E
 
 由 fork 工作階段在原始工作階段停止後接續（原始工作階段期間未同時寫入）。
