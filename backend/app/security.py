@@ -82,9 +82,27 @@ def redact(text: str) -> str:
     return out
 
 
+# Detection (as opposed to redaction) must be precise: code such as `password_hash: Mapped[str]` or
+# `authorized: boolean` is not a secret. Found by dogfooding (docs/PROGRESS.md 2026-11-28).
+_LITERAL_ASSIGNMENT = re.compile(
+    r"(?i)\b[A-Za-z0-9_\-]*(?:password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|client[_-]?secret)"
+    r"[A-Za-z0-9_\-]*\"?\s*[:=]\s*[\"']([^\"'\s]{8,})[\"']"
+)
+_PLACEHOLDER = re.compile(r"(?i)^(\$\{.*\}|<.*>|\{\{.*\}\}|changeme|change-me.*|your[_-].*|x{4,}|\*{4,}|example.*|dummy.*|test.*)$")
+
+
+def _looks_random(v: str) -> bool:
+    classes = sum(bool(re.search(c, v)) for c in (r"[a-z]", r"[A-Z]", r"\d", r"[^A-Za-z0-9]"))
+    return classes >= 2 and not _PLACEHOLDER.match(v)
+
+
 def contains_secret(text: str) -> list[str]:
-    """Return the names of secret patterns found (used by analyzers as evidence, never the value)."""
-    return [name for name, p in _SECRET_PATTERNS if p.search(text or "")]
+    """Names of secret patterns found (used by analyzers as evidence, never the value)."""
+    text = text or ""
+    found = [name for name, p in _SECRET_PATTERNS if name != "assignment" and p.search(text)]
+    if any(_looks_random(m.group(1)) for m in _LITERAL_ASSIGNMENT.finditer(text)):
+        found.append("assignment")
+    return found
 
 
 def excerpt(text: str, start: int = 0, end: int | None = None, radius: int = 60, limit: int = 400) -> str:

@@ -15,8 +15,9 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    database_url: str = "postgresql+psycopg://cs_app:cs_app@localhost:5433/cybershield"
-    admin_database_url: str = "postgresql+psycopg://cs_admin:cs_admin@localhost:5433/cybershield"
+    # No credentials in code: real URLs must come from the environment / .env.
+    database_url: str = "postgresql+psycopg://localhost:5433/cybershield"
+    admin_database_url: str = "postgresql+psycopg://localhost:5433/cybershield"
 
     cookie_secure: bool = True
     session_hours: int = 12

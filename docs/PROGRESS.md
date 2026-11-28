@@ -2,19 +2,50 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-28 — S0–S13 第一個完整版本
+
+### 完成內容
+- **P0**：租戶／使用者／角色、資產與掃描授權、訊息/URL 分析、Skill 稽核、MCP 稽核、程式碼掃描（內建＋Semgrep/Gitleaks/OSV/Trivy adapter＋SARIF 匯入＋worker）、AI 說明（確定性範本＋LLM 輸出驗證層）、Dashboard 與 12 個繁中頁面。
+- **P1**：統一 Finding/Evidence schema、序位排序與理由（ADR-018）、fixture「已知遭利用」證據、候選事件關聯 E1–E3、關聯圖（graph_edges＋BFS）、事件與發現事項的人工決策、雜湊鏈稽核紀錄、PostgreSQL RLS、重新掃描去重與修補驗證（未再出現且工具皆成功執行 → 標記已修補並附 rescan 證據）。
+- **P2**：加法秘密分享函式庫、聚合節點（行程內與 HTTP 容器兩種）、協調者、k_min／中止／重放去重、ADR-013 回饋（只標記、不提升信心）、H5/H6 實驗。
+- **部署**：Docker Compose（db、migrate、api、worker、frontend、node-a/b/c），容器強化設定（ADR-017）。
+
+### 測試證據（實際執行）
+
+| 項目 | 指令 | 結果 |
+|---|---|---|
+| 後端單元＋整合 | `cd backend; uv run pytest` | **98 passed**（PostgreSQL 17 測試庫） |
+| 後端 lint | `uv run ruff check .`、`uv run ruff format --check .` | 通過 |
+| 前端型別／lint／建置 | `npx tsc --noEmit`、`npx eslint src`、`npx next build` | 通過（16 個路由） |
+| E2E | `cd frontend; npm run test:e2e` | **9 passed**：登入/錯誤密碼、Dashboard 標示、資產→訊息分析→證據→AI 說明→決策、Skill+MCP（秘密不回顯）、授權掃描（worker）、事件/關聯圖/稽核鏈、聯防三家、UI 跨租戶 404、手機版面 |
+| Docker 堆疊 | `docker compose up -d --build` 後以 API 上傳 `fixtures/code/vuln-demo.zip` | worker 容器：Semgrep 1.187.0 ok（4 筆：SQLI、CMD-INJECTION、PICKLE、品質 BARE-EXCEPT）、Gitleaks v8.30.1 ok 但 0 筆（測試用假 token 熵值低，工具未判為秘密）、OSV-Scanner 2.7.1／Trivy 0.76.2 = unavailable（未配置離線漏洞庫，符合設計）、內建 secrets/deps ok；API 回應不含假 token |
+| Worker 出網封鎖 | 容器內 `urllib.request.urlopen('https://pypi.org')` | 失敗（URLError），確認無對外路由 |
+| 聯防 HTTP 節點 | 設定 `CS_FEDERATION_NODE_URLS` 後由 UI/API 執行一輪 | published，3 家參與；釣魚類總計 55、受影響 3 家，**與資料庫直接計算的明文真值相同** |
+| Dogfooding | 以內建秘密掃描掃 `backend/app`、`frontend/src` | 修正前 34 筆（全為誤報，型別宣告被當秘密）→ 修正後 0 筆；`tests/` 5 筆皆為刻意假秘密（正確偵測）。同時移除 `config.py` 預設連線字串中的帳密 |
+| 研究實驗 | `backend/experiments/h{2,4,5,6}_*.py` | 見 RESULTS；秘密偵測規則修改後重跑 H2/H4，數字不變 |
+
+### 過程中發現並修正的問題
+- `localhost` 在此 Windows 主機會先嘗試 IPv6，連 DB 延遲約 5 秒 → `.env` 改用 `127.0.0.1`。
+- git 在 D: 槽回報 dubious ownership → 使用 `git -c safe.directory=D:/CyberSC`（未修改全域設定）。
+- `with_loader_criteria` 搭配 mixin lambda 失敗 → 改為逐一對 TenantScoped 子類加條件。
+- httpx 原為 dev 依賴，導致 API 容器啟動失敗 → 移為正式依賴。
+- compose `profiles` 經 YAML anchor 合併後未生效 → 節點改為常駐並於文件說明。
+- 測試讀到 `.env` 的 Docker 節點網址 → 測試與 E2E 強制使用行程內節點。
+- 秘密偵測規則誤報（dogfooding）→ 偵測與遮蔽規則分離（遮蔽仍寬鬆）。
+
+### 協作紀錄
+同一工作目錄曾有另一個 Claude 工作階段（本工作階段的 fork）同時作業，貢獻了 `backend/scripts/smoke_stack.py`、`docs/DEPENDENCIES.md`、worker 的 `HOME=/tmp`／Semgrep 版本檢查關閉設定，以及重新掃描去重／修補驗證功能與測試；均已審閱並 commit。開發 DB 中名為 `smoke repo …` 的資產與 3 個示範租戶由該工作階段的冒煙測試建立（皆為示範／合成資料）。
+
+### 已知限制與未完成
+見 README「已知限制」「未完成清單」與 ROADMAP「切片內未完成」。
+
+### 下一步建議
+1. 文獻查證（LITERATURE）與競品比較。
+2. 建立獨立的 H2/H4 保留測試集，並招募標註者建立 H3 真值。
+3. 真實威脅情資 adapter（離線匯入）與 OSV 離線漏洞庫的更新流程。
+4. 聯防：mTLS、門檻式分享以容忍掉線。
+
 ## 2026-11-28 — 規劃階段（S-1）
 
-**完成**
-- 審閱 `CyberShield_AI_GOAL.md`、`CyberShield_AI_Research_Foundation.md`；整理衝突與可行性問題 → `SPEC_REVIEW.md`。
-- 建立 `ARCHITECTURE.md`、`THREAT_MODEL.md`、`DECISIONS.md`（ADR-001～016）、`ROADMAP.md`、`ACCEPTANCE.md`、`FEATURE_TRACEABILITY.md`、`LITERATURE.md`、`EXPERIMENT_PLAN.md`、`RESULTS.md`。
-- `git init`（branch `main`），尚未 commit。
-
-**實作／測試**：無程式碼；無測試執行。
-
-**環境量測**：Python 3.12.10、Node 22.12.0、npm 10.9.0、uv 0.13.7、Docker 28.5.1（Linux engine 運作中）、git 2.54。未安裝：pnpm、Semgrep、Gitleaks、Trivy、OSV-Scanner、psql。
-
-**已知風險**
-- 文獻尚未連網查證（LITERATURE 多數 ⬜/🟨）。
-- 掃描器需裝在 worker 容器內才能實跑（ADR-008）。
-
-**下一步**：S0 基礎設施（monorepo 骨架、compose PostgreSQL、healthz、測試框架、README）。
+- 審閱兩份規格並整理衝突 → `SPEC_REVIEW.md`；建立架構、威脅模型、ADR、路線圖、驗收、追溯、文獻、實驗計畫文件；`git init`。
+- 環境量測：Python 3.12.10、Node 22.12.0、npm 10.9.0、uv 0.13.7、Docker 28.5.1、git 2.54；主機未安裝 Semgrep/Gitleaks/Trivy/OSV-Scanner（之後改裝在 worker 容器）。

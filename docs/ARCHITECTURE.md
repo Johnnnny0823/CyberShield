@@ -1,6 +1,6 @@
 # 系統架構（ARCHITECTURE）
 
-> 狀態：**設計（尚未實作）**｜2026-11-28｜依據 GOAL §3、§7 與 RF §5；決策細節見 `DECISIONS.md`。
+> 狀態：**已實作 v0.1**（與設計差異見 DECISIONS ADR-017～022）｜2026-11-28｜依據 GOAL §3、§7 與 RF §5；決策細節見 `DECISIONS.md`。
 
 ## 1. 設計原則
 
@@ -59,7 +59,7 @@ backend/                 FastAPI（Python 3.12，uv 管理，lockfile 鎖版）
     ai/                  Provider 介面：TemplateProvider（預設）、LLMProvider（選用）
     jobs/                DB 佇列、worker 進入點、子行程沙箱封裝
   tests/{unit,integration,security}
-federation/              秘密分享函式庫、aggregator 服務、reconstructor、實驗腳本
+（實作上聯防程式位於 backend/app/federation/，實驗位於 backend/experiments/）
 frontend/                Next.js（App Router、TypeScript）
   e2e/                   Playwright
 fixtures/                合成資料集（每個子目錄附 DATASET_CARD.md）
@@ -107,7 +107,7 @@ docker-compose.yml       db、api、worker、frontend；profile `federation` 啟
 ## 7. 部署
 
 - 開發：`docker compose up`（PostgreSQL 容器 + 本機 uv/npm 熱重載皆可）。
-- 容器：非 root、不使用 `privileged`、不掛載宿主敏感路徑與 Docker socket、worker `network_mode: none`。
+- 容器：非 root、唯讀根目錄、`cap_drop: ALL`、`no-new-privileges`，不使用 `privileged`，不掛載宿主敏感路徑與 Docker socket；worker 只接 `internal` 網路（ADR-017）。
 - 已知環境（2026-11-28 量測）：Python 3.12.10、Node 22.12.0、npm 10.9.0、uv 0.13.7、Docker 28.5.1（Linux engine 運作中）、git 2.54；Semgrep/Gitleaks/Trivy/OSV-Scanner **未安裝**。
 
 ## 8. NIST CSF 2.0 對應（引自 RF §8，不宣稱符合認證）

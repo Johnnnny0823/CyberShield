@@ -84,7 +84,7 @@ cd frontend; npm ci; npm run dev
 
 | 類型 | 指令 | 最近結果（2026-11-28） |
 |---|---|---|
-| 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 91 passed |
+| 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 98 passed |
 | Lint | `cd backend; uv run ruff check .` ／ `cd frontend; npx eslint src; npx tsc --noEmit` | 通過 |
 | E2E（Playwright，自動啟動獨立的 `cybershield_e2e` 資料庫、API＋worker、前端） | `cd frontend; npx playwright install chromium; npm run test:e2e` | 9 passed |
 | Docker 冒煙測試（對執行中的 compose 堆疊） | `cd backend; uv run python scripts/smoke_stack.py`（需 `CS_DEMO_PASSWORD`） | 見 PROGRESS |
