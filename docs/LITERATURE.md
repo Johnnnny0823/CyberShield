@@ -6,7 +6,7 @@
 
 | 編號 | 文獻（簡稱） | 類型 | 系統用途 | RF 自述 | 待查事項 | 狀態 |
 |---|---|---|---|---|---|---|
-| R1 | Rombaldo Junior, Becker, Johnson — *Unaware, Unfunded, Untrained and Unsupported* (arXiv 2309.17186; J. Cybersecurity) | 期刊 SLR | 問題背景 | 頁面存取受限，依摘要整理 | **納入研究數不一致（RF 53 vs 摘要 132）**；正式出版頁未確認 | 🟨 |
+| R1 | Rombaldo Junior, Becker, Johnson — *Unaware, Unfunded, Untrained and Unsupported* (arXiv 2309.17186; J. Cybersecurity) | 期刊 SLR | 問題背景 | 頁面存取受限，依摘要整理 | 全文已核對：**納入 132 篇（RF 的 53 篇有誤）**；正式出版頁未確認 | 🟨 |
 | R2 | Heidt, Gerlach, Buxmann (2019), ISF 21(6):1285–1305 | 期刊 | 問題背景 | 已列書目 | 已查：DOI、卷期、頁碼一致 | 🟨 |
 | R3 | NIST SP 1300 CSF 2.0 Small Business Quick-Start (2024-02) | 官方指南 | 功能對應 | 已列 DOI | 已查：DOI 有效、版本 2024-02 | 🟨 |
 | R4 | Edelman, Bono, Peng, Rodriguez, Ho (2024) Copilot for Security RCT, SSRN 4648700 | 工作論文 | H1 對照設計參考 | 非已確認同儕審查；利益關係 | 已查：仍為工作論文，作者皆為 Microsoft | 🟨 |
@@ -19,7 +19,7 @@
 | R11 | Bonawitz, Ivanov, Kreuter, Marcedone, McMahan, Patel, Ramage, Segal, Seth (2017) ACM CCS pp. 1175–1191 | 會議 | F9 理論 | 原文為 ML | 已查：作者全名；該協定容忍掉線、本專案未做到 | 🟨 |
 | R12 | NSA AISC (2026-05-20) CSI *MCP: Security Design Considerations for AI-Driven Automation*, U/OO/6030316-26 v1.0 | 官方指引 | F4 規則依據 | 非論文 | 已查：日期、名稱、連結；完整 PDF 未逐段核對 | 🟨 |
 | R13 | OWASP MCP Security Cheat Sheet（取用 2026-11-28） | 社群指南 | F3/F4 規則依據 | 非論文 | 已查：存在；持續更新文件，另有 OWASP MCP Top 10 | 🟨 |
-| R14 | Jacobs, Romanosky, Edwards, Roytman, Adjerid — EPSS (arXiv 1908.04856) | 期刊 | F6 對照基準 | AUC 0.838 | **Digital Threats 正式版與 AUC 0.838 皆未能確認，暫不得引用此數字** | 🟨 |
+| R14 | Jacobs, Romanosky, Edwards, Roytman, Adjerid — EPSS (arXiv 1908.04856) | 期刊 | F6 對照基準 | AUC 0.838 | arXiv 版全文無 0.838；Digital Threats 正式版未取得，**不得引用此數字** | 🟨 |
 | — | 競賽作品「可抵禦進階持續性攻擊的協同入侵偵測系統」 | 未取得 | — | 未取得原文 | 取得原文前不得引用 | ❌ |
 
 ## 競品與既有平台（RF §4）

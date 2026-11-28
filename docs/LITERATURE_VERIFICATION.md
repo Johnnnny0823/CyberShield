@@ -25,6 +25,12 @@
 | R11 | Bonawitz、Ivanov、Kreuter、Marcedone、McMahan、Patel、Ramage、Segal、Seth，ACM CCS 2017 pp. 1175–1191，DOI 10.1145/3133956.3133982。協定在誠實但好奇與惡意伺服器設定下有證明，且**容忍任意使用者掉線**。 | 與 RF 一致。**對照本專案**：本專案的 n-of-n 分享不容忍掉線、未對惡意伺服器證明——這正是 README 未完成清單的「門檻式分享／掉線容錯」。 | 🟨 |
 | R13 | OWASP Cheat Sheet Series *MCP Security Cheat Sheet*（cheatsheetseries.owasp.org），內容為 MCP 客戶端、伺服器與連線的最佳實務。另有 OWASP GenAI 專案的第三方 MCP 伺服器使用指南（2025-11-04）與 *OWASP MCP Top 10*（CC BY-NC-SA 4.0）。 | 只讀到頁面片段；cheat sheet 為持續更新文件，引用時應註明取用日期（2026-11-28）。 | 🟨 |
 
+## 全文核對（第三輪）
+
+- **R1**：arXiv HTML v2 全文寫明「1090 篇中篩出 132 篇」「132 studies were included in the final review」。**RF 的「53 篇納入研究」不正確**（53 很可能是討論資金不足的研究數，未逐字核對）。引用時請用 132。
+- **R14**：arXiv 1908.04856（BlackHat 2019 版）全文抽取後**沒有出現 0.838**，AUC 只在圖表中呈現；Digital Threats 2021 正式版無法取得。**AUC 0.838 仍不得引用**。
+- **R7**：DOI 10.1109/SP46214.2022.9833571 會轉向 IEEE Xplore 9833571，但 IEEE 拒絕自動化存取，標題與頁碼未能確認。
+
 ## 仍未查證
 
 競賽作品「可抵禦進階持續性攻擊的協同入侵偵測系統」（未取得原文，維持 ❌）。所有條目的**全文**都尚未閱讀，因此沒有 ✅。競品比較見 [COMPETITIVE_LANDSCAPE.md](COMPETITIVE_LANDSCAPE.md)。
