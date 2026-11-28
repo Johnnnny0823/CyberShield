@@ -1,5 +1,20 @@
 name: cybershield
 
+# Hardening applied to every app container (THREAT_MODEL §3, ADR-007): non-root, no new privileges,
+# all capabilities dropped, read-only root filesystem, no Docker socket, no host mounts.
+x-hardening: &hardening
+  read_only: true
+  tmpfs: ["/tmp"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+x-app-env: &app-env
+  CS_DATABASE_URL: postgresql+psycopg://cs_app:${CS_APP_PASSWORD}@db:5432/${POSTGRES_DB:-cybershield}
+  CS_ADMIN_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cs_admin}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-cybershield}
+  CS_COOKIE_SECURE: ${CS_COOKIE_SECURE:-false}
+  CS_DEMO_PASSWORD: ${CS_DEMO_PASSWORD:-}
+
 services:
   db:
     image: postgres:17-alpine
@@ -17,10 +32,87 @@ services:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 3s
       retries: 20
+    networks: [backend, scan]
+
+  migrate:
+    <<: *hardening
+    restart: "no"
+    build: { context: ., dockerfile: backend/Dockerfile, target: base }
+    image: cybershield-backend:0.1.0
+    command: ["alembic", "upgrade", "head"]
+    environment: *app-env
+    depends_on: { db: { condition: service_healthy } }
     networks: [backend]
+
+  api:
+    <<: *hardening
+    image: cybershield-backend:0.1.0
+    environment:
+      <<: *app-env
+      CS_FEDERATION_NODE_URLS: ${CS_FEDERATION_NODE_URLS:-}
+      CS_NODE_COORDINATOR_TOKEN: ${CS_NODE_COORDINATOR_TOKEN:-}
+      CS_NODE_CLIENT_TOKEN: ${CS_NODE_CLIENT_TOKEN:-}
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    ports: ["127.0.0.1:8000:8000"]
+    networks: [backend, federation]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 5s
+      retries: 20
+
+  worker:
+    <<: *hardening
+    build: { context: ., dockerfile: backend/Dockerfile, target: worker }
+    image: cybershield-worker:0.1.0
+    environment:
+      <<: *app-env
+      CS_SCAN_TIMEOUT_SECONDS: "120"
+      HOME: /tmp
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    # Internal-only network: the worker reaches the DB but has NO route to the internet (T10).
+    networks: [scan]
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 256
+
+  frontend:
+    <<: *hardening
+    build: { context: frontend, args: { CS_API_URL: "http://api:8000" } }
+    image: cybershield-frontend:0.1.0
+    tmpfs: ["/tmp", "/app/.next/cache"]
+    depends_on: { api: { condition: service_healthy } }
+    ports: ["127.0.0.1:3000:3000"]
+    networks: [backend]
+
+  # --- P2 research prototype: three aggregation nodes (same host = SIMULATED trust domains).
+  # Used by the API only when CS_FEDERATION_NODE_URLS is set; otherwise nodes run in-process (simulated). ---
+  node-a: &node
+    <<: *hardening
+    image: cybershield-backend:0.1.0
+    command: ["uvicorn", "app.federation.node:app", "--host", "0.0.0.0", "--port", "8100"]
+    environment:
+      CS_NODE_ID: node-a
+      CS_NODE_COORDINATOR_TOKEN: ${CS_NODE_COORDINATOR_TOKEN:?set in .env}
+      CS_NODE_CLIENT_TOKEN: ${CS_NODE_CLIENT_TOKEN:?set in .env}
+    networks: [federation]
+  node-b:
+    <<: *node
+    environment:
+      CS_NODE_ID: node-b
+      CS_NODE_COORDINATOR_TOKEN: ${CS_NODE_COORDINATOR_TOKEN:?set in .env}
+      CS_NODE_CLIENT_TOKEN: ${CS_NODE_CLIENT_TOKEN:?set in .env}
+  node-c:
+    <<: *node
+    environment:
+      CS_NODE_ID: node-c
+      CS_NODE_COORDINATOR_TOKEN: ${CS_NODE_COORDINATOR_TOKEN:?set in .env}
+      CS_NODE_CLIENT_TOKEN: ${CS_NODE_CLIENT_TOKEN:?set in .env}
 
 volumes:
   dbdata:
 
 networks:
   backend:
+  federation:
+  scan:
+    internal: true

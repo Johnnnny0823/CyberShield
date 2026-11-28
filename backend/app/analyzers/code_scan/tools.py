@@ -46,6 +46,7 @@ def _env(tmp: str) -> dict:
         "USERPROFILE": tmp,
         "XDG_CACHE_HOME": tmp,
         "SEMGREP_SEND_METRICS": "off",
+        "SEMGREP_ENABLE_VERSION_CHECK": "0",
         "NO_COLOR": "1",
         "PYTHONIOENCODING": "utf-8",
     }
@@ -76,7 +77,7 @@ def run_tool(cmd: list[str], cwd: str, timeout: int | None = None) -> tuple[int,
 
 def _version(binary: str, args: list[str]) -> str:
     try:
-        rc, out, err = run_tool([binary, *args], cwd=tempfile.gettempdir(), timeout=30)
+        rc, out, err = run_tool([binary, *args], cwd=tempfile.gettempdir(), timeout=90)
         text = (out or err).decode("utf-8", "replace").strip().splitlines()
         return text[0][:80] if text else "unknown"
     except Exception:  # noqa: BLE001

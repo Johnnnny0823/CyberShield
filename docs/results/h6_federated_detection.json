@@ -1,0 +1,241 @@
+{
+  "experiment": "H6 federated vs single-company detection of a shared campaign",
+  "status": "simulated (synthetic Poisson streams with assumed parameters)",
+  "params": {
+    "windows": 60,
+    "train_windows": 20,
+    "base_rate_range": [
+      2.0,
+      6.0
+    ],
+    "seeds": 200,
+    "t0_range": [
+      30,
+      45
+    ],
+    "threshold": "mean+3*sd of training windows",
+    "campaign": "every company receives +Poisson(delta) per window from t0"
+  },
+  "results": [
+    {
+      "N": 3,
+      "campaign_delta_per_company": 1.0,
+      "seeds": 200,
+      "secure_equals_plaintext_checked": true,
+      "federated": {
+        "detection_rate": 0.605,
+        "mttd_median_windows": 5,
+        "mttd_mean_windows": 7.289,
+        "false_alarm_rate_per_window": 0.0125
+      },
+      "single_company": {
+        "detection_rate": 0.545,
+        "mttd_median_windows": 9,
+        "mttd_mean_windows": 9.037,
+        "false_alarm_rate_per_window": 0.0126
+      },
+      "any_company_first": {
+        "detection_rate": 0.875,
+        "mttd_median_windows": 5,
+        "mttd_mean_windows": 6.12
+      }
+    },
+    {
+      "N": 3,
+      "campaign_delta_per_company": 2.0,
+      "seeds": 200,
+      "secure_equals_plaintext_checked": true,
+      "federated": {
+        "detection_rate": 0.92,
+        "mttd_median_windows": 3.0,
+        "mttd_mean_windows": 4.158,
+        "false_alarm_rate_per_window": 0.0075
+      },
+      "single_company": {
+        "detection_rate": 0.78,
+        "mttd_median_windows": 4.0,
+        "mttd_mean_windows": 5.795,
+        "false_alarm_rate_per_window": 0.0109
+      },
+      "any_company_first": {
+        "detection_rate": 0.98,
+        "mttd_median_windows": 1.5,
+        "mttd_mean_windows": 3.398
+      }
+    },
+    {
+      "N": 3,
+      "campaign_delta_per_company": 3.0,
+      "seeds": 200,
+      "secure_equals_plaintext_checked": true,
+      "federated": {
+        "detection_rate": 1.0,
+        "mttd_median_windows": 1.0,
+        "mttd_mean_windows": 1.855,
+        "false_alarm_rate_per_window": 0.0081
+      },
+      "single_company": {
+        "detection_rate": 0.915,
+        "mttd_median_windows": 3,
+        "mttd_mean_windows": 4.355,
+        "false_alarm_rate_per_window": 0.0124
+      },
+      "any_company_first": {
+        "detection_rate": 1.0,
+        "mttd_median_windows": 1.0,
+        "mttd_mean_windows": 1.415
+      }
+    },
+    {
+      "N": 5,
+      "campaign_delta_per_company": 1.0,
+      "seeds": 200,
+      "secure_equals_plaintext_checked": false,
+      "federated": {
+        "detection_rate": 0.715,
+        "mttd_median_windows": 6,
+        "mttd_mean_windows": 7.175,
+        "false_alarm_rate_per_window": 0.0091
+      },
+      "single_company": {
+        "detection_rate": 0.565,
+        "mttd_median_windows": 7,
+        "mttd_mean_windows": 8.496,
+        "false_alarm_rate_per_window": 0.0124
+      },
+      "any_company_first": {
+        "detection_rate": 0.965,
+        "mttd_median_windows": 3,
+        "mttd_mean_windows": 4.29
+      }
+    },
+    {
+      "N": 5,
+      "campaign_delta_per_company": 2.0,
+      "seeds": 200,
+      "secure_equals_plaintext_checked": false,
+      "federated": {
+        "detection_rate": 0.975,
+        "mttd_median_windows": 1,
+        "mttd_mean_windows": 2.451,
+        "false_alarm_rate_per_window": 0.0088
+      },
+      "single_company": {
+        "detection_rate": 0.825,
+        "mttd_median_windows": 6,
+        "mttd_mean_windows": 7.079,
+        "false_alarm_rate_per_window": 0.0123
+      },
+      "any_company_first": {
+        "detection_rate": 1.0,
+        "mttd_median_windows": 1.0,
+        "mttd_mean_windows": 1.61
+      }
+    },
+    {
+      "N": 5,
+      "campaign_delta_per_company": 3.0,
+      "seeds": 200,
+      "secure_equals_plaintext_checked": false,
+      "federated": {
+        "detection_rate": 1.0,
+        "mttd_median_windows": 0.0,
+        "mttd_mean_windows": 0.7,
+        "false_alarm_rate_per_window": 0.0071
+      },
+      "single_company": {
+        "detection_rate": 0.91,
+        "mttd_median_windows": 2.0,
+        "mttd_mean_windows": 3.912,
+        "false_alarm_rate_per_window": 0.0121
+      },
+      "any_company_first": {
+        "detection_rate": 1.0,
+        "mttd_median_windows": 0.0,
+        "mttd_mean_windows": 0.575
+      }
+    },
+    {
+      "N": 10,
+      "campaign_delta_per_company": 1.0,
+      "seeds": 200,
+      "secure_equals_plaintext_checked": false,
+      "federated": {
+        "detection_rate": 0.885,
+        "mttd_median_windows": 4,
+        "mttd_mean_windows": 4.87,
+        "false_alarm_rate_per_window": 0.008
+      },
+      "single_company": {
+        "detection_rate": 0.535,
+        "mttd_median_windows": 8,
+        "mttd_mean_windows": 8.86,
+        "false_alarm_rate_per_window": 0.0127
+      },
+      "any_company_first": {
+        "detection_rate": 0.99,
+        "mttd_median_windows": 1.0,
+        "mttd_mean_windows": 1.99
+      }
+    },
+    {
+      "N": 10,
+      "campaign_delta_per_company": 2.0,
+      "seeds": 200,
+      "secure_equals_plaintext_checked": false,
+      "federated": {
+        "detection_rate": 0.995,
+        "mttd_median_windows": 0,
+        "mttd_mean_windows": 0.643,
+        "false_alarm_rate_per_window": 0.0074
+      },
+      "single_company": {
+        "detection_rate": 0.775,
+        "mttd_median_windows": 4,
+        "mttd_mean_windows": 6.006,
+        "false_alarm_rate_per_window": 0.0127
+      },
+      "any_company_first": {
+        "detection_rate": 1.0,
+        "mttd_median_windows": 0.0,
+        "mttd_mean_windows": 0.565
+      }
+    },
+    {
+      "N": 10,
+      "campaign_delta_per_company": 3.0,
+      "seeds": 200,
+      "secure_equals_plaintext_checked": false,
+      "federated": {
+        "detection_rate": 1.0,
+        "mttd_median_windows": 0.0,
+        "mttd_mean_windows": 0.09,
+        "false_alarm_rate_per_window": 0.008
+      },
+      "single_company": {
+        "detection_rate": 0.94,
+        "mttd_median_windows": 2.0,
+        "mttd_mean_windows": 4.266,
+        "false_alarm_rate_per_window": 0.0119
+      },
+      "any_company_first": {
+        "detection_rate": 1.0,
+        "mttd_median_windows": 0.0,
+        "mttd_mean_windows": 0.13
+      }
+    }
+  ],
+  "env": {
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "commit": "49ebab3",
+    "run_at": "2026-11-28T14:00:41+00:00"
+  },
+  "caveats": [
+    "Assumes the campaign hits all N companies equally; real campaigns are heterogeneous.",
+    "Counts are independent Poisson; real event counts are bursty and correlated.",
+    "'any_company_first' requires seeing every company's local alert, i.e. it is NOT privacy-preserving."
+  ]
+}

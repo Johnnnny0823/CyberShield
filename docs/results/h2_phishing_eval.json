@@ -1,0 +1,270 @@
+{
+  "experiment": "H2 multi-signal phishing detection (ablation)",
+  "status": "simulated (synthetic author-written dataset; optimistic bias, not real-world performance)",
+  "dataset": {
+    "path": "fixtures\\datasets\\phishing_zh_v1.jsonl",
+    "sha256": "d3b587a6e35801848f8840a1db9e8a28ddf20bdf9ac1579622e24bf2b7978b63",
+    "n": 40,
+    "positives": 20
+  },
+  "decision_rule": "phishing if >=1 high/critical OR >=2 medium findings within the condition's rule subset",
+  "conditions": {
+    "intel_only": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 16,
+      "tn": 20,
+      "errors": [
+        {
+          "id": "p04",
+          "type": "fn"
+        },
+        {
+          "id": "p05",
+          "type": "fn"
+        },
+        {
+          "id": "p06",
+          "type": "fn"
+        },
+        {
+          "id": "p07",
+          "type": "fn"
+        },
+        {
+          "id": "p08",
+          "type": "fn"
+        },
+        {
+          "id": "p09",
+          "type": "fn"
+        },
+        {
+          "id": "p10",
+          "type": "fn"
+        },
+        {
+          "id": "p11",
+          "type": "fn"
+        },
+        {
+          "id": "p12",
+          "type": "fn"
+        },
+        {
+          "id": "p13",
+          "type": "fn"
+        },
+        {
+          "id": "p14",
+          "type": "fn"
+        },
+        {
+          "id": "p15",
+          "type": "fn"
+        },
+        {
+          "id": "p16",
+          "type": "fn"
+        },
+        {
+          "id": "p17",
+          "type": "fn"
+        },
+        {
+          "id": "p18",
+          "type": "fn"
+        },
+        {
+          "id": "p20",
+          "type": "fn"
+        }
+      ],
+      "precision": 1.0,
+      "recall": 0.2,
+      "f1": 0.3333,
+      "false_positive_rate": 0.0
+    },
+    "url_rules_only": {
+      "tp": 8,
+      "fp": 0,
+      "fn": 12,
+      "tn": 20,
+      "errors": [
+        {
+          "id": "p01",
+          "type": "fn"
+        },
+        {
+          "id": "p02",
+          "type": "fn"
+        },
+        {
+          "id": "p03",
+          "type": "fn"
+        },
+        {
+          "id": "p07",
+          "type": "fn"
+        },
+        {
+          "id": "p09",
+          "type": "fn"
+        },
+        {
+          "id": "p10",
+          "type": "fn"
+        },
+        {
+          "id": "p12",
+          "type": "fn"
+        },
+        {
+          "id": "p15",
+          "type": "fn"
+        },
+        {
+          "id": "p16",
+          "type": "fn"
+        },
+        {
+          "id": "p17",
+          "type": "fn"
+        },
+        {
+          "id": "p19",
+          "type": "fn"
+        },
+        {
+          "id": "p20",
+          "type": "fn"
+        }
+      ],
+      "precision": 1.0,
+      "recall": 0.4,
+      "f1": 0.5714,
+      "false_positive_rate": 0.0
+    },
+    "text_rules_only": {
+      "tp": 15,
+      "fp": 2,
+      "fn": 5,
+      "tn": 18,
+      "errors": [
+        {
+          "id": "p07",
+          "type": "fn"
+        },
+        {
+          "id": "p10",
+          "type": "fn"
+        },
+        {
+          "id": "p12",
+          "type": "fn"
+        },
+        {
+          "id": "p15",
+          "type": "fn"
+        },
+        {
+          "id": "p16",
+          "type": "fn"
+        },
+        {
+          "id": "b14",
+          "type": "fp"
+        },
+        {
+          "id": "b16",
+          "type": "fp"
+        }
+      ],
+      "precision": 0.8824,
+      "recall": 0.75,
+      "f1": 0.8108,
+      "false_positive_rate": 0.1
+    },
+    "combined": {
+      "tp": 15,
+      "fp": 2,
+      "fn": 5,
+      "tn": 18,
+      "errors": [
+        {
+          "id": "p07",
+          "type": "fn"
+        },
+        {
+          "id": "p10",
+          "type": "fn"
+        },
+        {
+          "id": "p12",
+          "type": "fn"
+        },
+        {
+          "id": "p15",
+          "type": "fn"
+        },
+        {
+          "id": "p16",
+          "type": "fn"
+        },
+        {
+          "id": "b14",
+          "type": "fp"
+        },
+        {
+          "id": "b16",
+          "type": "fp"
+        }
+      ],
+      "precision": 0.8824,
+      "recall": 0.75,
+      "f1": 0.8108,
+      "false_positive_rate": 0.1
+    }
+  },
+  "combined_per_channel": {
+    "sms": {
+      "tp": 5,
+      "fp": 1,
+      "fn": 1,
+      "tn": 2,
+      "precision": 0.8333,
+      "recall": 0.8333,
+      "f1": 0.8333
+    },
+    "email": {
+      "tp": 8,
+      "fp": 1,
+      "fn": 2,
+      "tn": 12,
+      "precision": 0.8889,
+      "recall": 0.8,
+      "f1": 0.8421
+    },
+    "line": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 2,
+      "tn": 4,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667
+    }
+  },
+  "latency_ms": {
+    "median": 0.078,
+    "max": 50.367
+  },
+  "env": {
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "commit": "49ebab3",
+    "run_at": "2026-11-28T13:59:52+00:00"
+  }
+}

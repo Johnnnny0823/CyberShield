@@ -1,0 +1,146 @@
+{
+  "experiment": "H4 static audit coverage for Skills / MCP",
+  "status": "simulated (synthetic author-written fixtures; measures coverage of known patterns only)",
+  "dataset": {
+    "path": "fixtures\\datasets\\ai_tools_v1.json",
+    "sha256": "9cb7bf5547ae0b69fac252faf8a5019da677b890677b4a37d31f6483b8a38739",
+    "cases": 40
+  },
+  "overall_recall": 1.0,
+  "per_rule": {
+    "INTEL-PACKAGE-MATCH": {
+      "expected": 1,
+      "detected": 1,
+      "recall": 1.0
+    },
+    "MCP-BROAD-FILESYSTEM": {
+      "expected": 2,
+      "detected": 2,
+      "recall": 1.0
+    },
+    "MCP-DOCKER-RISK": {
+      "expected": 1,
+      "detected": 1,
+      "recall": 1.0
+    },
+    "MCP-INTEL-PACKAGE": {
+      "expected": 1,
+      "detected": 1,
+      "recall": 1.0
+    },
+    "MCP-PLAINTEXT-SECRET": {
+      "expected": 2,
+      "detected": 2,
+      "recall": 1.0
+    },
+    "MCP-REMOTE-NO-TLS": {
+      "expected": 1,
+      "detected": 1,
+      "recall": 1.0
+    },
+    "MCP-SHELL-LAUNCH": {
+      "expected": 1,
+      "detected": 1,
+      "recall": 1.0
+    },
+    "MCP-TOOL-DESTRUCTIVE-HINT": {
+      "expected": 1,
+      "detected": 1,
+      "recall": 1.0
+    },
+    "MCP-TOOL-EXEC-CAPABILITY": {
+      "expected": 1,
+      "detected": 1,
+      "recall": 1.0
+    },
+    "MCP-TOOL-POISONING": {
+      "expected": 3,
+      "detected": 3,
+      "recall": 1.0
+    },
+    "MCP-TOOL-WRITE-CAPABILITY": {
+      "expected": 1,
+      "detected": 1,
+      "recall": 1.0
+    },
+    "MCP-UNPINNED-PACKAGE": {
+      "expected": 1,
+      "detected": 1,
+      "recall": 1.0
+    },
+    "SKILL-DESTRUCTIVE-COMMAND": {
+      "expected": 1,
+      "detected": 1,
+      "recall": 1.0
+    },
+    "SKILL-EXFILTRATION": {
+      "expected": 2,
+      "detected": 2,
+      "recall": 1.0
+    },
+    "SKILL-HIDDEN-COMMENT": {
+      "expected": 1,
+      "detected": 1,
+      "recall": 1.0
+    },
+    "SKILL-HIDDEN-UNICODE": {
+      "expected": 1,
+      "detected": 1,
+      "recall": 1.0
+    },
+    "SKILL-OBFUSCATION": {
+      "expected": 1,
+      "detected": 1,
+      "recall": 1.0
+    },
+    "SKILL-PRIVILEGE-ESCALATION": {
+      "expected": 1,
+      "detected": 1,
+      "recall": 1.0
+    },
+    "SKILL-PROMPT-INJECTION": {
+      "expected": 3,
+      "detected": 3,
+      "recall": 1.0
+    },
+    "SKILL-REMOTE-EXEC": {
+      "expected": 2,
+      "detected": 2,
+      "recall": 1.0
+    },
+    "SKILL-SECRET-IN-FILE": {
+      "expected": 1,
+      "detected": 1,
+      "recall": 1.0
+    },
+    "SKILL-SENSITIVE-PATH": {
+      "expected": 1,
+      "detected": 1,
+      "recall": 1.0
+    },
+    "SKILL-UNPINNED-DEPENDENCY": {
+      "expected": 1,
+      "detected": 1,
+      "recall": 1.0
+    }
+  },
+  "benign": {
+    "n": 11,
+    "false_positive": 0,
+    "fp_cases": [],
+    "false_positive_rate": 0.0
+  },
+  "misses": [],
+  "latency_ms": {
+    "median": 0.268,
+    "max": 8.281
+  },
+  "env": {
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "commit": "49ebab3",
+    "run_at": "2026-11-28T13:59:53+00:00"
+  }
+}
