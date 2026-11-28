@@ -1,26 +1,126 @@
 # CyberShield AI
 
-面向中小企業的主動式資安風險管理與決策支援平台（研究原型）。核心理念：資安普及化。
+面向中小企業的主動式資安風險管理與決策支援平台，同時也是研究原型。核心理念是**資安普及化（Cybersecurity Democratization）**。
 
-> **目前狀態：規劃完成，尚未實作任何功能。** 本系統不宣稱取代資安專家或保證安全。
+系統整合釣魚訊息／URL 靜態分析、AI Skill 與 MCP 設定稽核、授權原始碼與依賴掃描，將**可驗證的證據**轉為依資產脈絡排序的處置建議，並保留人工審核與完整稽核紀錄。另含一個以加法秘密分享實作、**在單機模擬**的跨企業威脅統計原型。
 
-## 文件導覽
+> **定位與限制**：本系統用來降低日常資安維運負擔，**不保證安全，也不取代資安專家**、SOC/MDR 或 24 小時監控。所有分析皆為靜態分析，未偵測到風險不代表安全。AI 只依結構化證據產生說明，不會自動執行任何處置。研究成效請以 [docs/RESULTS.md](docs/RESULTS.md) 為準（多數為模擬或尚未驗證）。
 
-| 文件 | 內容 |
-|---|---|
-| `CyberShield_AI_GOAL.md` | 工程實作規格（正式依據） |
-| `CyberShield_AI_Research_Foundation.md` | 研究理念、文獻、假設（正式依據） |
-| `docs/SPEC_REVIEW.md` | 規格衝突、可行性與替代方案 |
-| `docs/ARCHITECTURE.md` | 架構、資料模型、信任邊界 |
-| `docs/THREAT_MODEL.md` | 威脅模型與控制 |
-| `docs/DECISIONS.md` | 技術決策（ADR） |
-| `docs/ROADMAP.md` | 垂直切片路線圖 |
-| `docs/ACCEPTANCE.md` | 驗收標準 |
-| `docs/FEATURE_TRACEABILITY.md` | 功能—研究追溯 |
-| `docs/LITERATURE.md` | 文獻與查證狀態 |
-| `docs/EXPERIMENT_PLAN.md` / `docs/RESULTS.md` | 實驗設計與結果 |
-| `docs/PROGRESS.md` | 進度與測試紀錄 |
+## 功能狀態
 
-## 啟動與測試
+| 範圍 | 功能 | 狀態 |
+|---|---|---|
+| P0 | 租戶隔離（ORM＋PostgreSQL RLS）、RBAC、CSRF、argon2id、雜湊鏈稽核紀錄 | ✅ 已實作並測試 |
+| P0 | 企業資產管理與掃描授權紀錄 | ✅ |
+| P0 | 釣魚訊息／URL 靜態分析（繁中＋英文規則、IDN 同形、仿冒網域、品牌不符） | ✅（威脅情資為**本地 fixture**） |
+| P0 | AI Skill 靜態稽核（安全解壓、提示注入、外傳、遠端執行、版本差異） | ✅ |
+| P0 | MCP 設定與工具描述稽核（秘密遮蔽、未鎖版、過寬權限、工具投毒） | ✅ |
+| P0 | 授權原始碼／依賴掃描：內建秘密與依賴檢查、Semgrep（自有規則）、Gitleaks、SARIF 匯入 | ✅ worker 容器實跑 |
+| P0 | OSV-Scanner、Trivy | ⚠️ 已安裝於 worker，但**未配置離線漏洞庫時顯示 unavailable**（預設不連網） |
+| P0 | AI 風險說明 | ✅ 確定性範本；⚠️ **外部 LLM 未整合**（僅有輸出驗證層與測試替身） |
+| P0 | 繁中管理 Dashboard 與各功能頁 | ✅ Playwright E2E |
+| P1 | 統一 Finding/Evidence schema、序位風險排序與理由、候選事件關聯、關聯圖、人工審核 | ✅ |
+| P2 | 3 家合成企業聯防：n-of-n 加法秘密分享、3 個聚合節點（HTTP 容器或行程內）、k_min、中止處理 | ✅ 研究原型（模擬信任域） |
+| P2 | 正確性與效能實驗（H5）、早期預警模擬（H6） | ✅ 結果見 RESULTS |
+| — | Gmail/Outlook 整合、LINE Bot、真實威脅情資 feed、SSO | ❌ 未實作（見[未完成清單](#未完成清單)） |
 
-S0 完成後補上。
+## 快速開始（Docker，建議）
+
+需求：Docker（含 Compose v2）。
+
+```powershell
+Copy-Item .env.example .env
+```
+
+編輯 `.env`，把所有 `change-me-*` 換成隨機值，並設定 `CS_DEMO_PASSWORD`。接著：
+
+```powershell
+docker compose up -d --build
+```
+
+```powershell
+docker compose exec api python -m app.cli seed-demo
+```
+
+開啟 <http://127.0.0.1:3000>，以 `owner@demo-a.test`（或 `-b`、`-c`）和 `CS_DEMO_PASSWORD` 登入。示範租戶與資料都會標示為「示範資料」。
+
+建立真實企業的擁有者帳號：
+
+```powershell
+docker compose exec -it api python -m app.cli create-tenant --name "我的公司" --email owner@example.com
+```
+
+服務：`db`（PostgreSQL 17，僅綁 127.0.0.1:5433）、`migrate`、`api`（:8000）、`worker`（位於 internal 網路，**無法連外**，內含 Gitleaks v8.30.1、Semgrep 1.187.0、OSV-Scanner 2.7.1、Trivy 0.76.2）、`frontend`（:3000）、`node-a/b/c`（聯防聚合節點）。所有應用容器皆非 root、唯讀根目錄、`cap_drop: ALL`、`no-new-privileges`，不掛載 Docker socket。
+
+聯防使用容器節點：在 `.env` 設定 `CS_FEDERATION_NODE_URLS=node-a=http://node-a:8100;node-b=http://node-b:8100;node-c=http://node-c:8100`；留空則在 API 行程內模擬三個節點。
+
+## 本機開發
+
+需求：Python 3.12＋[uv](https://docs.astral.sh/uv/)、Node 22、Docker（只用來跑 PostgreSQL）。
+
+```powershell
+docker compose up -d db
+```
+
+```powershell
+cd backend; uv sync; uv run alembic upgrade head
+```
+
+```powershell
+cd backend; uv run uvicorn app.main:app --reload --port 8000
+```
+
+```powershell
+cd backend; uv run python -m app.worker
+```
+
+```powershell
+cd frontend; npm ci; npm run dev
+```
+
+程式碼掃描的本機工作區必須位於 `CS_SCAN_WORKSPACE_ROOTS` 指定的根目錄內，且資產需由管理者記錄授權。
+
+## 測試
+
+| 類型 | 指令 | 最近結果（2026-11-28） |
+|---|---|---|
+| 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 91 passed |
+| Lint | `cd backend; uv run ruff check .` ／ `cd frontend; npx eslint src; npx tsc --noEmit` | 通過 |
+| E2E（Playwright，自動啟動獨立的 `cybershield_e2e` 資料庫、API＋worker、前端） | `cd frontend; npx playwright install chromium; npm run test:e2e` | 9 passed |
+| Docker 冒煙測試（對執行中的 compose 堆疊） | `cd backend; uv run python scripts/smoke_stack.py`（需 `CS_DEMO_PASSWORD`） | 見 PROGRESS |
+| 研究實驗 | `cd backend/experiments; uv run --project .. python h2_phishing_eval.py`（h4、h5、h6 同理） | 見 RESULTS |
+
+## 專案結構
+
+```
+backend/        FastAPI API、分析器、掃描 worker、聯防原型、Alembic migrations、tests、experiments、scripts
+frontend/       Next.js 16（App Router）繁中 UI、Playwright E2E
+fixtures/       合成資料：intel（fixture 情資、品牌網域）、datasets（H2/H4）、code/vuln-demo（刻意含弱點）
+docker/         PostgreSQL 初始化（建立最小權限角色 cs_app）
+docs/           架構、威脅模型、決策、路線圖、驗收、文獻、實驗計畫與結果、進度
+```
+
+## 文件
+
+[架構](docs/ARCHITECTURE.md)｜[威脅模型](docs/THREAT_MODEL.md)｜[技術決策](docs/DECISIONS.md)｜[規格審查](docs/SPEC_REVIEW.md)｜[路線圖](docs/ROADMAP.md)｜[驗收標準](docs/ACCEPTANCE.md)｜[功能—研究追溯](docs/FEATURE_TRACEABILITY.md)｜[文獻與查證狀態](docs/LITERATURE.md)｜[實驗計畫](docs/EXPERIMENT_PLAN.md)｜[實驗結果](docs/RESULTS.md)｜[進度與測試紀錄](docs/PROGRESS.md)
+
+## 已知限制
+
+- **威脅情資只有本地 fixture**（保留網域），不是真實信譽來源；URL 分析不連線、不展開短網址。
+- **外部 LLM 未整合**；AI 說明一律由確定性範本產生。
+- OSV-Scanner／Trivy 需由管理者提供離線漏洞資料庫（`CS_OFFLINE_VULN_DB_DIR`）才會執行。
+- 在 Windows 主機直接執行掃描時沒有 cgroup 資源限制；資源隔離以 worker 容器為準。
+- 聯防：節點在同一主機（模擬信任域）、共用 bearer token（非 mTLS）、總計數本身仍可能洩漏資訊（N−1 方串通可推得剩餘一方）、**不具差分隱私**、不防惡意輸入或投毒。在原型中，各企業 client 與協調者在同一程式內執行。
+- 研究結果：H2/H4 使用與規則同作者撰寫的合成資料，結果偏樂觀；H1、H3、H7 尚未驗證。
+- 文獻多數尚未完成查證（[LITERATURE](docs/LITERATURE.md)）。
+- 稽核雜湊鏈在高並行寫入時可能分叉（記錄為限制）。
+
+## 未完成清單
+
+1. 真實威脅情資 adapter（需確認 feed 使用條款；優先離線匯入）。
+2. LLM provider 實作（需金鑰、租戶 opt-in、資料處理評估）；H1 受試者實驗與倫理審查。
+3. Gmail/Outlook OAuth 最小權限整合、LINE Bot 轉傳。
+4. H3 排序評估的獨立人工標註真值；H2/H4 的獨立保留測試集。
+5. 聯防：mTLS、每方獨立身分、掉線容錯（門檻式分享）、範圍證明、跨主機部署量測。
+6. 文獻查證與競品比較（RF §4）。
+7. SSO、密碼重設、帳號停用 UI、稽核紀錄匯出。

@@ -401,3 +401,29 @@ def test_federation_withheld_below_k_min_and_real_tenant_forbidden(admin_engine,
     admin_session.commit()
     r = login(email).post("/api/federation/rounds", json={"k_min": 3}).json()
     assert r["status"] == "withheld" and r["totals"] is None
+
+
+def test_rescan_dedupes_and_verifies_remediation(tenant_a):
+    c = tenant_a["client"]
+    asset = _asset(c)
+    c.post(f"/api/assets/{asset['id']}/authorize", json={"scope": "自有程式碼", "attest": True})
+    vulnerable = _zip({"a.py": 'TOKEN="ghp_' + "Z" * 36 + '"\n', "b.py": "x = 1\n"})
+    fixed = _zip({"a.py": "import os\nTOKEN = os.environ['TOKEN']\n", "b.py": "x = 1\n"})
+
+    def scan(data):
+        r = c.post("/api/analyses/code-scan", data={"asset_id": asset["id"]}, files={"file": ("s.zip", data)})
+        assert r.status_code == 202
+        assert process_one()
+        return c.get(f"/api/analyses/{r.json()['id']}").json()
+
+    first = scan(vulnerable)
+    secret = [f for f in first["findings"] if f["rule_id"] == "CS-SECRET-PATTERN"]
+    assert len(secret) == 1
+    second = scan(vulnerable)
+    assert [f["id"] for f in second["findings"] if f["rule_id"] == "CS-SECRET-PATTERN"] == [secret[0]["id"]]
+    all_secret = c.get("/api/findings", params={"status": ""}).json()
+    assert len([f for f in all_secret if f["rule_id"] == "CS-SECRET-PATTERN"]) == 1  # no duplicate
+    scan(fixed)
+    detail = c.get(f"/api/findings/{secret[0]['id']}").json()
+    assert detail["status"] == "remediated"
+    assert any(e["source_type"] == "rescan" for e in detail["evidence"])

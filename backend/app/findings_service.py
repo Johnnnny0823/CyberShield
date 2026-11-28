@@ -3,9 +3,10 @@
 import uuid
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.analyzers.base import AnalyzerResult, FindingDraft, overall_level
+from app.intel import get_intel
 from app.models import Analysis, Asset, Evidence, Finding, GraphEdge, Indicator, now
 from app.risk import RankInput, rank
 from app.security import excerpt as make_excerpt
@@ -106,8 +107,35 @@ def persist(
         "limitations": result.limitations,
         "tool_status": result.tool_status,
     }
+    # Re-scan of the same asset (code scans): do not duplicate still-present findings, and mark findings
+    # that are no longer observed as remediated — only when the tool that produced them ran OK this time.
+    rescan = module == "code_scan" and kind == "code_scan" and asset is not None
+    prior: dict[str, Finding] = {}
+    if rescan:
+        prior = {
+            f.fingerprint: f
+            for f in db.scalars(
+                select(Finding)
+                .options(selectinload(Finding.evidence))
+                .where(
+                    Finding.tenant_id == tenant_id,
+                    Finding.asset_id == asset.id,
+                    Finding.source_module == module,
+                    Finding.analysis_id != analysis.id,
+                    Finding.status.in_(("open", "needs_confirmation")),
+                )
+            ).all()
+        }
+    seen: set[str] = set()
     for d in result.findings:
         fp = fingerprint(tenant_id, module, d, asset.id if asset else None)
+        if fp in prior:
+            existing = prior[fp]
+            seen.add(fp)
+            existing.analysis_id = analysis.id
+            existing.updated_at = now()
+            add_edge(db, tenant_id, "analysis", analysis.id, "finding", existing.id, "reobserved", "fact")
+            continue
         f = Finding(
             tenant_id=tenant_id,
             analysis_id=analysis.id,
@@ -141,6 +169,24 @@ def persist(
                     data_origin=e.data_origin or data_origin,
                 )
             )
+        intel = get_intel()
+        if d.rule_id in intel.known_exploited:
+            # Known-exploited signal from the LOCAL FIXTURE list (stand-in for e.g. a KEV feed); labelled as such.
+            f.evidence.append(
+                Evidence(
+                    tenant_id=tenant_id,
+                    observation="fact",
+                    source_type="kev",
+                    tool=intel.name,
+                    tool_version=intel.version,
+                    rule_id=d.rule_id,
+                    location="known_exploited_rules",
+                    content_sha256=sha256_hex(f"kev|{d.rule_id}"),
+                    redacted_excerpt=f"{d.rule_id} 列於本地 fixture 的已知遭利用清單",
+                    detail="本地測試情資（fixture），非真實 KEV 來源",
+                    data_origin="fixture",
+                )
+            )
         db.add(f)
         db.flush()
         apply_rank(f, asset, d.known_exploited or is_known_exploited(f))
@@ -160,6 +206,29 @@ def persist(
                 "fact",
                 f.evidence[0].id if f.evidence else None,
             )
+    if rescan:
+        ok_tools = {name for name, st in (result.tool_status or {}).items() if st.get("state") == "ok"}
+        for fp, f in prior.items():
+            tools = {e.tool for e in f.evidence}
+            if fp in seen or not tools or not tools <= ok_tools:
+                continue
+            f.status = "remediated"
+            f.evidence.append(
+                Evidence(
+                    tenant_id=tenant_id,
+                    observation="fact",
+                    source_type="rescan",
+                    tool="cybershield-rescan",
+                    tool_version="0.1.0",
+                    rule_id=f.rule_id,
+                    location=f"analysis:{analysis.id}",
+                    content_sha256=sha256_hex(f"{analysis.id}|{fp}"),
+                    redacted_excerpt=f"重新掃描未再偵測到此項（工具：{', '.join(sorted(tools))} 本次正常執行）",
+                    detail="依重新掃描自動標記為已修補；建議人工確認修補內容。",
+                    data_origin=data_origin,
+                )
+            )
+            add_edge(db, tenant_id, "analysis", analysis.id, "finding", f.id, "verified_absent", "fact")
     db.flush()
     from app.correlation import correlate  # local import: correlation depends on this module
 
