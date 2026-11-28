@@ -2,6 +2,15 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-29 — Phase 2 M4–M6：其餘瀏覽器模組、跨系統整合、Security Lab、學習指南、最終驗證
+
+- M4：Extension Guardian 單元測試（4 項）；Web Agent Shield、Supply Chain 捷徑已於 M2 實作基本版。
+- M5：聯防補測 7 項（溢位、離線、重複提交，以及**以測試示範**的三項限制：串通推論、節點全串通、竄改不被偵測）；跨系統資料流整合測試 1 項；Security Lab（`cybershield_lab` 獨立資料庫、三家合成企業、真實 API＋worker）：租戶隔離 240 次探測 0 違規、聯防總計＝明文真值、訊息 F1 0.89／0.74，詳見 `SECURITY_LAB.md`。
+- M6：`LEARNING_GUIDE.md`（依實際程式位置的原理、數學推導與手算例、練習、面試題）；`SELF_SECURITY_AUDIT.md` 第二輪；README 全面更新。
+- Docker：migrate 服務改為「migration＋知識庫匯入」；重建映像並升級運行中的堆疊。
+- 修正：前端 E2E 改用每次執行唯一的資產名稱、改由分析頁驗證權杖事件，使其可對持久資料庫（Docker 版）重複執行。
+- **最終測試（實際執行，2026-11-29）**：後端 `pytest` **150 passed**；ruff check／format 通過；前端 tsc／eslint 通過、E2E 獨立環境 **12 passed**、對 Docker 堆疊 **12 passed**；擴充功能 tsc 通過、Vitest **38 passed**、Chromium E2E **6 passed**；Docker 冒煙：Semgrep 1.187.0 ok（4 筆）、Gitleaks ok（0 筆）、聯防經 3 個節點容器 published；`pip-audit`、`npm audit`（frontend、extension）0 個已知弱點。
+
 ## 2026-11-29 — Phase 2 M3：事件知識庫與引用式應變建議
 
 - 知識庫（migration 0004，全域、應用程式角色只讀；匯入只能經管理者 CLI `kb-import`）：4 個來源、21 段逐字原文（資通安全事件通報應變及演練辦法 5 段、NIST SP 800-61r3 6 段、CISA #StopRansomware 10 段）、6 件臺灣上市櫃公司資安事件（事實＋連結）。

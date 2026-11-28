@@ -1,0 +1,170 @@
+{
+  "experiment": "CyberShield Security Lab",
+  "status": "simulated (synthetic companies, author-written labels, single machine)",
+  "scenarios_version": "2026-11-29.1",
+  "results": {
+    "companies": {
+      "A": {
+        "tenant": "Lab A 電商公司（合成）",
+        "messages": {
+          "n": 20,
+          "tp": 8,
+          "fp": 0,
+          "fn": 2,
+          "tn": 10,
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.8889
+        },
+        "top5_priorities": [
+          "P2",
+          "P2",
+          "P2",
+          "P2",
+          "P2"
+        ]
+      },
+      "B": {
+        "tenant": "Lab B 軟體開發公司（合成）",
+        "code_scan": [
+          {
+            "asset": "產品程式碼庫",
+            "expected": [
+              "CS-DEP-UNPINNED",
+              "CS-SECRET-PATTERN",
+              "INTEL-PACKAGE-MATCH"
+            ],
+            "detected": [
+              "CS-DEP-UNPINNED",
+              "CS-SECRET-PATTERN",
+              "INTEL-PACKAGE-MATCH"
+            ],
+            "rule_recall": 1.0,
+            "extra_rules": []
+          }
+        ],
+        "skills": {
+          "n": 20,
+          "tp": 14,
+          "fp": 0,
+          "fn": 1,
+          "tn": 5,
+          "precision": 1.0,
+          "recall": 0.9333,
+          "f1": 0.9655
+        },
+        "mcp": {
+          "n": 12,
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "tools": {
+          "n": 8,
+          "tp": 4,
+          "fp": 0,
+          "fn": 2,
+          "tn": 2,
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8
+        },
+        "top5_priorities": [
+          "P1",
+          "P2",
+          "P2",
+          "P2",
+          "P2"
+        ]
+      },
+      "C": {
+        "tenant": "Lab C 一般中小企業（合成）",
+        "code_scan": [
+          {
+            "asset": "內部管理系統",
+            "expected": [
+              "CS-DEP-UNPINNED",
+              "CS-SECRET-PATTERN"
+            ],
+            "detected": [
+              "CS-DEP-UNPINNED",
+              "CS-SECRET-PATTERN"
+            ],
+            "rule_recall": 1.0,
+            "extra_rules": []
+          }
+        ],
+        "messages": {
+          "n": 20,
+          "tp": 7,
+          "fp": 2,
+          "fn": 3,
+          "tn": 8,
+          "precision": 0.7778,
+          "recall": 0.7,
+          "f1": 0.7368
+        },
+        "top5_priorities": [
+          "P2",
+          "P2",
+          "P2",
+          "P2",
+          "P2"
+        ]
+      }
+    },
+    "latency_ms": {
+      "message": {
+        "n": 40,
+        "median": 124.0
+      },
+      "skill": {
+        "n": 20,
+        "median": 90.8
+      },
+      "mcp": {
+        "n": 20,
+        "median": 116.3
+      },
+      "code_scan": {
+        "n": 2,
+        "median": 446.7
+      }
+    },
+    "tenant_isolation": {
+      "cross_tenant_probes": 240,
+      "violations": 0
+    },
+    "federation": {
+      "status": "published",
+      "phishing_total": 54,
+      "plaintext_truth": 54,
+      "equal": true,
+      "timings_ms": {
+        "open": 4.396699980134144,
+        "share_and_submit": 36.882200016407296,
+        "aggregate_reconstruct": 0.12879999121651053
+      },
+      "bytes_sent": 3219
+    },
+    "cost": {
+      "llm_calls": 0,
+      "llm_cost": 0,
+      "note": "No LLM is integrated (ADR-020); AI explanations are templates.",
+      "findings_rows": 120,
+      "wall_seconds": 36.3
+    }
+  },
+  "env": {
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "commit": "d0c9d59",
+    "run_at": "2026-11-28T18:25:42+00:00"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "_meta": {
+    "description": "CyberShield Security Lab: three SYNTHETIC companies with assets and gold-labelled test items. Labels come from the referenced datasets (author-written, see fixtures/datasets/DATASET_CARD.md); code-scan expectations list the rule IDs the built-in scanners must produce. All results are SIMULATED.",
+    "version": "2026-11-29.1"
+  },
+  "companies": [
+    {
+      "key": "A",
+      "name": "Lab A 電商公司（合成）",
+      "assets": [
+        {"type": "web_app", "name": "購物網站", "criticality": 4, "exposure": "internet"},
+        {"type": "server", "name": "會員資料庫", "criticality": 4, "exposure": "internal"},
+        {"type": "email_account", "name": "客服信箱", "criticality": 3, "exposure": "internet", "receives": "messages"}
+      ],
+      "messages": ["p01", "p02", "p03", "p04", "p05", "p06", "p07", "p08", "p09", "p10", "b01", "b02", "b03", "b04", "b05", "b06", "b07", "b08", "b09", "b10"]
+    },
+    {
+      "key": "B",
+      "name": "Lab B 軟體開發公司（合成）",
+      "assets": [
+        {"type": "repository", "name": "產品程式碼庫", "criticality": 4, "exposure": "internal", "code_zip": "fixtures/code/vuln-demo.zip",
+         "expect_rules": ["CS-SECRET-PATTERN", "CS-DEP-UNPINNED", "INTEL-PACKAGE-MATCH"]},
+        {"type": "ai_skill", "name": "團隊 AI Skills", "criticality": 3, "exposure": "internal", "receives": "skills"},
+        {"type": "mcp_server", "name": "MCP 設定", "criticality": 3, "exposure": "internal", "receives": "mcp"}
+      ],
+      "skills": "all",
+      "mcp": "all",
+      "tools": "all"
+    },
+    {
+      "key": "C",
+      "name": "Lab C 一般中小企業（合成）",
+      "assets": [
+        {"type": "web_app", "name": "內部管理系統", "criticality": 3, "exposure": "internal", "code_zip": "fixtures/lab/company-c-internal.zip",
+         "expect_rules": ["CS-SECRET-PATTERN", "CS-DEP-UNPINNED"]},
+        {"type": "email_account", "name": "員工共用信箱", "criticality": 2, "exposure": "internet", "receives": "messages"}
+      ],
+      "messages": ["p11", "p12", "p13", "p14", "p15", "p16", "p17", "p18", "p19", "p20", "b11", "b12", "b13", "b14", "b15", "b16", "b17", "b18", "b19", "b20"]
+    }
+  ]
+}

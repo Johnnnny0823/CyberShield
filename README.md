@@ -22,7 +22,11 @@
 | P1 | 統一 Finding/Evidence schema、序位風險排序與理由、候選事件關聯、關聯圖、人工審核 | ✅ |
 | P2 | 3 家合成企業聯防：n-of-n 加法秘密分享、3 個聚合節點（HTTP 容器或行程內）、k_min、中止處理 | ✅ 研究原型（模擬信任域） |
 | P2 | 正確性與效能實驗（H5）、早期預警模擬（H6） | ✅ 結果見 RESULTS |
-| — | Gmail/Outlook 整合、LINE Bot、真實威脅情資 feed、SSO | ❌ 未實作（見[未完成清單](#未完成清單)） |
+| P3 | 瀏覽器擴充功能（單一 MV3）：ScamLens、AI Privacy Shield（本機偵測與遮罩） | ✅ Vitest＋真實 Chromium E2E；**未上架商店** |
+| P3 | Web Agent Shield（偵測）、Supply Chain「送到 Scanner」捷徑、Extension Guardian（唯讀） | ✅ 基本版（依 ADR-028、029 縮減） |
+| P4 | 事件知識庫：21 段官方原文（法規、NIST、CISA）、6 件臺灣公開事件（事實＋連結）、引用式應變建議 | ✅ 不使用生成模型；H9 評估 |
+| P5 | 跨系統整合：瀏覽器事件→決策引擎→知識庫→Dashboard→聯防；Security Lab（三家合成企業） | ✅ 模擬 |
+| — | Gmail/Outlook 整合、LINE Bot、真實威脅情資 feed、SSO、外部 LLM、向量檢索 | ❌ 未實作（見[未完成清單](#未完成清單)） |
 
 ## 快速開始（Docker，建議）
 
@@ -41,6 +45,8 @@ docker compose up -d --build
 ```powershell
 docker compose exec api python -m app.cli seed-demo
 ```
+
+`migrate` 服務會自動執行資料庫 migration 並匯入事件知識庫（`python -m app.cli kb-import`）。
 
 開啟 <http://127.0.0.1:3000>，以 `owner@demo-a.test`（或 `-b`、`-c`）和 `CS_DEMO_PASSWORD` 登入。示範租戶與資料都會標示為「示範資料」。
 
@@ -65,7 +71,7 @@ docker compose up -d db
 ```
 
 ```powershell
-cd backend; uv sync; uv run alembic upgrade head
+cd backend; uv sync; uv run alembic upgrade head; uv run python -m app.cli kb-import
 ```
 
 ```powershell
@@ -80,25 +86,37 @@ cd backend; uv run python -m app.worker
 cd frontend; npm ci; npm run dev
 ```
 
+瀏覽器擴充功能（詳見 [BROWSER_EXTENSION](docs/BROWSER_EXTENSION.md)）：
+
+```powershell
+cd extension; npm ci; npm run build
+```
+
+在 Chrome 開啟 `chrome://extensions`、啟用開發人員模式，「載入未封裝項目」選擇 `extension/dist`。要回報到 Dashboard，請由管理者在「設定 → 瀏覽器裝置權杖」建立權杖，填入擴充功能設定頁。
+
 程式碼掃描的本機工作區必須位於 `CS_SCAN_WORKSPACE_ROOTS` 指定的根目錄內，且資產需由管理者記錄授權。
 
 ## 測試
 
-| 類型 | 指令 | 最近結果（2026-11-28） |
+| 類型 | 指令 | 最近結果（2026-11-29） |
 |---|---|---|
-| 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 100 passed |
-| Lint | `cd backend; uv run ruff check .` ／ `cd frontend; npx eslint src; npx tsc --noEmit` | 通過 |
-| E2E（Playwright，自動啟動獨立的 `cybershield_e2e` 資料庫、API＋worker、前端） | `cd frontend; npx playwright install chromium; npm run test:e2e` | 9 passed |
-| E2E（對執行中的 Docker 堆疊） | 設定 `CS_E2E_BASE_URL=http://127.0.0.1:3000` 與 `CS_DEMO_PASSWORD` 後 `cd frontend; npx playwright test` | 9 passed |
-| Docker 冒煙測試（對執行中的 compose 堆疊） | `cd backend; uv run python scripts/smoke_stack.py`（需 `CS_DEMO_PASSWORD`） | 見 PROGRESS |
-| 研究實驗 | `cd backend/experiments; uv run --project .. python h2_phishing_eval.py`（h4、h5、h6 同理） | 見 RESULTS |
+| 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 150 passed |
+| Lint／型別 | `cd backend; uv run ruff check .; uv run ruff format --check .`；`cd frontend; npx eslint src e2e; npx tsc --noEmit`；`cd extension; npx tsc --noEmit` | 通過 |
+| E2E（獨立環境：自動建立 `cybershield_e2e` 資料庫、API＋worker、前端） | `cd frontend; npx playwright install chromium; npm run test:e2e` | 12 passed |
+| E2E（對執行中的 Docker 堆疊） | 設定 `CS_E2E_BASE_URL=http://127.0.0.1:3000`、`CS_E2E_API_URL=http://127.0.0.1:8000`、`CS_DEMO_PASSWORD` 後 `cd frontend; npx playwright test` | 12 passed |
+| 擴充功能單元（含與後端共用的 22 項測試向量、延遲） | `cd extension; npm test` | 38 passed |
+| 擴充功能 E2E（真實 Chromium 載入測試版） | `cd extension; npm run test:e2e` | 6 passed |
+| Docker 冒煙測試 | `cd backend; uv run python scripts/smoke_stack.py`（需 `CS_DEMO_PASSWORD`） | 通過，見 PROGRESS |
+| 依賴弱點 | `uvx pip-audit -r <uv export>`；`npm audit`（frontend、extension） | 0 個已知弱點 |
+| 研究實驗與 Security Lab | `cd backend/experiments; uv run --project .. python <h2_phishing_eval｜h4_ai_tools_eval｜h5_secure_aggregation｜h6_federated_detection｜h9_kb_retrieval_eval｜security_lab>.py` | 見 [RESULTS](docs/RESULTS.md) |
 
 ## 專案結構
 
 ```
-backend/        FastAPI API、分析器、掃描 worker、聯防原型、Alembic migrations、tests、experiments、scripts
+backend/        FastAPI API、分析器、掃描 worker、聯防原型、事件知識庫、Alembic migrations、tests、experiments、scripts
 frontend/       Next.js 16（App Router）繁中 UI、Playwright E2E
-fixtures/       合成資料：intel（fixture 情資、品牌網域）、datasets（H2/H4）、code/vuln-demo（刻意含弱點）
+extension/      Chrome MV3 擴充功能（esbuild＋TypeScript）、Vitest、Playwright 擴充功能 E2E
+fixtures/       intel（fixture 情資）、rules（前後端共用規則與測試向量）、kb（知識庫原文與案例）、datasets（H2/H4）、lab（Security Lab 情境）、code（刻意含弱點的合成程式）
 docker/         PostgreSQL 初始化（建立最小權限角色 cs_app）
 docs/           架構、威脅模型、決策、路線圖、驗收、文獻、實驗計畫與結果、進度
 ```
@@ -107,7 +125,7 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 
 [架構](docs/ARCHITECTURE.md)｜[威脅模型](docs/THREAT_MODEL.md)｜[技術決策](docs/DECISIONS.md)｜[規格審查](docs/SPEC_REVIEW.md)｜[路線圖](docs/ROADMAP.md)｜[驗收標準](docs/ACCEPTANCE.md)｜[功能—研究追溯](docs/FEATURE_TRACEABILITY.md)｜[文獻與查證狀態](docs/LITERATURE.md)｜[文獻書目查證紀錄](docs/LITERATURE_VERIFICATION.md)｜[競品與既有方案比較](docs/COMPETITIVE_LANDSCAPE.md)｜[實驗計畫](docs/EXPERIMENT_PLAN.md)｜[實驗結果](docs/RESULTS.md)｜[進度與測試紀錄](docs/PROGRESS.md)｜[未來研究](docs/FUTURE_RESEARCH.md)
 
-第二階段：[規格（原文）](CyberShield_AI_Phase2.md)｜[規格審查與範圍縮減](docs/PHASE2_REVIEW.md)｜路線圖見 [ROADMAP 第二階段](docs/ROADMAP.md)
+第二階段：[規格（原文）](CyberShield_AI_Phase2.md)｜[規格審查與範圍縮減](docs/PHASE2_REVIEW.md)｜[瀏覽器擴充功能](docs/BROWSER_EXTENSION.md)｜[事件知識庫](docs/INCIDENT_INTELLIGENCE.md)｜[Security Lab](docs/SECURITY_LAB.md)｜[系統自身安全稽核](docs/SELF_SECURITY_AUDIT.md)｜[隱私說明](docs/PRIVACY_POLICY.md)｜**[學習指南](docs/LEARNING_GUIDE.md)**
 
 ## 已知限制
 
@@ -118,7 +136,11 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 - 聯防：節點在同一主機（模擬信任域）、共用 bearer token（非 mTLS）、總計數本身仍可能洩漏資訊（N−1 方串通可推得剩餘一方）、**不具差分隱私**、不防惡意輸入或投毒。UI 按鈕的回合在同一程式內執行各企業 client；CLI 分程序版雖讓協調者不讀企業資料，但仍共用同一主機與資料庫。
 - 研究結果：H2/H4 使用與規則同作者撰寫的合成資料，結果偏樂觀；H1、H3、H7 尚未驗證。
 - 文獻僅完成書目層級查證、未讀全文（[LITERATURE](docs/LITERATURE.md)）；RF 引用的 R1「53 篇」與 R14「AUC 0.838」經查證有誤或無法確認，不可引用。
-- 稽核雜湊鏈在高並行寫入時可能分叉（記錄為限制）。
+- 稽核雜湊鏈：並行分叉已修正（advisory lock），但擁有資料庫管理者權限者仍可重寫整條鏈。
+- 瀏覽器擴充功能：ScamLens 只在使用者按下時分析；AI Privacy Shield 依賴各 AI 網站的 DOM；未經 Chrome Web Store 審查。
+- 事件知識庫很小（21 段、6 案）；案例只讀到新聞列表導言層級；NIST／CISA 授權狀態為假設。
+- Security Lab 與 H2／H4 共用作者自寫資料，不是獨立驗證。
+- 其餘系統自身弱點見 [SELF_SECURITY_AUDIT](docs/SELF_SECURITY_AUDIT.md)（K1–K10）。
 
 ## 未完成清單
 
@@ -129,4 +151,5 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 5. 聯防：mTLS、每方獨立身分、掉線容錯（門檻式分享）、範圍證明、跨主機部署量測。
 6. 文獻全文閱讀與 R7／R14 數字核對（書目查證與競品比較已完成，見 LITERATURE_VERIFICATION、COMPETITIVE_LANDSCAPE）。
 7. SSO、密碼重設、帳號停用 UI、稽核紀錄匯出。
-8. 第二階段（瀏覽器擴充功能、事件知識庫與引用式檢索、Security Lab、學習指南）：進行中，見 [ROADMAP](docs/ROADMAP.md)；需要真人或真實組織的驗證列於 [FUTURE_RESEARCH](docs/FUTURE_RESEARCH.md)。
+8. 第二階段尚未做的：擴充功能上架與商店政策核對、知識庫擴充（資安署月報、KEV、ATT&CK）、向量檢索（量測證明需要時）、生成式應變建議、後端自動抓取 GitHub repo（需專用下載器）、Extension Guardian 以外的企業允許／限制清單。
+9. 需要真人、真實企業或跨組織部署的驗證（H1、H3、H7、真實聯防）：列於 [FUTURE_RESEARCH](docs/FUTURE_RESEARCH.md)，不屬於本階段工程驗收。

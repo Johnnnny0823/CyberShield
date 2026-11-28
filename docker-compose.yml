@@ -39,7 +39,8 @@ services:
     restart: "no"
     build: { context: ., dockerfile: backend/Dockerfile, target: base }
     image: cybershield-backend:0.1.0
-    command: ["alembic", "upgrade", "head"]
+    # migrations + curated knowledge base import (admin role; the app role is read-only on kb_* tables)
+    command: ["sh", "-c", "alembic upgrade head && python -m app.cli kb-import"]
     environment: *app-env
     depends_on: { db: { condition: service_healthy } }
     networks: [backend]

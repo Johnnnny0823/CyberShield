@@ -3,6 +3,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { DEMO_PASSWORD } from "../playwright.config";
 
 const FIXTURES = path.resolve(__dirname, "../../fixtures");
+// Unique per run so the suite can also run against a persistent deployment (CS_E2E_BASE_URL).
+const RUN = Date.now().toString(36);
+const MAILBOX = `E2E 客服信箱 ${RUN}`;
+const REPO = `E2E 程式碼庫 ${RUN}`;
 
 async function login(page: Page, email = "owner@demo-a.test", password = DEMO_PASSWORD) {
   await page.goto("/login");
@@ -31,17 +35,17 @@ test("dashboard shows seeded demo data clearly labelled", async ({ page }) => {
 test("create asset, analyse a synthetic phishing message, inspect evidence, record a decision", async ({ page }) => {
   await login(page);
   await page.getByRole("link", { name: "企業資產" }).click();
-  await page.getByLabel("名稱").fill("E2E 客服信箱");
+  await page.getByLabel("名稱").fill(MAILBOX);
   await page.getByLabel("類型").selectOption("email_account");
   await page.getByLabel("暴露程度").selectOption("internet");
   await page.getByRole("button", { name: "新增" }).click();
-  await expect(page.getByTestId("asset-row").filter({ hasText: "E2E 客服信箱" })).toBeVisible();
+  await expect(page.getByTestId("asset-row").filter({ hasText: MAILBOX })).toBeVisible();
 
   await page.getByRole("link", { name: "訊息 / URL 檢查" }).click();
   await page.getByLabel("訊息內容（可包含網址）").fill(
     "【中華郵政】包裹地址錯誤，請於24小時內至 https://post-gov-tw-parcel.test/pay 補繳運費並輸入信用卡卡號",
   );
-  await page.getByLabel("關聯資產").selectOption({ label: "E2E 客服信箱（未授權）" });
+  await page.getByLabel("關聯資產").selectOption({ label: `${MAILBOX}（未授權）` });
   await page.getByLabel("資料來源").selectOption("synthetic");
   await page.getByRole("button", { name: "開始分析" }).click();
   const result = page.getByTestId("analysis-result");
@@ -98,15 +102,15 @@ test("authorized code scan runs in the worker and shows evidence + tool availabi
   await login(page);
   page.on("dialog", async (d) => (d.type() === "prompt" ? d.accept("本公司自有合成測試程式碼，僅靜態掃描") : d.accept()));
   await page.getByRole("link", { name: "企業資產" }).click();
-  await page.getByLabel("名稱").fill("E2E 程式碼庫");
+  await page.getByLabel("名稱").fill(REPO);
   await page.getByLabel("類型").selectOption("repository");
   await page.getByRole("button", { name: "新增" }).click();
-  const row = page.getByTestId("asset-row").filter({ hasText: "E2E 程式碼庫" });
+  const row = page.getByTestId("asset-row").filter({ hasText: REPO });
   await row.getByRole("button", { name: "記錄授權" }).click();
   await expect(row).toContainText("已授權");
 
   await page.getByRole("link", { name: "程式碼掃描" }).click();
-  await page.getByLabel("關聯資產").selectOption({ label: "E2E 程式碼庫" });
+  await page.getByLabel("關聯資產").selectOption({ label: REPO });
   await page.getByLabel("原始碼 zip").setInputFiles(path.join(FIXTURES, "code", "vuln-demo.zip"));
   await page.getByLabel("資料來源").selectOption("synthetic");
   await page.getByRole("button", { name: "開始掃描" }).click();

@@ -1,0 +1,251 @@
+# CyberShield AI 學習指南（LEARNING_GUIDE）
+
+> 給專案開發者自己：讀完後要能**不看程式碼**解釋每個模組在做什麼、為什麼這樣設計、哪裡不安全。所有說明都對應到實際程式位置（`檔案:行號`，以 2026-11-29 版本為準，行號可能隨修改偏移）。
+
+## 0. 一頁看懂整個系統
+
+```
+  ┌────────────── 輸入（都視為不可信） ──────────────┐
+  │ 訊息/URL  Skill  MCP 設定  程式碼 zip  瀏覽器事件 │
+  └───────────────┬──────────────────────────────────┘
+                  ▼ 分析器：純規則、不連網、不執行（analyzers/、extension/src/lib/）
+           FindingDraft + EvidenceDraft（analyzers/base.py）
+                  ▼ findings_service.persist()：遮蔽→雜湊→寫入→排序→關聯圖→事件關聯
+   Finding / Evidence / Indicator / GraphEdge / Event（models.py）
+        ├─▶ 排序 risk.rank()             ── 為什麼先處理這個
+        ├─▶ 解釋 ai.explain()            ── 用範本說人話（無 LLM）
+        ├─▶ 應變 incidents.playbook()    ── 引用官方原文
+        ├─▶ 人工決策 Decision + 稽核鏈 audit.record()
+        └─▶ 聯防 federation/             ── 只送「類別計數」的秘密份額
+```
+
+費曼式一句話：**系統把各種來源的「可疑跡象」翻成同一種格式的「證據」，依資產重要性排出先後，再引用官方文件告訴你怎麼處理；多家公司還能在不交出自己數字的情況下，一起算出「大家總共被打了幾次」。**
+
+---
+
+## 1. 多租戶隔離：為什麼 A 公司看不到 B 公司
+
+### 原理（費曼版）
+想像一棟大樓（資料庫）住了很多公司。我們裝了兩道門：
+1. **應用程式那道門**：每個查詢自動加上「只看你們公司的」條件。
+2. **資料庫那道門（RLS）**：就算程式寫錯、忘了加條件，資料庫本身也只讓你看到自己公司的列。
+
+### 程式位置
+- `backend/app/db.py:49 bind_tenant()`：把 `app.tenant_id` 寫進 PostgreSQL 連線設定。
+- `backend/app/db.py:59 _add_tenant_criteria()`：SQLAlchemy 事件，每個 SELECT 自動加 `tenant_id = 目前租戶`。
+- `backend/app/db.py:70 _reapply_rls_setting()`：每個交易開始時重設，避免連線池把上一個請求的租戶帶過來。
+- `backend/migrations/versions/0002_rls_and_privileges.py`：`CREATE POLICY tenant_isolation ... USING (tenant_id::text = current_setting('app.tenant_id', true))`。
+- `backend/app/deps.py:100 not_found()`：跨租戶一律回 404 而不是 403——不讓攻擊者知道「這個 ID 存在」。
+
+### 關鍵細節
+- 應用程式連線用 `cs_app` 角色：`NOSUPERUSER NOBYPASSRLS`（`docker/db/init.sh`）。超級使用者會略過 RLS，所以 migration 用管理者角色、應用程式用低權限角色。
+- Worker 要跨租戶找工作，但不給它 BYPASSRLS，而是用 `SECURITY DEFINER` 函式 `claim_scan_job()` 只回傳「工作 ID＋租戶 ID」，之後立刻綁定該租戶（ADR-019）。瀏覽器權杖用同一招：`resolve_device_token()`（migration 0003）。
+
+### 練習
+1. 執行 `uv run pytest tests/integration/test_auth_tenancy.py -k rls -v`，閱讀 `test_rls_blocks_raw_sql_cross_tenant`：它繞過 ORM 直接下 SQL，證明第二道門有效。
+2. 思考：如果把 `bind_tenant` 的 `set_config(..., false)` 改成 `true`（交易層級），`_reapply_rls_setting` 還需要嗎？
+
+---
+
+## 2. 分析器：沒有 AI，怎麼判斷釣魚？
+
+### 原理
+釣魚訊息有可描述的「招式」：製造急迫感、索取密碼、網址偽裝成品牌。每個招式寫成一條**規則**，命中就產生一筆有證據的發現。規則的好處是**可解釋、可測試、可重現**；壞處是換句話說就可能漏掉（H2 的漏判分析就是例子）。
+
+### 關鍵演算法
+| 演算法 | 位置 | 說明 |
+|---|---|---|
+| 註冊網域（Public Suffix） | `analyzers/message_url.py ParsedURL`；`extension/src/lib/url.ts:25 splitDomain` | `a.b.example.co.uk` 的「真正擁有者」是 `example.co.uk`，因為 `co.uk` 是公共後綴。從最長後綴開始比對，處理 `*.` 萬用與 `!` 例外規則 |
+| Levenshtein 編輯距離 | `extension/src/lib/url.ts:147` | 兩字串最少幾次「增、刪、換」才相同。`rnicrosoft` vs `microsoft`：距離 2 → 疑似仿冒 |
+| 同形字骨架 | `url.ts:161 skeleton` | 把 `0→o`、`1→l`、`rn→m` 再比較，抓「看起來一樣」的網域 |
+| Punycode 解碼（RFC 3492） | `extension/src/lib/punycode.ts:22` | `xn--pple-43d` 解碼後是西里爾字母 `а`＋`pple`；同一標籤混用拉丁與西里爾字母 → 同形異義攻擊 |
+| Unicode 文字系統判斷 | `url.ts:134 scripts` | 用 `\p{Script=Cyrillic}` 等屬性判斷每個字元屬於哪個文字系統 |
+
+Levenshtein 動態規劃：設 `D[i][j]` 為 `a` 前 i 字與 `b` 前 j 字的距離，
+```
+D[i][0] = i,  D[0][j] = j
+D[i][j] = min( D[i-1][j] + 1,  D[i][j-1] + 1,  D[i-1][j-1] + [a_i ≠ b_j] )
+```
+時間 O(|a|·|b|)，程式只保留上一列以節省記憶體。
+
+### 安全設計
+- 分析器**從不連網**（`tests/unit/test_message_url.py` 用 monkeypatch 讓 socket 一呼叫就失敗）。
+- `tldextract` 預設會下載 PSL，改用 `suffix_list_urls=()` 只用內建快照（SPEC_REVIEW C10）。
+- Skill／MCP 稽核只讀文字：壓縮檔在記憶體中檢查路徑穿越、符號連結、壓縮炸彈（`analyzers/archive.py`）。
+
+### 練習
+用 `uv run python -c "from app.analyzers.message_url import analyze_url; print([f.rule_id for f in analyze_url('https://paypa1.example/',0)[0]])"` 觀察仿冒偵測；再試 `paypal.com`，解釋為什麼不觸發。
+
+---
+
+## 3. 證據導向排序：為什麼這筆排第一？
+
+### 公式（`backend/app/risk.py:43 rank`）
+```
+點數 = 嚴重度(0–4) + [資產對外暴露] + [資產重要性 = 4] + [有已知遭利用證據] − [信心為 possible/unknown]
+P1: ≥5   P2: 4   P3: 3   P4: 2   P5: ≤1
+同分時依 (嚴重度, 信心, 利用證據, 暴露, 重要性, 聯防旗標) 詞典序
+```
+- 這是**序位規則**，不是機率。它的價值在於每一項加減都寫進 `rank_reasons`，使用者看得到為什麼。
+- 「暴露程度未知」刻意排在「內部」之前：**未知不等於安全**。
+- 權重是設計假設，要靠 H3（獨立人工排序）驗證（FUTURE_RESEARCH）。
+
+### 練習
+算算看：一個 high（3）、資產對外（+1）、重要性 4（+1）、信心 likely 的發現是幾點、哪一級？（答：5 點，P1）
+
+---
+
+## 4. AI 解釋層：為什麼「AI 不是安全控制」
+
+- `backend/app/ai.py:95 TemplateProvider`：確定性範本，只用已存的欄位組句子。
+- `ai.py:125 validate_llm_output`：若未來接 LLM，輸出必須 (1) 符合 JSON schema、(2) 只能引用**已存在**的 Evidence ID、(3) 不能聲稱「已封鎖／已刪除」。任何一項不合格就丟棄改用範本。
+- 為什麼這樣設計：LLM 會被提示注入、會幻覺。把它放在「解釋」而不是「判斷」或「執行」的位置，最壞情況是說明寫得差，而不是做錯事。
+
+---
+
+## 5. 秘密分享、加法同態與安全聚合（核心數學）
+
+### 5.1 費曼版
+三家公司想知道「這週總共收到幾封釣魚信」，但誰都不想讓別人知道自己的數字。做法：每家把自己的數字**切成三張看起來完全隨機的紙條**，三張加起來（模 q）才等於原數。三個聚合節點各拿每家的一張紙條，各自把手上的紙條加總；最後把三個節點的加總再相加，就得到三家的總數。任何一個節點只看到隨機數字。
+
+### 5.2 數學（`backend/app/federation/sharing.py`）
+模數 `q = 2^61 − 1`（梅森質數）。企業 i 的值 `x_i ∈ [0, B]`，聚合節點 m = 3 個。
+
+**分享**（`sharing.py:33 share`）：
+```
+s_{i,1}, s_{i,2} ← 均勻隨機 ∈ Z_q        （secrets.randbelow，不可預測）
+s_{i,3} = (x_i − s_{i,1} − s_{i,2}) mod q
+```
+**正確性**：`s_{i,1} + s_{i,2} + s_{i,3} ≡ x_i (mod q)`，由構造直接成立。
+
+**節點 j 的局部加總**（`node.py NodeState.submit`）：`a_j = Σ_i s_{i,j} mod q`
+
+**重建**（`sharing.py:63 reconstruct_vector`）：
+```
+Σ_j a_j = Σ_j Σ_i s_{i,j} = Σ_i Σ_j s_{i,j} ≡ Σ_i x_i  (mod q)
+```
+交換加總順序即得——這就是**加法同態**：「份額相加」再重建 ＝ 「原值相加」。
+
+**為什麼要求 N·B < q**（`sharing.py:24 check_params`）：真實總和最大是 N·B；只要小於 q，`Σ x_i mod q` 就等於真正的整數總和，不會「繞回去」。若某方輸入超過 B，模運算會靜默出錯，所以 `share_vector` **拒絕**而不是截斷超出範圍的值。
+
+**為什麼單一份額不洩漏**：給定 x，前兩份是均勻隨機；第三份 `x − s1 − s2` 對只看到第三份的人來說也是均勻分布（因為 s1+s2 均勻）。所以任何 m−1 份的組合與 x 無關。
+
+### 5.3 一個能手算的例子（q = 11，只為示範）
+三家：x = 3, 5, 2（總和 10 < 11）。
+| 企業 | s₁ | s₂ | s₃ = x−s₁−s₂ mod 11 |
+|---|---|---|---|
+| 甲 x=3 | 7 | 9 | 3−16 = −13 ≡ 9 |
+| 乙 x=5 | 1 | 4 | 0 |
+| 丙 x=2 | 10 | 6 | 2−16 = −14 ≡ 8 |
+節點加總：a₁ = 18 ≡ 7，a₂ = 19 ≡ 8，a₃ = 17 ≡ 6；重建 7+8+6 = 21 ≡ 10 ✓。
+
+### 5.4 它**不能**保證什麼（一定要會講）
+| 限制 | 示範測試 |
+|---|---|
+| 總和本身會洩漏：N=3 時任兩家串通，用總和減去自己的值就得到第三家 | `tests/unit/test_federation_limits.py::test_limitation_colluding_parties_learn_the_remaining_input` |
+| 三個節點全部串通就能還原單一企業的值 | `test_limitation_all_nodes_colluding_recover_an_individual_input` |
+| 節點竄改局部加總，結果靜默錯誤（沒有 MAC／承諾） | `test_limitation_tampered_share_is_not_detected` |
+| 任何一方或節點缺席就無法輸出（n-of-n） | `test_node_offline_means_no_result`；改進方向：Shamir 門檻分享（R10） |
+| 不具差分隱私 | 文件說明（ADR-012） |
+| 同一台機器上的容器只是**模擬**獨立信任域 | ADR-021 |
+
+### 5.5 程式流程
+`coordinator.py:160 open_round`（協調者，只讀參與名單）→ `coordinator.py:149 client_submit`（每家企業：算本地計數、檢查範圍、切份額、各送一個節點）→ `coordinator.py:199 finalize_round`（協調者：只收節點加總、重建、k_min 檢查、產生預警）→ `coordinator.py:242 client_apply_feedback`（每家企業自己標記相關發現，不提升信心，ADR-013）。
+
+### 練習
+1. 在 Python REPL：`from app.federation.sharing import share, reconstruct; s=share(42,3); print(s, reconstruct(s))`。
+2. 用 5.3 的表格，換成 q = 7、x = 3, 5, 2，會發生什麼？（總和 10 ≥ 7，重建得到 3，錯誤——這就是 N·B < q 的意義。）
+3. 讀 `docs/results/h5_secure_aggregation.json`：為什麼傳輸量約是明文的 7.8 倍？（3 份 × 61-bit 隨機數的十進位 JSON 比小整數長很多。）
+
+---
+
+## 6. 稽核紀錄的雜湊鏈
+
+- `backend/app/audit.py:38 record()`：每筆紀錄的 `entry_hash = SHA-256(內容 + 前一筆的 entry_hash)`。改了中間任何一筆，後面全部對不上（`audit.py:74 verify_chain`）。
+- 資料庫層：`cs_app` 被撤銷 UPDATE／DELETE（migration 0002），只能新增。
+- 並行寫入：用 `pg_advisory_xact_lock` 依租戶序列化，避免兩筆同時接在同一個前一筆後面而分叉（SELF_SECURITY_AUDIT S2）。
+- 限制：擁有資料庫管理者權限的人可以重算整條鏈；更強的保證需要把鏈尾雜湊定期存到外部（K6）。
+
+---
+
+## 7. 瀏覽器擴充功能
+
+### 原理
+在使用者的瀏覽器裡就地分析，**不把網址或輸入內容送出去**。只有使用者同意回報時，才送出「網域＋規則代碼＋次數」。
+
+### 關鍵位置
+- 權限：`extension/build.mjs`（manifest 產生處）。預設只有 `activeTab`、`scripting`、`storage`。
+- 頁面分析：`extension/src/lib/page.ts:24 analyzePage`。
+- 隱私偵測：`extension/src/lib/privacy.ts:81 detectSensitive`、`:111 mask`。
+- 與後端一致：`fixtures/rules/test_vectors.json` 同時被 pytest 與 Vitest 執行（H8）。
+- 回報：`backend/app/routers/browser.py:142 report_event`——伺服器從 `fixtures/rules/browser_rules.json` 取嚴重度，**不相信**用戶端傳來的嚴重度；事件一律待確認。
+
+### 兩個檢查碼演算法
+**身分證字號**（`privacy.ts:30 validTaiwanId`）：首字母轉成兩位數 `n₁n₀`（A=10…），
+```
+檢查和 = n₁×1 + n₀×9 + Σ_{k=1..8} d_k × (9−k) + d_9      必須 ≡ 0 (mod 10)
+```
+例：A123456789 → 1 + 0 + (1·8+2·7+3·6+4·5+5·4+6·3+7·2+8·1) + 9 = 1 + 120 + 9 = 130 ✓。
+
+**信用卡 Luhn**（`privacy.ts:39 luhn`）：從右邊數來每隔一位乘 2（大於 9 減 9），全部相加 ≡ 0 (mod 10)。檢查碼的用途是**降低誤報**：隨便一串數字有 90% 機率不通過。
+
+---
+
+## 8. 事件知識庫與引用式檢索
+
+- 為什麼不用生成模型：沒有授權金鑰、不外送資料，而且「每一句都能追到原文」比流暢更重要（ADR-026）。
+- 檢索分數（`backend/app/incidents.py:99 search`）：`0.6 × 標籤 Jaccard + 0.4 × pg_trgm word_similarity`。
+  - **三元組（trigram）**：把字串切成連續 3 字元的片段，比較兩段文字共有多少片段。對中文不需要斷詞器。
+  - **Jaccard**：`|A∩B| / |A∪B|`。
+- 為什麼要「合併」：H9 顯示只用標籤時，無關問題也會命中通用段落（拒答率 0%）；只用文字時召回不到一半。
+- 知識庫防污染：應用程式角色只有 SELECT（migration 0004）；匯入只能用管理者 CLI。
+
+---
+
+## 9. 技術選型理由（面試常問）
+
+| 選擇 | 理由 | 放棄的替代方案 |
+|---|---|---|
+| PostgreSQL＋RLS | 多租戶隔離可以在資料庫層強制；一個服務搞定關聯、全文、三元組 | 每租戶一個資料庫（維運成本高）；Neo4j（多一個服務） |
+| 關聯式「關聯圖」 | 規模小，遞迴查詢足夠 | 圖資料庫 |
+| 規則引擎為主、AI 為輔 | 可解釋、可測試、無資料外送 | 以 LLM 判斷 |
+| DB 佇列＋獨立 worker | 不需要 Redis／Celery；worker 放在無外網的網路 | 訊息佇列服務 |
+| esbuild＋原生 TS 擴充功能 | 一個建置依賴，供應鏈面小 | WXT＋React |
+| pg_trgm 而不是向量 | 不需模型、不外送、量測已足夠 | pgvector＋embedding |
+
+---
+
+## 10. 自我測驗
+
+1. 為什麼跨租戶存取回 404 而不是 403？
+2. RLS 已經能擋跨租戶，為什麼還要在 ORM 加條件？反過來呢？
+3. `claim_scan_job()` 為什麼要 `SECURITY DEFINER`？這會引入什麼風險？（提示：函式本身不能被注入參數、只回傳兩個欄位。）
+4. 如果某家公司故意送出超過 B 的計數，現在的系統會怎樣？（客戶端拒絕；但惡意客戶端可以改程式，聚合端無法發現——T18。）
+5. N=3 的聯防為什麼仍然洩漏？需要幾家參與才「比較安全」？只靠增加家數夠嗎？
+6. 擴充功能的裝置權杖外洩，攻擊者最多能做什麼？
+7. H2 的組合規則為什麼沒有比單用文字規則好？這代表多訊號沒用嗎？
+8. 為什麼看過 H2 錯誤分析後不能直接改規則再報告新數字？
+9. 知識庫的「媒體說法」為什麼要和「公司揭露」分欄？
+10. `mask()` 對 contenteditable 會失去格式，這是 bug 還是取捨？
+
+## 11. 實作練習（由易到難）
+
+1. 新增一條訊息規則（例如「假冒健保署」關鍵字）：改 `fixtures/rules/message_rules.json`、在 `test_vectors.json` 加一個向量，確認 pytest 與 Vitest 都通過。注意 ADR-022：改規則後要重跑 H2 並記錄版本。
+2. 為 `browser_rules.json` 新增一條 PAGE 規則並在 `page.ts` 實作，寫 Vitest。
+3. 把聯防改成 Shamir (2, 3) 門檻分享，讓一個節點離線時仍能重建；比較 H5 成本。
+4. 為知識庫加入一個新來源（先填授權判斷），並在 `eval_questions.json` 加題目重跑 H9。
+5. 在 `audit.py` 實作「鏈尾雜湊定期輸出到外部檔案」，並寫測試證明竄改可被偵測。
+
+## 12. 研究所面試可能問題
+
+- 你的系統跟 Wazuh、MISP、MDR 服務差在哪？（看 `COMPETITIVE_LANDSCAPE.md`，誠實回答「各功能都有既有方案」。）
+- 你怎麼證明你的偵測有效？（誠實：只在作者自寫的合成資料上評估，有系統性偏差；說明你怎麼避免過擬合、下一步需要什麼獨立資料。）
+- 加法秘密分享和同態加密有什麼不同？各自的成本？
+- 安全聚合的威脅模型是什麼？哪些攻擊它擋不住？
+- 你的多租戶隔離有幾層？哪一層失效時另一層會怎樣？
+- 如果要把 LLM 加進來，你怎麼防提示注入？
+- 這個專案最大的弱點是什麼？（建議答：研究主張缺少獨立驗證；聯防只是單機模擬；規則式偵測易被改寫繞過。）
+
+## 13. 碩士論文方向
+
+見 `docs/FUTURE_RESEARCH.md` §3：(1) 隱私保護協同統計的實用化（門檻分享＋差分隱私＋早期偵測的取捨）；(2) 證據導向修補排序（H3）；(3) 瀏覽器端間接提示注入偵測（以 AgentDojo 類基準評估）。

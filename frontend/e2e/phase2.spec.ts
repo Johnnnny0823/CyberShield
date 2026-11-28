@@ -33,7 +33,8 @@ test("admin issues a device token; an extension event with it appears as a needs
   // the token cannot read anything
   expect((await request.get(`${API}/api/findings`, { headers: { Authorization: `Bearer ${token}` } })).status()).toBe(401);
 
-  await page.getByRole("link", { name: "發現事項" }).click();
+  const { analysis_id } = await r.json();
+  await page.goto(`/analyses/${analysis_id}`);
   const row = page.getByTestId("finding-row").filter({ hasText: "[瀏覽器] 非官方網域上的品牌登入頁" });
   await expect(row).toBeVisible();
   await expect(row).toContainText("待確認");

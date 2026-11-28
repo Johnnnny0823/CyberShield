@@ -42,9 +42,9 @@
 | M1 保存與基準 | 保存規格、規格審查、回歸測試、README 補齊、系統自身安全基準（`SELF_SECURITY_AUDIT.md`）與首批修補 | pytest＋E2E 全綠；自我稽核每項有結果或明列未做 | ✅ |
 | M2 瀏覽器 MVP | 單一 MV3 擴充功能：ScamLens（手動 activeTab 分析、選用自動模式）＋AI Privacy Shield（本地偵測與遮罩）；裝置權杖回報事件（ADR-024、025） | Vitest＋共用測試向量與後端一致；擴充功能 E2E；隱私測試（不送內容）；權限清單審查 | ⬜ |
 | M3 事件知識庫 | 2–3 個已查證來源 adapter、案例資料模型、引用式檢索與範本化應變建議（ADR-026、027、030） | 每筆案例有來源與授權判斷；檢索／引用正確率在標準答案集上量測 | ✅ |
-| M4 其他瀏覽器模組 | Web Agent Shield（偵測）、Supply Chain「送到 Scanner」捷徑、Extension Guardian（唯讀，選用） | 各模組權限審查＋測試 | ⬜ |
-| M5 整合與 Security Lab | 統一事件格式串接瀏覽器→決策引擎→知識庫→Dashboard→聯防；三家合成企業情境與標準答案；聯防補測（溢位、重複、離線、串通推論） | 端對端資料流測試；Lab 指標全部標示「模擬」 | ⬜ |
-| M6 文件與作品集 | `LEARNING_GUIDE.md`（依實際程式碼）、`FUTURE_RESEARCH.md`、展示腳本 | 文件與程式碼交叉核對 | ⬜ |
+| M4 其他瀏覽器模組 | Web Agent Shield（偵測）、Supply Chain「送到 Scanner」捷徑、Extension Guardian（唯讀，選用） | 各模組權限審查＋測試 | ✅（基本版） |
+| M5 整合與 Security Lab | 統一事件格式串接瀏覽器→決策引擎→知識庫→Dashboard→聯防；三家合成企業情境與標準答案；聯防補測（溢位、重複、離線、串通推論） | 端對端資料流測試；Lab 指標全部標示「模擬」 | ✅ |
+| M6 文件與作品集 | `LEARNING_GUIDE.md`（依實際程式碼）、`FUTURE_RESEARCH.md`、展示腳本 | 文件與程式碼交叉核對 | ✅ |
 
 ## 切片內未完成（誠實列出）
 
