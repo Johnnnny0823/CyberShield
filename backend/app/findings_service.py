@@ -1,0 +1,167 @@
+"""Persist analyzer output as Analysis + Finding + Evidence + Indicator + GraphEdge (ADR-005/006)."""
+
+import uuid
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.analyzers.base import AnalyzerResult, FindingDraft, overall_level
+from app.models import Analysis, Asset, Evidence, Finding, GraphEdge, Indicator, now
+from app.risk import RankInput, rank
+from app.security import excerpt as make_excerpt
+from app.security import redact, sha256_hex
+
+
+def fingerprint(tenant_id, module: str, d: FindingDraft, asset_id) -> str:
+    return sha256_hex(f"{tenant_id}|{module}|{d.rule_id}|{d.location_key}|{asset_id or ''}")
+
+
+def apply_rank(finding: Finding, asset: Asset | None, known_exploited: bool) -> None:
+    key, reasons, _ = rank(
+        RankInput(
+            severity=finding.severity,
+            confidence=finding.confidence,
+            exposure=asset.exposure if asset else "unknown",
+            criticality=asset.criticality if asset else 0,
+            known_exploited=known_exploited,
+            federation_flag=finding.federation_flag,
+        )
+    )
+    finding.rank_key, finding.rank_reasons = key, reasons
+
+
+def is_known_exploited(finding: Finding) -> bool:
+    return any(e.source_type == "kev" for e in finding.evidence)
+
+
+def add_edge(db: Session, tenant_id, src_type, src_id, dst_type, dst_id, relation, observation, evidence_id=None):
+    exists = db.scalar(
+        select(GraphEdge.id).where(
+            GraphEdge.tenant_id == tenant_id,
+            GraphEdge.src_type == src_type,
+            GraphEdge.src_id == str(src_id),
+            GraphEdge.dst_type == dst_type,
+            GraphEdge.dst_id == str(dst_id),
+            GraphEdge.relation == relation,
+        )
+    )
+    if exists is None:
+        db.add(
+            GraphEdge(
+                tenant_id=tenant_id,
+                src_type=src_type,
+                src_id=str(src_id),
+                dst_type=dst_type,
+                dst_id=str(dst_id),
+                relation=relation,
+                observation=observation,
+                evidence_id=evidence_id,
+            )
+        )
+
+
+def upsert_indicator(db: Session, tenant_id, itype: str, value: str) -> Indicator:
+    ind = db.scalar(
+        select(Indicator).where(Indicator.tenant_id == tenant_id, Indicator.type == itype, Indicator.value == value)
+    )
+    if ind is None:
+        ind = Indicator(tenant_id=tenant_id, type=itype, value=value)
+        db.add(ind)
+        db.flush()
+    else:
+        ind.last_seen = now()
+    return ind
+
+
+def persist(
+    db: Session,
+    *,
+    tenant_id: uuid.UUID,
+    user_id: uuid.UUID | None,
+    kind: str,
+    module: str,
+    title: str,
+    input_bytes: bytes,
+    result: AnalyzerResult,
+    asset: Asset | None,
+    data_origin: str,
+    analysis: Analysis | None = None,
+) -> Analysis:
+    if analysis is None:
+        analysis = Analysis(
+            tenant_id=tenant_id,
+            kind=kind,
+            asset_id=asset.id if asset else None,
+            title=title[:300],
+            input_sha256=sha256_hex(input_bytes),
+            created_by=user_id,
+            data_origin=data_origin,
+        )
+        db.add(analysis)
+        db.flush()
+    analysis.input_meta = {**(analysis.input_meta or {}), **result.meta}
+    analysis.summary = {
+        "level": overall_level(result.findings),
+        "finding_count": len(result.findings),
+        "limitations": result.limitations,
+        "tool_status": result.tool_status,
+    }
+    for d in result.findings:
+        fp = fingerprint(tenant_id, module, d, asset.id if asset else None)
+        f = Finding(
+            tenant_id=tenant_id,
+            analysis_id=analysis.id,
+            asset_id=asset.id if asset else None,
+            source_module=module,
+            category=d.category,
+            rule_id=d.rule_id,
+            title=d.title[:300],
+            description=redact(d.description),
+            recommendation=d.recommendation,
+            severity=d.severity,
+            confidence=d.confidence,
+            exposure=asset.exposure if asset else "unknown",
+            status="needs_confirmation" if d.confidence in ("possible", "unknown") else "open",
+            fingerprint=fp,
+            data_origin=data_origin,
+        )
+        for e in d.evidence:
+            f.evidence.append(
+                Evidence(
+                    tenant_id=tenant_id,
+                    observation=e.observation,
+                    source_type=e.source_type,
+                    tool=e.tool,
+                    tool_version=e.tool_version,
+                    rule_id=e.rule_id,
+                    location=redact(e.location)[:2000],
+                    content_sha256=sha256_hex(e.content),
+                    redacted_excerpt=make_excerpt(e.excerpt, 0, len(e.excerpt)),
+                    detail=redact(e.detail),
+                    data_origin=e.data_origin or data_origin,
+                )
+            )
+        db.add(f)
+        db.flush()
+        apply_rank(f, asset, d.known_exploited or is_known_exploited(f))
+        add_edge(db, tenant_id, "analysis", analysis.id, "finding", f.id, "produced", "fact")
+        if asset:
+            add_edge(db, tenant_id, "finding", f.id, "asset", asset.id, "affects", "fact")
+        for itype, value in d.indicators:
+            ind = upsert_indicator(db, tenant_id, itype, value)
+            add_edge(
+                db,
+                tenant_id,
+                "finding",
+                f.id,
+                "indicator",
+                ind.id,
+                "mentions",
+                "fact",
+                f.evidence[0].id if f.evidence else None,
+            )
+    db.flush()
+    from app.correlation import correlate  # local import: correlation depends on this module
+
+    correlate(db, tenant_id)
+    return analysis

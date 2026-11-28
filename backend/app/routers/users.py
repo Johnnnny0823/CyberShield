@@ -29,8 +29,10 @@ def list_members(ctx: Ctx = Depends(require_role("admin")), db: Session = Depend
         .where(Membership.tenant_id == ctx.tenant_id)
         .order_by(User.email)
     ).all()
-    return [{"id": str(r.id), "email": r.email, "display_name": r.display_name, "role": r.role,
-             "is_active": r.is_active} for r in rows]
+    return [
+        {"id": str(r.id), "email": r.email, "display_name": r.display_name, "role": r.role, "is_active": r.is_active}
+        for r in rows
+    ]
 
 
 @router.post("", status_code=201)
@@ -46,7 +48,15 @@ def add_member(body: MemberIn, ctx: Ctx = Depends(writer("admin")), db: Session 
     elif db.scalar(select(Membership).where(Membership.user_id == user.id, Membership.tenant_id == ctx.tenant_id)):
         raise HTTPException(409, "此使用者已是成員")
     db.add(Membership(user_id=user.id, tenant_id=ctx.tenant_id, role=body.role))
-    audit.record(db, "member.add", tenant_id=ctx.tenant_id, actor_user_id=ctx.user.id,
-                 target_type="user", target_id=user.id, details={"role": body.role}, ip=ctx.ip)
+    audit.record(
+        db,
+        "member.add",
+        tenant_id=ctx.tenant_id,
+        actor_user_id=ctx.user.id,
+        target_type="user",
+        target_id=user.id,
+        details={"role": body.role},
+        ip=ctx.ip,
+    )
     db.commit()
     return {"id": str(user.id), "email": user.email, "role": body.role}

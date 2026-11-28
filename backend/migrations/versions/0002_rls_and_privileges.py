@@ -35,9 +35,7 @@ def upgrade() -> None:
     # Audit log: readable only within the bound tenant (or tenant-less system entries), insert-only.
     op.execute("ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY")
     op.execute(f"CREATE POLICY audit_read ON audit_logs FOR SELECT USING (tenant_id IS NULL OR {TENANT_MATCH})")
-    op.execute(
-        f"CREATE POLICY audit_insert ON audit_logs FOR INSERT WITH CHECK (tenant_id IS NULL OR {TENANT_MATCH})"
-    )
+    op.execute(f"CREATE POLICY audit_insert ON audit_logs FOR INSERT WITH CHECK (tenant_id IS NULL OR {TENANT_MATCH})")
     op.execute("REVOKE UPDATE, DELETE, TRUNCATE ON audit_logs FROM cs_app")
 
     # Worker claims the next queued job across tenants without needing BYPASSRLS; it then binds

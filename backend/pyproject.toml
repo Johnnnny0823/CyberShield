@@ -43,3 +43,5 @@ ignore = ["B008", "S101", "S311", "E501"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --basetemp=.pytest-tmp"
+markers = ["nodb: test does not touch the database"]
+filterwarnings = ["ignore::DeprecationWarning:fastapi.testclient", "ignore:Using `httpx`"]

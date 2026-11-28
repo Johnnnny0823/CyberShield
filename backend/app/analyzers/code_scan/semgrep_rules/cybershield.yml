@@ -1,0 +1,76 @@
+# CyberShield AI's own Semgrep rules (project license). Small, defensive, high-signal set.
+# Registry rules are NOT used: they require network and have separate license terms (ADR-008).
+rules:
+  - id: CS-SAST-SQLI
+    languages: [python]
+    severity: ERROR
+    message: SQL 以字串格式化組合，可能導致 SQL Injection；請改用參數化查詢。
+    metadata: {category: security, cwe: ["CWE-89"], confidence: likely, fix_hint: "使用參數化查詢（placeholder）"}
+    pattern-either:
+      - pattern: $CUR.execute(f"...")
+      - pattern: $CUR.execute("..." % ...)
+      - pattern: $CUR.execute("..." + ...)
+      - pattern: $CUR.execute("...".format(...))
+  - id: CS-SAST-CMD-INJECTION
+    languages: [python]
+    severity: ERROR
+    message: 以 shell=True 執行指令，若含外部輸入可能被注入任意指令。
+    metadata: {category: security, cwe: ["CWE-78"], confidence: likely, fix_hint: "改用參數陣列並移除 shell=True"}
+    pattern-either:
+      - pattern: subprocess.$F(..., shell=True, ...)
+      - pattern: os.system(...)
+  - id: CS-SAST-EVAL
+    languages: [python]
+    severity: WARNING
+    message: 使用 eval/exec 執行動態程式碼。
+    metadata: {category: security, cwe: ["CWE-95"], confidence: possible, fix_hint: "避免 eval；改用安全解析（如 ast.literal_eval）"}
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+  - id: CS-SAST-PICKLE
+    languages: [python]
+    severity: WARNING
+    message: 反序列化不可信資料（pickle / yaml.load）可導致任意程式執行。
+    metadata: {category: security, cwe: ["CWE-502"], confidence: likely, fix_hint: "使用 json 或 yaml.safe_load"}
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+      - pattern: yaml.load(...)
+  - id: CS-SAST-TLS-VERIFY-OFF
+    languages: [python]
+    severity: WARNING
+    message: 關閉 TLS 憑證驗證。
+    metadata: {category: security, cwe: ["CWE-295"], confidence: likely, fix_hint: "移除 verify=False"}
+    pattern: requests.$M(..., verify=False, ...)
+  - id: CS-SAST-WEAK-HASH
+    languages: [python]
+    severity: INFO
+    message: 使用 MD5/SHA1 等弱雜湊；若用於密碼或簽章則不安全。
+    metadata: {category: security, cwe: ["CWE-328"], confidence: possible, fix_hint: "密碼改用 argon2/bcrypt；完整性改用 SHA-256"}
+    pattern-either:
+      - pattern: hashlib.md5(...)
+      - pattern: hashlib.sha1(...)
+  - id: CS-SAST-JS-EVAL
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: 使用 eval / new Function 執行動態程式碼。
+    metadata: {category: security, cwe: ["CWE-95"], confidence: possible, fix_hint: "避免動態執行程式碼"}
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+  - id: CS-SAST-JS-INNERHTML
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: 直接寫入 innerHTML 可能導致 XSS。
+    metadata: {category: security, cwe: ["CWE-79"], confidence: possible, fix_hint: "改用 textContent 或經過消毒的輸出"}
+    pattern: $EL.innerHTML = $X
+  - id: CS-QUALITY-BARE-EXCEPT
+    languages: [python]
+    severity: INFO
+    message: 捕捉所有例外會隱藏錯誤（程式碼品質，非資安漏洞）。
+    metadata: {category: quality, confidence: likely, fix_hint: "捕捉具體例外型別"}
+    pattern: |
+      try:
+        ...
+      except:
+        ...

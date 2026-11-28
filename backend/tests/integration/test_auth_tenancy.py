@@ -81,8 +81,10 @@ def test_viewer_cannot_create_and_analyst_cannot_delete(tenant_a, admin_engine):
 
 def test_admin_cannot_grant_owner(tenant_a, admin_engine):
     add_member(admin_engine, tenant_a["tenant_id"], "admin", "admin@alpha.test")
-    r = login("admin@alpha.test").post("/api/users", json={"email": "x@alpha.test", "display_name": "x",
-                                                           "password": "a-long-password!", "role": "owner"})
+    r = login("admin@alpha.test").post(
+        "/api/users",
+        json={"email": "x@alpha.test", "display_name": "x", "password": "a-long-password!", "role": "owner"},
+    )
     assert r.status_code == 422  # owner is not an allowed role in the schema
 
 
@@ -96,9 +98,13 @@ def test_logout_invalidates_session(tenant_a):
 
 def test_audit_log_written_and_chain_valid(tenant_a, admin_session):
     tenant_a["client"].post("/api/assets", json=ASSET)
-    actions = admin_session.execute(
-        text("SELECT action FROM audit_logs WHERE tenant_id = :t ORDER BY id"), {"t": tenant_a["tenant_id"]}
-    ).scalars().all()
+    actions = (
+        admin_session.execute(
+            text("SELECT action FROM audit_logs WHERE tenant_id = :t ORDER BY id"), {"t": tenant_a["tenant_id"]}
+        )
+        .scalars()
+        .all()
+    )
     assert actions == ["auth.login", "asset.create"]
     from app.audit import verify_chain
 
@@ -130,10 +136,14 @@ def test_rls_blocks_raw_sql_cross_tenant(tenant_a, tenant_b):
         assert c.execute(text("SELECT count(*) FROM assets")).scalar() == 1
         # Inserting a row for another tenant is rejected by WITH CHECK.
         try:
-            c.execute(text("INSERT INTO assets (id, tenant_id, type, name, description, criticality, exposure, owner,"
-                           " authorized, authorization_scope, workspace_path, data_origin, created_at, updated_at)"
-                           " VALUES (:i, :t, 'other', 'x', '', 1, 'unknown', '', false, '', '', 'synthetic', now(), now())"),
-                      {"i": uuid.uuid4(), "t": tenant_b["tenant_id"]})
+            c.execute(
+                text(
+                    "INSERT INTO assets (id, tenant_id, type, name, description, criticality, exposure, owner,"
+                    " authorized, authorization_scope, workspace_path, data_origin, created_at, updated_at)"
+                    " VALUES (:i, :t, 'other', 'x', '', 1, 'unknown', '', false, '', '', 'synthetic', now(), now())"
+                ),
+                {"i": uuid.uuid4(), "t": tenant_b["tenant_id"]},
+            )
             raise AssertionError("insert should be denied")
         except Exception as e:  # noqa: BLE001
             assert "row-level security" in str(e)

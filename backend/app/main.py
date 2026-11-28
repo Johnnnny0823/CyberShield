@@ -9,11 +9,14 @@ from app.security import configure_logging
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
-    app = FastAPI(title="CyberShield AI API", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json")
+    app = FastAPI(
+        title="CyberShield AI API", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json"
+    )
 
-    from app.routers import assets, auth, users
+    from app.routers import analyses, assets, audit_logs, auth, dashboard, events, federation, findings, users
+    from app.routers import settings as settings_router
 
-    for r in (auth, users, assets):
+    for r in (auth, users, assets, analyses, findings, dashboard, events, audit_logs, settings_router, federation):
         app.include_router(r.router)
 
     @app.middleware("http")

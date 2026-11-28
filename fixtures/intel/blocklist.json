@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "data_origin": "fixture",
+    "description": "SYNTHETIC local reputation fixture. Entries use reserved TLDs (.test/.example/.invalid, RFC 2606) so no real domain is accused. Replace with an authorized feed via a real IntelAdapter.",
+    "version": "2026-11-28.1"
+  },
+  "domains": [
+    {"value": "secure-login-microsoft.example", "category": "phishing", "source": "fixture"},
+    {"value": "post-gov-tw-parcel.test", "category": "phishing", "source": "fixture"},
+    {"value": "invest-vip-group.test", "category": "investment_scam", "source": "fixture"}
+  ],
+  "packages": [
+    {"ecosystem": "npm", "name": "evil-mcp-helper", "category": "malicious_package", "source": "fixture"}
+  ],
+  "known_exploited_rules": ["CS-SAST-SQLI", "CVE-FIXTURE-0001"],
+  "shorteners": ["bit.ly", "tinyurl.com", "reurl.cc", "pse.is", "t.co", "goo.gl", "is.gd", "lihi.cc"],
+  "heuristic_tlds": ["zip", "mov", "top", "xyz", "click", "icu"]
+}

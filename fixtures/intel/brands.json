@@ -1,0 +1,17 @@
+{
+  "_meta": {
+    "data_origin": "fixture",
+    "description": "Brand keyword -> official registered domains, used only to detect brand/domain mismatch. Manually curated; verify before production use. Not a reputation feed.",
+    "version": "2026-11-28.1"
+  },
+  "brands": [
+    {"name": "Microsoft", "keywords": ["microsoft", "微軟", "office365", "outlook", "onedrive"], "domains": ["microsoft.com", "office.com", "live.com", "outlook.com", "microsoftonline.com", "sharepoint.com"]},
+    {"name": "Google", "keywords": ["google", "gmail", "谷歌"], "domains": ["google.com", "gmail.com", "youtube.com"]},
+    {"name": "Apple", "keywords": ["apple", "icloud", "蘋果"], "domains": ["apple.com", "icloud.com"]},
+    {"name": "LINE", "keywords": ["line官方", "line 官方", "line pay"], "domains": ["line.me", "linecorp.com"]},
+    {"name": "PayPal", "keywords": ["paypal"], "domains": ["paypal.com"]},
+    {"name": "Amazon", "keywords": ["amazon", "亞馬遜"], "domains": ["amazon.com"]},
+    {"name": "中華郵政", "keywords": ["中華郵政", "郵局", "chunghwa post"], "domains": ["post.gov.tw"]},
+    {"name": "Facebook", "keywords": ["facebook", "臉書", "meta"], "domains": ["facebook.com", "meta.com"]}
+  ]
+}

@@ -45,8 +45,7 @@ def admin_engine():
         c.execute(text("DROP SCHEMA public CASCADE"))
         c.execute(text("CREATE SCHEMA public"))
         c.execute(text("GRANT USAGE ON SCHEMA public TO cs_app"))
-    subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=BACKEND, check=True,
-                   env={**os.environ})
+    subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=BACKEND, check=True, env={**os.environ})
     yield eng
     eng.dispose()
 
@@ -57,9 +56,13 @@ def clean_db(request, admin_engine):
         yield
         return
     with admin_engine.begin() as c:
-        tables = c.execute(
-            text("SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename <> 'alembic_version'")
-        ).scalars().all()
+        tables = (
+            c.execute(
+                text("SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename <> 'alembic_version'")
+            )
+            .scalars()
+            .all()
+        )
         c.execute(text(f"TRUNCATE {', '.join(tables)} RESTART IDENTITY CASCADE"))
     reset_engine()
     get_settings.cache_clear()
@@ -72,12 +75,16 @@ def admin_session(admin_engine):
         yield s
 
 
-def make_user(admin_engine, tenant_name: str, role: str = "owner", email: str | None = None,
-              data_origin: str = "synthetic"):
+def make_user(
+    admin_engine, tenant_name: str, role: str = "owner", email: str | None = None, data_origin: str = "synthetic"
+):
     with Session(admin_engine) as s:
         tenant = Tenant(name=tenant_name, data_origin=data_origin)
-        user = User(email=email or f"{role}@{re.sub(r'\W', '', tenant_name).lower()}.test",
-                    display_name=f"{role} of {tenant_name}", password_hash=hash_password(PASSWORD))
+        user = User(
+            email=email or f"{role}@{re.sub(r'\W', '', tenant_name).lower()}.test",
+            display_name=f"{role} of {tenant_name}",
+            password_hash=hash_password(PASSWORD),
+        )
         s.add_all([tenant, user])
         s.flush()
         s.add(Membership(user_id=user.id, tenant_id=tenant.id, role=role))

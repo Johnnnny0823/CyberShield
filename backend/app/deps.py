@@ -53,8 +53,13 @@ def current_ctx(request: Request, db: Session = Depends(get_db)) -> Ctx:
     if membership is None:
         raise _unauthorized()
     bind_tenant(db, sess.tenant_id)
-    ctx = Ctx(user=user, tenant_id=sess.tenant_id, role=membership.role, session=sess,
-              ip=request.client.host if request.client else None)
+    ctx = Ctx(
+        user=user,
+        tenant_id=sess.tenant_id,
+        role=membership.role,
+        session=sess,
+        ip=request.client.host if request.client else None,
+    )
     request.state.ctx = ctx
     return ctx
 
@@ -72,8 +77,10 @@ def csrf_protect(request: Request, ctx: Ctx = Depends(current_ctx)) -> Ctx:
     """Double-submit token bound to the session (T2)."""
     header = request.headers.get(CSRF_HEADER, "")
     cookie = request.cookies.get(CSRF_COOKIE, "")
-    if not header or not hmac.compare_digest(header, cookie) or not hmac.compare_digest(
-        sha256_hex(header), ctx.session.csrf_hash
+    if (
+        not header
+        or not hmac.compare_digest(header, cookie)
+        or not hmac.compare_digest(sha256_hex(header), ctx.session.csrf_hash)
     ):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "CSRF 驗證失敗")
     return ctx

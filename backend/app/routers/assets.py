@@ -96,8 +96,16 @@ def create_asset(body: AssetIn, ctx: Ctx = Depends(writer("analyst")), db: Sessi
     asset.workspace_path = validate_workspace(body.workspace_path)
     db.add(asset)
     db.flush()
-    audit.record(db, "asset.create", tenant_id=ctx.tenant_id, actor_user_id=ctx.user.id,
-                 target_type="asset", target_id=asset.id, details={"name": asset.name, "type": asset.type}, ip=ctx.ip)
+    audit.record(
+        db,
+        "asset.create",
+        tenant_id=ctx.tenant_id,
+        actor_user_id=ctx.user.id,
+        target_type="asset",
+        target_id=asset.id,
+        details={"name": asset.name, "type": asset.type},
+        ip=ctx.ip,
+    )
     db.commit()
     return to_dict(asset)
 
@@ -108,8 +116,9 @@ def read_asset(asset_id: uuid.UUID, ctx: Ctx = Depends(current_ctx), db: Session
 
 
 @router.patch("/{asset_id}")
-def update_asset(asset_id: uuid.UUID, body: AssetPatch, ctx: Ctx = Depends(writer("analyst")),
-                 db: Session = Depends(get_db)):
+def update_asset(
+    asset_id: uuid.UUID, body: AssetPatch, ctx: Ctx = Depends(writer("analyst")), db: Session = Depends(get_db)
+):
     asset = get_asset(db, ctx, asset_id)
     changes = body.model_dump(exclude_unset=True)
     if "workspace_path" in changes:
@@ -119,22 +128,39 @@ def update_asset(asset_id: uuid.UUID, body: AssetPatch, ctx: Ctx = Depends(write
             asset.authorized, asset.authorized_at, asset.authorized_by = False, None, None
     for k, v in changes.items():
         setattr(asset, k, v)
-    audit.record(db, "asset.update", tenant_id=ctx.tenant_id, actor_user_id=ctx.user.id,
-                 target_type="asset", target_id=asset.id, details={"fields": sorted(changes)}, ip=ctx.ip)
+    audit.record(
+        db,
+        "asset.update",
+        tenant_id=ctx.tenant_id,
+        actor_user_id=ctx.user.id,
+        target_type="asset",
+        target_id=asset.id,
+        details={"fields": sorted(changes)},
+        ip=ctx.ip,
+    )
     db.commit()
     return to_dict(asset)
 
 
 @router.post("/{asset_id}/authorize")
-def authorize_asset(asset_id: uuid.UUID, body: AuthorizeIn, ctx: Ctx = Depends(writer("admin")),
-                    db: Session = Depends(get_db)):
+def authorize_asset(
+    asset_id: uuid.UUID, body: AuthorizeIn, ctx: Ctx = Depends(writer("admin")), db: Session = Depends(get_db)
+):
     if not body.attest:
         raise HTTPException(422, "必須確認擁有或已取得授權")
     asset = get_asset(db, ctx, asset_id)
     asset.authorized, asset.authorized_by, asset.authorized_at = True, ctx.user.id, now()
     asset.authorization_scope = body.scope
-    audit.record(db, "asset.authorize", tenant_id=ctx.tenant_id, actor_user_id=ctx.user.id,
-                 target_type="asset", target_id=asset.id, details={"scope": body.scope}, ip=ctx.ip)
+    audit.record(
+        db,
+        "asset.authorize",
+        tenant_id=ctx.tenant_id,
+        actor_user_id=ctx.user.id,
+        target_type="asset",
+        target_id=asset.id,
+        details={"scope": body.scope},
+        ip=ctx.ip,
+    )
     db.commit()
     return to_dict(asset)
 
@@ -142,7 +168,15 @@ def authorize_asset(asset_id: uuid.UUID, body: AuthorizeIn, ctx: Ctx = Depends(w
 @router.delete("/{asset_id}", status_code=204)
 def delete_asset(asset_id: uuid.UUID, ctx: Ctx = Depends(writer("admin")), db: Session = Depends(get_db)):
     asset = get_asset(db, ctx, asset_id)
-    audit.record(db, "asset.delete", tenant_id=ctx.tenant_id, actor_user_id=ctx.user.id,
-                 target_type="asset", target_id=asset.id, details={"name": asset.name}, ip=ctx.ip)
+    audit.record(
+        db,
+        "asset.delete",
+        tenant_id=ctx.tenant_id,
+        actor_user_id=ctx.user.id,
+        target_type="asset",
+        target_id=asset.id,
+        details={"name": asset.name},
+        ip=ctx.ip,
+    )
     db.delete(asset)
     db.commit()
