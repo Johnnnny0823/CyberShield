@@ -39,6 +39,8 @@ ignore = ["B008", "S101", "S311", "E501"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S105", "S106", "S108", "S603", "S607"]
+"experiments/**" = ["S603", "S607"]
+"scripts/**" = ["S603", "S607"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,8 +1,8 @@
 """Operator CLI.
 
-  python -m app.cli create-tenant --name "My Co" --email owner@my.co      (password read from CS_NEW_PASSWORD or prompt)
-  python -m app.cli seed-demo                                             (3 clearly-labelled demo companies)
-  python -m app.cli federation-round --days 7 --k-min 3                   (simulated round among opted-in demo tenants)
+python -m app.cli create-tenant --name "My Co" --email owner@my.co      (password read from CS_NEW_PASSWORD or prompt)
+python -m app.cli seed-demo                                             (3 clearly-labelled demo companies)
+python -m app.cli federation-round --days 7 --k-min 3                   (simulated round among opted-in demo tenants)
 """
 
 import argparse
@@ -72,31 +72,71 @@ def seed_demo() -> None:
             db.flush()
             db.add(Membership(user_id=u.id, tenant_id=t.id, role="owner"))
             bind_tenant(db, t.id)
-            mail = Asset(tenant_id=t.id, type="email_account", name="公司共用信箱", criticality=3, exposure="internet",
-                         data_origin="demo")
-            web = Asset(tenant_id=t.id, type="web_app", name="官方網站", criticality=4, exposure="internet",
-                        data_origin="demo")
-            ai = Asset(tenant_id=t.id, type="ai_skill", name="AI 助理工具", criticality=2, exposure="internal",
-                       data_origin="demo")
+            mail = Asset(
+                tenant_id=t.id,
+                type="email_account",
+                name="公司共用信箱",
+                criticality=3,
+                exposure="internet",
+                data_origin="demo",
+            )
+            web = Asset(
+                tenant_id=t.id, type="web_app", name="官方網站", criticality=4, exposure="internet", data_origin="demo"
+            )
+            ai = Asset(
+                tenant_id=t.id,
+                type="ai_skill",
+                name="AI 助理工具",
+                criticality=2,
+                exposure="internal",
+                data_origin="demo",
+            )
             db.add_all([mail, web, ai])
             db.flush()
             for i in idx:
                 m = msgs[i]
                 res = analyze_message(m["text"], m.get("sender", ""), m["channel"])
-                persist(db, tenant_id=t.id, user_id=u.id, kind="message", module="message_url",
-                        title=f"訊息檢查（{m['channel']}）示範資料 {m['id']}", input_bytes=m["text"].encode(),
-                        result=res, asset=mail, data_origin="demo")
+                persist(
+                    db,
+                    tenant_id=t.id,
+                    user_id=u.id,
+                    kind="message",
+                    module="message_url",
+                    title=f"訊息檢查（{m['channel']}）示範資料 {m['id']}",
+                    input_bytes=m["text"].encode(),
+                    result=res,
+                    asset=mail,
+                    data_origin="demo",
+                )
             s = tools["skills"][idx[1] + 5]
             res = skill_audit.audit_bundle(single_text("SKILL.md", s["text"].encode()))
-            persist(db, tenant_id=t.id, user_id=u.id, kind="skill", module="skill_audit",
-                    title=f"Skill 稽核：示範資料 {s['id']}", input_bytes=s["text"].encode(), result=res, asset=ai,
-                    data_origin="demo")
+            persist(
+                db,
+                tenant_id=t.id,
+                user_id=u.id,
+                kind="skill",
+                module="skill_audit",
+                title=f"Skill 稽核：示範資料 {s['id']}",
+                input_bytes=s["text"].encode(),
+                result=res,
+                asset=ai,
+                data_origin="demo",
+            )
             cfg = tools["mcp"][4 + idx[1] % 4]
             res, redacted = mcp_audit.audit(json.dumps(cfg["config"]), "")
             res.meta["redacted_config"] = redacted
-            persist(db, tenant_id=t.id, user_id=u.id, kind="mcp", module="mcp_audit",
-                    title=f"MCP 稽核：示範資料 {cfg['id']}", input_bytes=json.dumps(cfg).encode(), result=res, asset=ai,
-                    data_origin="demo")
+            persist(
+                db,
+                tenant_id=t.id,
+                user_id=u.id,
+                kind="mcp",
+                module="mcp_audit",
+                title=f"MCP 稽核：示範資料 {cfg['id']}",
+                input_bytes=json.dumps(cfg).encode(),
+                result=res,
+                asset=ai,
+                data_origin="demo",
+            )
             record(db, "tenant.seed_demo", tenant_id=t.id, actor_user_id=u.id, details={"data_origin": "demo"})
             print(f"seeded {name}: {email}")
     if generated:
@@ -107,13 +147,29 @@ def federation_round(days: int, k_min: int) -> None:
     from app.federation.coordinator import run_round
 
     with session_scope() as db:
-        ids = list(db.scalars(select(Tenant.id).where(Tenant.federation_opt_in.is_(True),
-                                                      Tenant.data_origin.in_(("synthetic", "demo")))).all())
+        ids = list(
+            db.scalars(
+                select(Tenant.id).where(
+                    Tenant.federation_opt_in.is_(True), Tenant.data_origin.in_(("synthetic", "demo"))
+                )
+            ).all()
+        )
         end = now()
         res = run_round(db, label="cli round", start=end - timedelta(days=days), end=end, k_min=k_min, tenant_ids=ids)
-        print(json.dumps({"status": res.round.status, "totals": res.round.totals, "alerts": res.round.alerts,
-                          "timings_ms": res.timings_ms, "bytes_sent": res.bytes_sent, "error": res.round.error},
-                         ensure_ascii=False, indent=2))
+        print(
+            json.dumps(
+                {
+                    "status": res.round.status,
+                    "totals": res.round.totals,
+                    "alerts": res.round.alerts,
+                    "timings_ms": res.timings_ms,
+                    "bytes_sent": res.bytes_sent,
+                    "error": res.round.error,
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
 
 
 def main() -> None:

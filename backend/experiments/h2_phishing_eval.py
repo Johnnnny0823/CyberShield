@@ -55,16 +55,23 @@ def main() -> None:
     out = {
         "experiment": "H2 multi-signal phishing detection (ablation)",
         "status": "simulated (synthetic author-written dataset; optimistic bias, not real-world performance)",
-        "dataset": {"path": str(DATA.relative_to(REPO)), "sha256": file_sha256(DATA), "n": len(rows),
-                    "positives": sum(r["label"] == "phishing" for r in rows)},
+        "dataset": {
+            "path": str(DATA.relative_to(REPO)),
+            "sha256": file_sha256(DATA),
+            "n": len(rows),
+            "positives": sum(r["label"] == "phishing" for r in rows),
+        },
         "decision_rule": "phishing if >=1 high/critical OR >=2 medium findings within the condition's rule subset",
         "conditions": results,
         "combined_per_channel": per_channel,
         "latency_ms": {"median": round(latencies[len(latencies) // 2], 3), "max": round(latencies[-1], 3)},
         "env": env_info(),
     }
-    print(json.dumps({c: {k: v for k, v in r.items() if k != "errors"} for c, r in results.items()},
-                     ensure_ascii=False, indent=1))
+    print(
+        json.dumps(
+            {c: {k: v for k, v in r.items() if k != "errors"} for c, r in results.items()}, ensure_ascii=False, indent=1
+        )
+    )
     print("written:", write("h2_phishing_eval", out))
 
 

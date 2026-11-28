@@ -20,7 +20,9 @@ def main() -> None:
     d = json.loads(DATA.read_text(encoding="utf-8"))
     cases = []
     for s in d["skills"]:
-        cases.append(("skill", s["id"], s["expect"], lambda s=s: audit_bundle(single_text("SKILL.md", s["text"].encode()))))
+        cases.append(
+            ("skill", s["id"], s["expect"], lambda s=s: audit_bundle(single_text("SKILL.md", s["text"].encode())))
+        )
     for m in d["mcp"]:
         cases.append(("mcp_config", m["id"], m["expect"], lambda m=m: mcp_audit(json.dumps(m["config"]), "")[0]))
     for t in d["tools"]:

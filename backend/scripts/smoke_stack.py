@@ -27,13 +27,22 @@ def main() -> None:
     r = c.post("/api/auth/login", json={"email": "owner@demo-a.test", "password": pw})
     r.raise_for_status()
     c.headers["X-CSRF-Token"] = c.cookies["cs_csrf"]
-    a = c.post("/api/assets", json={"type": "repository", "name": f"smoke repo {int(time.time())}", "criticality": 3,
-                                    "exposure": "internal"}).json()
-    c.post(f"/api/assets/{a['id']}/authorize", json={"scope": "合成測試程式碼，僅靜態掃描", "attest": True}).raise_for_status()
-    job = c.post("/api/analyses/code-scan",
-                 data={"asset_id": a["id"], "tools": json.dumps(["gitleaks", "semgrep", "osv-scanner", "trivy"]),
-                       "data_origin": "synthetic"},
-                 files={"file": ("vuln-demo.zip", ZIP.read_bytes(), "application/zip")})
+    a = c.post(
+        "/api/assets",
+        json={"type": "repository", "name": f"smoke repo {int(time.time())}", "criticality": 3, "exposure": "internal"},
+    ).json()
+    c.post(
+        f"/api/assets/{a['id']}/authorize", json={"scope": "合成測試程式碼，僅靜態掃描", "attest": True}
+    ).raise_for_status()
+    job = c.post(
+        "/api/analyses/code-scan",
+        data={
+            "asset_id": a["id"],
+            "tools": json.dumps(["gitleaks", "semgrep", "osv-scanner", "trivy"]),
+            "data_origin": "synthetic",
+        },
+        files={"file": ("vuln-demo.zip", ZIP.read_bytes(), "application/zip")},
+    )
     job.raise_for_status()
     aid = job.json()["id"]
     for _ in range(90):
@@ -47,8 +56,18 @@ def main() -> None:
     rules = sorted({f["rule_id"] for f in res.get("findings", [])})
     print("rules:", ", ".join(rules))
     fed = c.post("/api/federation/rounds", json={"label": "smoke", "k_min": 3}).json()
-    print("federation:", fed.get("status"), "nodes:", fed.get("nodes"), "participants:", fed.get("participant_count"),
-          "alerts:", [x["category"] for x in fed.get("alerts", [])], "bytes:", fed.get("bytes_sent"))
+    print(
+        "federation:",
+        fed.get("status"),
+        "nodes:",
+        fed.get("nodes"),
+        "participants:",
+        fed.get("participant_count"),
+        "alerts:",
+        [x["category"] for x in fed.get("alerts", [])],
+        "bytes:",
+        fed.get("bytes_sent"),
+    )
 
 
 if __name__ == "__main__":

@@ -23,6 +23,7 @@ os.environ["CS_DATABASE_URL"] = _to_test_db(_base.database_url)
 os.environ["CS_ADMIN_DATABASE_URL"] = _to_test_db(_base.admin_database_url)
 os.environ["CS_MIGRATION_URL"] = os.environ["CS_ADMIN_DATABASE_URL"]
 os.environ["CS_COOKIE_SECURE"] = "false"
+os.environ["CS_FEDERATION_NODE_URLS"] = ""  # tests use in-process nodes
 os.environ.setdefault("CS_SCAN_WORKSPACE_ROOTS", str(BACKEND / "tests" / "workspaces"))
 get_settings.cache_clear()
 

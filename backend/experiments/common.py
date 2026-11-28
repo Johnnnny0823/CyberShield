@@ -19,16 +19,29 @@ def file_sha256(p: Path) -> str:
 
 def git_commit() -> str:
     try:
-        return subprocess.run(["git", "-c", f"safe.directory={REPO.as_posix()}", "rev-parse", "--short", "HEAD"],
-                              cwd=REPO, capture_output=True, text=True, check=False).stdout.strip() or "unknown"
+        return (
+            subprocess.run(
+                ["git", "-c", f"safe.directory={REPO.as_posix()}", "rev-parse", "--short", "HEAD"],
+                cwd=REPO,
+                capture_output=True,
+                text=True,
+                check=False,
+            ).stdout.strip()
+            or "unknown"
+        )
     except OSError:
         return "unknown"
 
 
 def env_info() -> dict:
-    return {"python": sys.version.split()[0], "platform": platform.platform(), "machine": platform.machine(),
-            "processor": platform.processor(), "commit": git_commit(),
-            "run_at": datetime.now(UTC).isoformat(timespec="seconds")}
+    return {
+        "python": sys.version.split()[0],
+        "platform": platform.platform(),
+        "machine": platform.machine(),
+        "processor": platform.processor(),
+        "commit": git_commit(),
+        "run_at": datetime.now(UTC).isoformat(timespec="seconds"),
+    }
 
 
 def prf(tp: int, fp: int, fn: int) -> dict:

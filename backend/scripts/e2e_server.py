@@ -28,8 +28,16 @@ def main() -> None:
     admin_url = re.sub(r"/cybershield(\?|$)", r"/cybershield_e2e\1", base.admin_database_url)
     if not app_url.endswith("cybershield_e2e") or not admin_url.endswith("cybershield_e2e"):
         sys.exit("refusing to run: e2e database URL could not be derived")
-    os.environ.update({"CS_DATABASE_URL": app_url, "CS_ADMIN_DATABASE_URL": admin_url, "CS_MIGRATION_URL": admin_url,
-                       "CS_COOKIE_SECURE": "false", "CS_SCAN_TIMEOUT_SECONDS": "60"})
+    os.environ.update(
+        {
+            "CS_DATABASE_URL": app_url,
+            "CS_ADMIN_DATABASE_URL": admin_url,
+            "CS_MIGRATION_URL": admin_url,
+            "CS_COOKIE_SECURE": "false",
+            "CS_SCAN_TIMEOUT_SECONDS": "60",
+            "CS_FEDERATION_NODE_URLS": "",
+        }
+    )
     os.environ.setdefault("CS_DEMO_PASSWORD", "e2e-demo-password-not-secret")
     get_settings.cache_clear()
 
