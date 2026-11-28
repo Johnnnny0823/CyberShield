@@ -33,13 +33,13 @@ def no_network(monkeypatch):
         ("http://192.168.10.5/login", "URL-IP-HOST"),
         ("http://3232235777/login", "URL-IP-HOST"),
         ("https://www.microsoft.com@evil.example/x", "URL-USERINFO"),
-        ("https://xn--pple-43d.com/", "URL-IDN-HOMOGRAPH"),  # Cyrillic 'а' + latin
+        ("https://xn--pple-43d.example/", "URL-IDN-HOMOGRAPH"),  # Cyrillic 'а' + latin
         ("http://example.com", "URL-NO-TLS"),
         ("https://example.com:8443/", "URL-NONSTD-PORT"),
         ("https://bit.ly/3abc", "URL-SHORTENER"),
         ("https://a.b.c.d.e.example.com/", "URL-MANY-SUBDOMAINS"),
-        ("https://rnicrosoft.com/login", "URL-LOOKALIKE"),
-        ("https://paypa1.com/", "URL-LOOKALIKE"),
+        ("https://rnicrosoft.example/login", "URL-LOOKALIKE"),
+        ("https://paypa1.example/", "URL-LOOKALIKE"),
         ("https://microsoft.account-verify.example/", "URL-BRAND-IN-SUBDOMAIN"),
         ("https://secure-login-microsoft.example/", "INTEL-DOMAIN-MATCH"),
         ("hxxps://secure-login-microsoft[.]example/", "INTEL-DOMAIN-MATCH"),  # defanged input

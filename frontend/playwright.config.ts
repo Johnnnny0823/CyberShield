@@ -1,0 +1,33 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const API_PORT = 8010;
+const WEB_PORT = 3010;
+export const DEMO_PASSWORD = process.env.CS_DEMO_PASSWORD ?? "e2e-demo-password-not-secret";
+
+export default defineConfig({
+  testDir: "./e2e",
+  timeout: 60_000,
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  reporter: [["list"], ["json", { outputFile: "test-results/e2e-results.json" }]],
+  use: { baseURL: `http://127.0.0.1:${WEB_PORT}`, trace: "retain-on-failure", locale: "zh-TW" },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: [
+    {
+      command: `uv run python scripts/e2e_server.py --port ${API_PORT}`,
+      cwd: "../backend",
+      url: `http://127.0.0.1:${API_PORT}/healthz`,
+      timeout: 180_000,
+      reuseExistingServer: false,
+      env: { CS_DEMO_PASSWORD: DEMO_PASSWORD },
+    },
+    {
+      command: `npx next build && npx next start -p ${WEB_PORT} -H 127.0.0.1`,
+      url: `http://127.0.0.1:${WEB_PORT}/login`,
+      timeout: 300_000,
+      reuseExistingServer: false,
+      env: { CS_API_URL: `http://127.0.0.1:${API_PORT}` },
+    },
+  ],
+});

@@ -13,3 +13,6 @@ test-results/
 graphify-out/
 *.log
 .pytest-tmp/
+frontend/test-results/
+frontend/playwright-report/
+backend/.venv/

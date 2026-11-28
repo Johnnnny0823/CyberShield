@@ -12,11 +12,13 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-E
   END
   \$\$;
   CREATE DATABASE cybershield_test OWNER "$POSTGRES_USER";
+  CREATE DATABASE cybershield_e2e OWNER "$POSTGRES_USER";
+  GRANT CONNECT ON DATABASE cybershield_e2e TO cs_app;
   GRANT CONNECT ON DATABASE "$POSTGRES_DB" TO cs_app;
   GRANT CONNECT ON DATABASE cybershield_test TO cs_app;
 EOSQL
 
-for db in "$POSTGRES_DB" cybershield_test; do
+for db in "$POSTGRES_DB" cybershield_test cybershield_e2e; do
   psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$db" <<-EOSQL
     GRANT USAGE ON SCHEMA public TO cs_app;
     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO cs_app;

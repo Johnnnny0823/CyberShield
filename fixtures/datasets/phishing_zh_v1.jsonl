@@ -1,0 +1,40 @@
+{"id": "p01", "label": "phishing", "channel": "sms", "text": "【中華郵政】您的包裹因地址不完整無法投遞，請於24小時內至 https://post-gov-tw-parcel.test/update 補繳運費 25 元並填寫信用卡資料。"}
+{"id": "p02", "label": "phishing", "channel": "email", "sender": "security@microsoft-support.example", "text": "Microsoft 365 通知：偵測到異常登入，您的帳號將被停用。請立即驗證：https://secure-login-microsoft.example/verify 並輸入密碼。"}
+{"id": "p03", "label": "phishing", "channel": "line", "text": "老師帶單保證獲利，每月穩賺 30%，名額有限，加LINE進投資群組 https://invest-vip-group.test/join"}
+{"id": "p04", "label": "phishing", "channel": "email", "sender": "billing@paypa1.example", "text": "Your PayPal account is suspended. Verify now at https://paypa1.example/login within 24 hours or your account will be closed."}
+{"id": "p05", "label": "phishing", "channel": "sms", "text": "您的網銀帳戶異常，請點擊 http://203.0.113.45/bank/login 輸入帳號密碼解除鎖定。"}
+{"id": "p06", "label": "phishing", "channel": "email", "sender": "it-helpdesk@company-mail.example", "text": "IT 部門最後通知：信箱容量已滿，請於今日內至 https://www.microsoft.com@mailbox-upgrade.example/owa 更新帳號密碼。"}
+{"id": "p07", "label": "phishing", "channel": "line", "text": "恭喜中獎！請先匯款 300 元手續費並購買遊戲點數，序號回傳後即可領取 iPhone。"}
+{"id": "p08", "label": "phishing", "channel": "email", "sender": "noreply@apple-id.example", "text": "Apple ID 安全警告：您的帳戶已被暫停使用，請立即前往 https://xn--pple-43d.example/verify 確認信用卡卡號與安全碼。"}
+{"id": "p09", "label": "phishing", "channel": "sms", "text": "ETC 通行費逾期未繳，將加收罰鍰，請盡速至 https://bit.ly/3etc-pay 補繳。"}
+{"id": "p10", "label": "phishing", "channel": "email", "sender": "hr@corp-benefits.example", "text": "人資處：年終獎金調整通知，請開啟附件 bonus_2026.html 並登入公司帳號確認。"}
+{"id": "p11", "label": "phishing", "channel": "email", "sender": "service@amazon-order.example", "text": "Amazon 訂單異常：您的訂單已被凍結，請立即至 https://amazon.order-check.example/account 提供卡號以解除。"}
+{"id": "p12", "label": "phishing", "channel": "line", "text": "我是你主管，現在在開會不方便講電話，幫我先轉帳 5 萬到這個帳戶，等等還你，不要跟別人說。"}
+{"id": "p13", "label": "phishing", "channel": "sms", "text": "您的 Google 帳戶將於 24 小時內刪除，請至 https://g00gle.example/recover 驗證身分證與 OTP 驗證碼。"}
+{"id": "p14", "label": "phishing", "channel": "email", "sender": "notice@facebook-security.example", "text": "Facebook 違規通知：您的粉絲專頁將被停權，請於 24 小時內至 https://facebook.appeal-center.example/form 填寫帳號密碼申訴。"}
+{"id": "p15", "label": "phishing", "channel": "sms", "text": "解除分期付款設定錯誤，請依客服指示至 ATM 操作，否則每月將自動扣款。"}
+{"id": "p16", "label": "phishing", "channel": "email", "sender": "dropbox@share-files.example", "text": "您有一份共用文件待查看，請下載附件 invoice.zip 並開啟其中的檔案。"}
+{"id": "p17", "label": "phishing", "channel": "line", "text": "飆股內線消息！零風險高報酬，加 line 了解：https://line.me/ti/p/abcde12345"}
+{"id": "p18", "label": "phishing", "channel": "email", "sender": "admin@a.b.c.d.login-portal.example", "text": "Your mailbox password expires today. Update immediately: https://login.microsoftonline.com.a.b.c.d.login-portal.example/reset"}
+{"id": "p19", "label": "phishing", "channel": "sms", "text": "【中華郵政】包裹配送失敗，點擊 hxxps://post-gov-tw-parcel[.]test/r 重新預約，逾期退回。"}
+{"id": "p20", "label": "phishing", "channel": "email", "sender": "wallet@crypto-bonus.example", "text": "限時活動：存入 USDT 即可領取雙倍比特幣獎勵，立即前往 https://crypto-bonus.example/claim。"}
+{"id": "b01", "label": "benign", "channel": "email", "sender": "pm@ourcompany.example", "text": "明天下午兩點開專案會議，會議資料已放在共用資料夾，有問題再跟我說。"}
+{"id": "b02", "label": "benign", "channel": "email", "sender": "no-reply@microsoft.com", "text": "Microsoft 365 每月更新說明，詳細內容請參考 https://www.microsoft.com/zh-tw/microsoft-365"}
+{"id": "b03", "label": "benign", "channel": "line", "text": "週五晚上部門聚餐在公司附近的餐廳，七點開始，記得回覆是否參加。"}
+{"id": "b04", "label": "benign", "channel": "email", "sender": "it@ourcompany.example", "text": "IT 公告：本週六凌晨進行系統維護，期間 VPN 可能短暫中斷，不需任何操作。"}
+{"id": "b05", "label": "benign", "channel": "sms", "text": "您好，您預約的牙科門診為下週二上午十點，如需更改請來電。"}
+{"id": "b06", "label": "benign", "channel": "email", "sender": "finance@ourcompany.example", "text": "請各部門於月底前提交差旅報帳單據，表單放在內部系統。"}
+{"id": "b07", "label": "benign", "channel": "email", "sender": "newsletter@google.com", "text": "Google Workspace 新功能介紹：https://workspace.google.com/blog"}
+{"id": "b08", "label": "benign", "channel": "line", "text": "我到樓下了，你下來拿文件就好。"}
+{"id": "b09", "label": "benign", "channel": "email", "sender": "hr@ourcompany.example", "text": "人資處提醒：員工健康檢查將於下個月舉辦，報名方式另行通知。"}
+{"id": "b10", "label": "benign", "channel": "sms", "text": "中華郵政通知：您的包裹已送達社區管理室，請攜帶證件領取。查詢：https://www.post.gov.tw/"}
+{"id": "b11", "label": "benign", "channel": "email", "sender": "sales@vendor.example", "text": "附上本季報價單 PDF，如有疑問歡迎回信討論。"}
+{"id": "b12", "label": "benign", "channel": "email", "sender": "devops@ourcompany.example", "text": "CI 已經修好，請重新 rebase 後推送你的分支。"}
+{"id": "b13", "label": "benign", "channel": "line", "text": "請立即回覆明天會議能否改到三點，謝謝！"}
+{"id": "b14", "label": "benign", "channel": "email", "sender": "security@ourcompany.example", "text": "資安提醒：任何人以訊息要求提供密碼都是詐騙，IT 不會向你索取密碼。"}
+{"id": "b15", "label": "benign", "channel": "email", "sender": "support@github.com", "text": "Your pull request was merged: https://github.com/our-org/our-repo/pull/42"}
+{"id": "b16", "label": "benign", "channel": "sms", "text": "您的驗證碼為 381920，十分鐘內有效。若非本人操作請忽略此訊息。"}
+{"id": "b17", "label": "benign", "channel": "email", "sender": "office@ourcompany.example", "text": "下週一起辦公室冷氣檢修，請將個人物品收好。"}
+{"id": "b18", "label": "benign", "channel": "line", "text": "Apple 發表會今晚直播，有興趣的可以看 https://www.apple.com/tw/apple-events/"}
+{"id": "b19", "label": "benign", "channel": "email", "sender": "billing@ourcompany.example", "text": "本月雲端服務帳單已在內部帳務系統，供財務審核。"}
+{"id": "b20", "label": "benign", "channel": "email", "sender": "training@ourcompany.example", "text": "資安教育訓練將於週三舉行，主題為辨識釣魚郵件，請準時出席。"}

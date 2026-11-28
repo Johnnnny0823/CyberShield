@@ -57,7 +57,7 @@ def run_tool(cmd: list[str], cwd: str, timeout: int | None = None) -> tuple[int,
     with tempfile.TemporaryDirectory(prefix="cs-tool-home-") as home:
         kwargs = {"start_new_session": True} if sys.platform != "win32" else {}
         try:
-            p = subprocess.run(
+            p = subprocess.run(  # noqa: S603 - fixed tool binary, argument list, no shell
                 cmd,
                 cwd=cwd,
                 env=_env(home),
