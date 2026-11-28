@@ -13,7 +13,19 @@ def create_app() -> FastAPI:
         title="CyberShield AI API", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json"
     )
 
-    from app.routers import analyses, assets, audit_logs, auth, browser, dashboard, events, federation, findings, users
+    from app.routers import (
+        analyses,
+        assets,
+        audit_logs,
+        auth,
+        browser,
+        dashboard,
+        events,
+        federation,
+        findings,
+        kb,
+        users,
+    )
     from app.routers import settings as settings_router
 
     for r in (
@@ -21,6 +33,7 @@ def create_app() -> FastAPI:
         users,
         assets,
         browser,
+        kb,
         analyses,
         findings,
         dashboard,

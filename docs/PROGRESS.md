@@ -2,6 +2,14 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-29 — Phase 2 M3：事件知識庫與引用式應變建議
+
+- 知識庫（migration 0004，全域、應用程式角色只讀；匯入只能經管理者 CLI `kb-import`）：4 個來源、21 段逐字原文（資通安全事件通報應變及演練辦法 5 段、NIST SP 800-61r3 6 段、CISA #StopRansomware 10 段）、6 件臺灣上市櫃公司資安事件（事實＋連結）。
+- 來源授權檢查：ipas-quiz 事件時間軸未標示授權 → 不擷取；iThome 拒絕自動化存取（403）→ 不繞過，改以內建瀏覽器閱讀列表頁，只記事實欄位。
+- 檢索：標籤＋pg_trgm、每階段前 3 段、門檻 0.25、不足即「無法確認」；API `/api/kb`、`/api/kb/search`、`/api/findings/{id}/playbook`；UI：發現事項詳細頁「應變建議」、新頁「事件知識庫」。
+- 測試：後端 **142 passed**（新增 7 項 KB）；前端 E2E **12 passed**（新增 1 項）。H9：合併方法 Recall@3 0.955、精確率 0.366、拒答 100%。
+- 文件：`INCIDENT_INTELLIGENCE.md`。
+
 ## 2026-11-29 — Phase 2 M2：瀏覽器擴充功能 MVP（ScamLens＋AI Privacy Shield）
 
 - `extension/`：單一 MV3 擴充功能（esbuild＋原生 TypeScript，無框架）。ScamLens（網址＋訊息＋PAGE 規則，手動 activeTab 分析）、AI Privacy Shield（本機偵測金鑰與台灣個資、遮罩、只回報次數）；Web Agent Shield 偵測、GitHub「送到 Scanner」捷徑、Extension Guardian 唯讀版也一併提供基本版。

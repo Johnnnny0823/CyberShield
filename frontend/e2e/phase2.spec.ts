@@ -47,3 +47,22 @@ test("GitHub hand-off from the extension shows download-and-upload guidance (no 
   await page.goto("/audit/skill?source=github&repo=%3Cscript%3E");
   await expect(page.getByTestId("github-handoff")).toHaveCount(0);
 });
+
+test("finding detail shows cited playbook; knowledge page abstains on unrelated questions", async ({ page }) => {
+  await login(page);
+  await page.getByRole("link", { name: "發現事項" }).click();
+  await page.getByTestId("finding-row").filter({ hasText: "MSG-CREDENTIAL-REQUEST" }).first().getByRole("link").click();
+  await expect(page.getByTestId("playbook-item").first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("playbook")).toContainText("未使用生成模型");
+
+  await page.getByRole("link", { name: "事件知識庫" }).click();
+  await page.getByLabel("問題").fill("勒索軟體加密了伺服器，第一步該做什麼");
+  await page.getByLabel("勒索軟體").check();
+  await page.getByRole("button", { name: "檢索建議" }).click();
+  await expect(page.getByTestId("playbook-item").filter({ hasText: "immediately isolate them" })).toBeVisible();
+
+  await page.getByLabel("勒索軟體").uncheck();
+  await page.getByLabel("問題").fill("公司午餐便當要訂哪一家");
+  await page.getByRole("button", { name: "檢索建議" }).click();
+  await expect(page.getByTestId("abstain")).toHaveCount(3);
+});

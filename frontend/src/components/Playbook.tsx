@@ -1,0 +1,100 @@
+"use client";
+
+import { Empty, ErrorBox, Loading, useApi } from "./ui";
+
+export interface PlaybookItem {
+  ref: number;
+  passage_id: string;
+  text: string;
+  truncated: boolean;
+  locator: string;
+  applies_to: string;
+  score: number;
+  source: { name: string; publisher: string; url: string; version: string; retrieved_at: string; license_status: string };
+}
+export interface PlaybookCase {
+  id: string;
+  event_date: string | null;
+  title: string;
+  organization: string;
+  attack_type: string;
+  company_statement: string | null;
+  root_cause: string | null;
+  media_claims: string | null;
+  evidence_level: string;
+  url: string;
+}
+export interface PlaybookResp {
+  tags: string[];
+  method: string;
+  disclaimer: string;
+  phases: { phase: string; phase_zh: string; status: string; message: string | null; items: PlaybookItem[] }[];
+  related_cases: PlaybookCase[];
+}
+
+const LICENSE_ZH: Record<string, string> = {
+  public_law: "法規（不受著作權保護）",
+  us_gov_work_assumed: "美國政府出版品（假設無著作權）",
+  link_only: "僅連結",
+};
+
+export function PlaybookView({ pb }: { pb: PlaybookResp }) {
+  return (
+    <div data-testid="playbook">
+      <p className="hint">{pb.method}</p>
+      {pb.phases.map((ph) => (
+        <div key={ph.phase} style={{ marginBottom: 12 }}>
+          <h3>{ph.phase_zh}</h3>
+          {ph.items.length === 0 ? (
+            <p className="muted" data-testid="abstain">
+              {ph.message}
+            </p>
+          ) : (
+            <ol start={ph.items[0].ref}>
+              {ph.items.map((i) => (
+                <li key={i.passage_id} data-testid="playbook-item">
+                  <q>{i.text}</q>
+                  {i.truncated && <span className="hint">（原句節錄）</span>}
+                  <div className="hint">
+                    [{i.ref}] <a href={i.source.url} target="_blank" rel="noopener noreferrer">{i.source.name}</a>，{i.locator}｜
+                    {i.source.version}｜{LICENSE_ZH[i.source.license_status] ?? i.source.license_status}｜適用：{i.applies_to}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      ))}
+      <h3>相關歷史案例（僅列來源揭露的事實）</h3>
+      {pb.related_cases.length === 0 ? (
+        <p className="muted">沒有標籤相符的案例。</p>
+      ) : (
+        <ul>
+          {pb.related_cases.map((c) => (
+            <li key={c.id} data-testid="kb-case">
+              <strong>
+                {c.event_date ?? "日期未揭露"}｜{c.organization}
+              </strong>
+              ：{c.attack_type}
+              {c.company_statement && <div className="hint">公司揭露：{c.company_statement}</div>}
+              {c.root_cause && <div className="hint">根本原因（公司所述）：{c.root_cause}</div>}
+              {c.media_claims && <div className="hint">媒體／第三方說法（未經公司確認）：{c.media_claims}</div>}
+              <div className="hint">
+                證據等級：{c.evidence_level}｜<a href={c.url} target="_blank" rel="noopener noreferrer">來源</a>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="hint">{pb.disclaimer}</p>
+    </div>
+  );
+}
+
+export default function FindingPlaybook({ findingId }: { findingId: string }) {
+  const { data, error, loading } = useApi<PlaybookResp>(`/api/findings/${findingId}/playbook`);
+  if (loading && !data) return <Loading label="檢索應變建議…" />;
+  if (error) return <ErrorBox message={error} />;
+  if (!data) return <Empty>沒有資料</Empty>;
+  return <PlaybookView pb={data} />;
+}

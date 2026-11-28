@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { canWrite, useMe } from "@/components/AppShell";
+import FindingPlaybook from "@/components/Playbook";
 import { ConfidenceBadge, ErrorBox, Loading, OriginBadge, PageHeader, SeverityBadge, StatusBadge, useApi } from "@/components/ui";
 import { patch, post } from "@/lib/api";
 import { EXPOSURE_ZH, MODULE_ZH, ORIGIN_ZH, OUTCOME_ZH, STATUS_ZH, fmtTime } from "@/lib/labels";
@@ -140,6 +141,10 @@ export default function FindingPage() {
         ) : (
           <p className="muted">尚未產生。說明只依結構化證據生成，不會執行任何處置。</p>
         )}
+      </section>
+      <section className="card">
+        <h2>應變建議（引用已查證來源）</h2>
+        <FindingPlaybook findingId={f.id} />
       </section>
       <section className="card">
         <h2>人工審核與決策</h2>

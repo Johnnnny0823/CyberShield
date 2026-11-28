@@ -1,0 +1,585 @@
+{
+  "experiment": "H9 citation-only retrieval on the Incident Intelligence KB",
+  "status": "laboratory (author-written gold set of 16 questions; optimistic; technical check only)",
+  "gold": {
+    "path": "fixtures\\kb\\eval_questions.json",
+    "sha256": "90569d01be0bec7d9858fc5b4ec40fe958f6f087e440cb0ec098dab983bc4b9b",
+    "n": 16
+  },
+  "results": {
+    "tags": {
+      "answerable_n": 13,
+      "recall_at_3_mean": 0.981,
+      "precision_mean": 0.162,
+      "unanswerable_n": 3,
+      "correct_abstention_rate": 0.0,
+      "per_question": [
+        {
+          "id": "Q01",
+          "recall": 1.0,
+          "precision": 0.222,
+          "returned": [
+            "CISA-CE-INITIAL",
+            "CISA-DA-ISOLATE",
+            "CISA-PREV-LEASTPRIV",
+            "CISA-PREV-MFA",
+            "CISA-PREV-TRAINING",
+            "NIST-LESSONS",
+            "NIST-RC-N2",
+            "NIST-RC.RP-03-R1",
+            "NIST-RS.MI-N1"
+          ]
+        },
+        {
+          "id": "Q02",
+          "recall": 1.0,
+          "precision": 0.333,
+          "returned": [
+            "CISA-CE-INITIAL",
+            "CISA-DA-ISOLATE",
+            "CISA-PREV-LEASTPRIV",
+            "CISA-PREV-MFA",
+            "NIST-2.3",
+            "NIST-LESSONS",
+            "NIST-RC-N2",
+            "NIST-RC.RP-03-R1",
+            "NIST-RS.MI-N1"
+          ]
+        },
+        {
+          "id": "Q03",
+          "recall": 1.0,
+          "precision": 0.222,
+          "returned": [
+            "CISA-CE-KILL",
+            "CISA-CE-REBUILD",
+            "CISA-DA-HUNT",
+            "CISA-DA-ISOLATE",
+            "CISA-PREP-BACKUP",
+            "CISA-PREV-LEASTPRIV",
+            "CISA-PREV-MFA",
+            "CISA-REC-RESTORE",
+            "NIST-RC.RP-03-R1"
+          ]
+        },
+        {
+          "id": "Q04",
+          "recall": 0.75,
+          "precision": 0.333,
+          "returned": [
+            "CISA-CE-KILL",
+            "CISA-CE-REBUILD",
+            "CISA-DA-HUNT",
+            "CISA-DA-ISOLATE",
+            "CISA-PREP-BACKUP",
+            "CISA-PREV-LEASTPRIV",
+            "CISA-PREV-MFA",
+            "CISA-REC-RESTORE",
+            "NIST-RC.RP-03-R1"
+          ]
+        },
+        {
+          "id": "Q05",
+          "recall": 1.0,
+          "precision": 0.111,
+          "returned": [
+            "CISA-CE-KILL",
+            "CISA-CE-REBUILD",
+            "CISA-DA-HUNT",
+            "CISA-DA-ISOLATE",
+            "CISA-PREP-BACKUP",
+            "CISA-PREV-LEASTPRIV",
+            "CISA-PREV-MFA",
+            "CISA-REC-RESTORE",
+            "NIST-RC.RP-03-R1"
+          ]
+        },
+        {
+          "id": "Q06",
+          "recall": 1.0,
+          "precision": 0.111,
+          "returned": [
+            "CISA-DA-ISOLATE",
+            "CISA-PREV-LEASTPRIV",
+            "NIST-2.3",
+            "NIST-LESSONS",
+            "NIST-RC-N2",
+            "NIST-RC.RP-03-R1",
+            "NIST-RS.CO-R1",
+            "NIST-RS.MI-N1",
+            "TW-LAW-11-1"
+          ]
+        },
+        {
+          "id": "Q07",
+          "recall": 1.0,
+          "precision": 0.111,
+          "returned": [
+            "CISA-PREV-LEASTPRIV",
+            "NIST-2.3",
+            "NIST-LESSONS",
+            "NIST-RS.CO-R1",
+            "TW-LAW-11-1",
+            "TW-LAW-2-1",
+            "TW-LAW-6-1",
+            "TW-LAW-8-1",
+            "TW-LAW-8-2"
+          ]
+        },
+        {
+          "id": "Q08",
+          "recall": 1.0,
+          "precision": 0.111,
+          "returned": [
+            "CISA-PREV-LEASTPRIV",
+            "NIST-2.3",
+            "NIST-LESSONS",
+            "NIST-RS.CO-R1",
+            "TW-LAW-11-1",
+            "TW-LAW-2-1",
+            "TW-LAW-6-1",
+            "TW-LAW-8-1",
+            "TW-LAW-8-2"
+          ]
+        },
+        {
+          "id": "Q09",
+          "recall": 1.0,
+          "precision": 0.111,
+          "returned": [
+            "CISA-PREV-LEASTPRIV",
+            "NIST-2.3",
+            "NIST-LESSONS",
+            "NIST-RS.CO-R1",
+            "TW-LAW-11-1",
+            "TW-LAW-2-1",
+            "TW-LAW-6-1",
+            "TW-LAW-8-1",
+            "TW-LAW-8-2"
+          ]
+        },
+        {
+          "id": "Q10",
+          "recall": 1.0,
+          "precision": 0.111,
+          "returned": [
+            "CISA-PREV-LEASTPRIV",
+            "NIST-2.3",
+            "NIST-LESSONS",
+            "NIST-RS.CO-R1",
+            "TW-LAW-11-1",
+            "TW-LAW-2-1",
+            "TW-LAW-6-1",
+            "TW-LAW-8-1",
+            "TW-LAW-8-2"
+          ]
+        },
+        {
+          "id": "Q11",
+          "recall": 1.0,
+          "precision": 0.111,
+          "returned": [
+            "CISA-DA-ISOLATE",
+            "CISA-PREV-LEASTPRIV",
+            "NIST-2.3",
+            "NIST-LESSONS",
+            "NIST-RC-N2",
+            "NIST-RC.RP-03-R1",
+            "NIST-RS.CO-R1",
+            "NIST-RS.MI-N1",
+            "TW-LAW-11-1"
+          ]
+        },
+        {
+          "id": "Q12",
+          "recall": 1.0,
+          "precision": 0.111,
+          "returned": [
+            "CISA-DA-ISOLATE",
+            "CISA-PREV-LEASTPRIV",
+            "NIST-2.3",
+            "NIST-LESSONS",
+            "NIST-RC-N2",
+            "NIST-RC.RP-03-R1",
+            "NIST-RS.CO-R1",
+            "NIST-RS.MI-N1",
+            "TW-LAW-11-1"
+          ]
+        },
+        {
+          "id": "Q13",
+          "recall": 1.0,
+          "precision": 0.111,
+          "returned": [
+            "CISA-CE-INITIAL",
+            "CISA-CE-KILL",
+            "CISA-CE-REBUILD",
+            "CISA-DA-HUNT",
+            "CISA-PREP-BACKUP",
+            "CISA-PREV-LEASTPRIV",
+            "CISA-PREV-MFA",
+            "NIST-RC-N2",
+            "NIST-RC.RP-03-R1"
+          ]
+        },
+        {
+          "id": "U01",
+          "abstained": false,
+          "returned": [
+            "CISA-DA-ISOLATE",
+            "CISA-PREV-LEASTPRIV",
+            "NIST-2.3",
+            "NIST-LESSONS",
+            "NIST-RC-N2",
+            "NIST-RC.RP-03-R1",
+            "NIST-RS.CO-R1",
+            "NIST-RS.MI-N1",
+            "TW-LAW-11-1"
+          ]
+        },
+        {
+          "id": "U02",
+          "abstained": false,
+          "returned": [
+            "CISA-DA-ISOLATE",
+            "CISA-PREV-LEASTPRIV",
+            "NIST-2.3",
+            "NIST-LESSONS",
+            "NIST-RC-N2",
+            "NIST-RC.RP-03-R1",
+            "NIST-RS.CO-R1",
+            "NIST-RS.MI-N1",
+            "TW-LAW-11-1"
+          ]
+        },
+        {
+          "id": "U03",
+          "abstained": false,
+          "returned": [
+            "CISA-DA-ISOLATE",
+            "CISA-PREV-LEASTPRIV",
+            "NIST-2.3",
+            "NIST-LESSONS",
+            "NIST-RC-N2",
+            "NIST-RC.RP-03-R1",
+            "NIST-RS.CO-R1",
+            "NIST-RS.MI-N1",
+            "TW-LAW-11-1"
+          ]
+        }
+      ]
+    },
+    "text": {
+      "answerable_n": 13,
+      "recall_at_3_mean": 0.462,
+      "precision_mean": 0.288,
+      "unanswerable_n": 3,
+      "correct_abstention_rate": 1.0,
+      "per_question": [
+        {
+          "id": "Q01",
+          "recall": 0.0,
+          "precision": 0.0,
+          "returned": []
+        },
+        {
+          "id": "Q02",
+          "recall": 0.0,
+          "precision": 0.0,
+          "returned": []
+        },
+        {
+          "id": "Q03",
+          "recall": 0.0,
+          "precision": 0.0,
+          "returned": []
+        },
+        {
+          "id": "Q04",
+          "recall": 0.0,
+          "precision": 0.0,
+          "returned": []
+        },
+        {
+          "id": "Q05",
+          "recall": 0.0,
+          "precision": 0.0,
+          "returned": []
+        },
+        {
+          "id": "Q06",
+          "recall": 0.0,
+          "precision": 0.0,
+          "returned": []
+        },
+        {
+          "id": "Q07",
+          "recall": 0.0,
+          "precision": 0.0,
+          "returned": []
+        },
+        {
+          "id": "Q08",
+          "recall": 1.0,
+          "precision": 1.0,
+          "returned": [
+            "TW-LAW-11-1"
+          ]
+        },
+        {
+          "id": "Q09",
+          "recall": 1.0,
+          "precision": 0.5,
+          "returned": [
+            "TW-LAW-8-1",
+            "TW-LAW-8-2"
+          ]
+        },
+        {
+          "id": "Q10",
+          "recall": 1.0,
+          "precision": 1.0,
+          "returned": [
+            "TW-LAW-8-2"
+          ]
+        },
+        {
+          "id": "Q11",
+          "recall": 1.0,
+          "precision": 0.25,
+          "returned": [
+            "NIST-2.3",
+            "NIST-LESSONS",
+            "NIST-RS.CO-R1",
+            "NIST-RS.MI-N1"
+          ]
+        },
+        {
+          "id": "Q12",
+          "recall": 1.0,
+          "precision": 0.5,
+          "returned": [
+            "NIST-2.3",
+            "NIST-LESSONS"
+          ]
+        },
+        {
+          "id": "Q13",
+          "recall": 1.0,
+          "precision": 0.5,
+          "returned": [
+            "CISA-REC-RESTORE",
+            "NIST-RC-N2"
+          ]
+        },
+        {
+          "id": "U01",
+          "abstained": true,
+          "returned": []
+        },
+        {
+          "id": "U02",
+          "abstained": true,
+          "returned": []
+        },
+        {
+          "id": "U03",
+          "abstained": true,
+          "returned": []
+        }
+      ]
+    },
+    "combined": {
+      "answerable_n": 13,
+      "recall_at_3_mean": 0.955,
+      "precision_mean": 0.366,
+      "unanswerable_n": 3,
+      "correct_abstention_rate": 1.0,
+      "per_question": [
+        {
+          "id": "Q01",
+          "recall": 1.0,
+          "precision": 0.667,
+          "returned": [
+            "CISA-CE-INITIAL",
+            "CISA-PREV-MFA",
+            "CISA-PREV-TRAINING"
+          ]
+        },
+        {
+          "id": "Q02",
+          "recall": 0.667,
+          "precision": 1.0,
+          "returned": [
+            "CISA-PREV-LEASTPRIV",
+            "NIST-RC-N2"
+          ]
+        },
+        {
+          "id": "Q03",
+          "recall": 1.0,
+          "precision": 0.286,
+          "returned": [
+            "CISA-CE-KILL",
+            "CISA-CE-REBUILD",
+            "CISA-DA-HUNT",
+            "CISA-DA-ISOLATE",
+            "CISA-PREP-BACKUP",
+            "CISA-REC-RESTORE",
+            "NIST-RC.RP-03-R1"
+          ]
+        },
+        {
+          "id": "Q04",
+          "recall": 0.75,
+          "precision": 0.429,
+          "returned": [
+            "CISA-CE-KILL",
+            "CISA-CE-REBUILD",
+            "CISA-DA-HUNT",
+            "CISA-DA-ISOLATE",
+            "CISA-PREP-BACKUP",
+            "CISA-REC-RESTORE",
+            "NIST-RC.RP-03-R1"
+          ]
+        },
+        {
+          "id": "Q05",
+          "recall": 1.0,
+          "precision": 0.143,
+          "returned": [
+            "CISA-CE-KILL",
+            "CISA-CE-REBUILD",
+            "CISA-DA-HUNT",
+            "CISA-DA-ISOLATE",
+            "CISA-PREP-BACKUP",
+            "CISA-REC-RESTORE",
+            "NIST-RC.RP-03-R1"
+          ]
+        },
+        {
+          "id": "Q06",
+          "recall": 1.0,
+          "precision": 1.0,
+          "returned": [
+            "CISA-PREV-LEASTPRIV"
+          ]
+        },
+        {
+          "id": "Q07",
+          "recall": 1.0,
+          "precision": 0.167,
+          "returned": [
+            "NIST-RS.CO-R1",
+            "TW-LAW-11-1",
+            "TW-LAW-2-1",
+            "TW-LAW-6-1",
+            "TW-LAW-8-1",
+            "TW-LAW-8-2"
+          ]
+        },
+        {
+          "id": "Q08",
+          "recall": 1.0,
+          "precision": 0.167,
+          "returned": [
+            "NIST-RS.CO-R1",
+            "TW-LAW-11-1",
+            "TW-LAW-2-1",
+            "TW-LAW-6-1",
+            "TW-LAW-8-1",
+            "TW-LAW-8-2"
+          ]
+        },
+        {
+          "id": "Q09",
+          "recall": 1.0,
+          "precision": 0.167,
+          "returned": [
+            "NIST-RS.CO-R1",
+            "TW-LAW-11-1",
+            "TW-LAW-2-1",
+            "TW-LAW-6-1",
+            "TW-LAW-8-1",
+            "TW-LAW-8-2"
+          ]
+        },
+        {
+          "id": "Q10",
+          "recall": 1.0,
+          "precision": 0.167,
+          "returned": [
+            "NIST-RS.CO-R1",
+            "TW-LAW-11-1",
+            "TW-LAW-2-1",
+            "TW-LAW-6-1",
+            "TW-LAW-8-1",
+            "TW-LAW-8-2"
+          ]
+        },
+        {
+          "id": "Q11",
+          "recall": 1.0,
+          "precision": 0.2,
+          "returned": [
+            "NIST-2.3",
+            "NIST-LESSONS",
+            "NIST-RC-N2",
+            "NIST-RS.CO-R1",
+            "NIST-RS.MI-N1"
+          ]
+        },
+        {
+          "id": "Q12",
+          "recall": 1.0,
+          "precision": 0.25,
+          "returned": [
+            "NIST-2.3",
+            "NIST-LESSONS",
+            "NIST-RC-N2",
+            "NIST-RS.CO-R1"
+          ]
+        },
+        {
+          "id": "Q13",
+          "recall": 1.0,
+          "precision": 0.111,
+          "returned": [
+            "CISA-CE-INITIAL",
+            "CISA-CE-KILL",
+            "CISA-CE-REBUILD",
+            "CISA-DA-ISOLATE",
+            "CISA-PREP-BACKUP",
+            "CISA-PREV-LEASTPRIV",
+            "CISA-PREV-MFA",
+            "CISA-REC-RESTORE",
+            "NIST-RC-N2"
+          ]
+        },
+        {
+          "id": "U01",
+          "abstained": true,
+          "returned": []
+        },
+        {
+          "id": "U02",
+          "abstained": true,
+          "returned": []
+        },
+        {
+          "id": "U03",
+          "abstained": true,
+          "returned": []
+        }
+      ]
+    }
+  },
+  "env": {
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "commit": "4315655",
+    "run_at": "2026-11-28T18:11:47+00:00"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "_meta": {
+    "description": "H9 gold set, written by the project author BEFORE running the evaluation (2026-11-29). expected = passage IDs that a correct answer should cite; unanswerable questions must return no passage. Author-written: results are optimistic and only a technical check.",
+    "version": "2026-11-29.1"
+  },
+  "questions": [
+    {"id": "Q01", "q": "員工收到假冒微軟的釣魚信，事前要怎麼預防", "tags": ["phishing", "credential_exposure"], "expected": ["CISA-PREV-MFA", "CISA-PREV-TRAINING"]},
+    {"id": "Q02", "q": "程式碼裡的 API 金鑰外洩了怎麼處理", "tags": ["credential_exposure"], "expected": ["NIST-RC-N2", "CISA-CE-INITIAL", "CISA-PREV-LEASTPRIV"]},
+    {"id": "Q03", "q": "勒索軟體加密了伺服器，第一步該做什麼", "tags": ["ransomware"], "expected": ["CISA-DA-ISOLATE", "CISA-CE-KILL"]},
+    {"id": "Q04", "q": "勒索軟體事件後如何復原資料", "tags": ["ransomware"], "expected": ["CISA-REC-RESTORE", "NIST-RC.RP-03-R1", "NIST-RC-N2", "CISA-CE-REBUILD"]},
+    {"id": "Q05", "q": "如何事先準備備份以防勒索軟體", "tags": ["ransomware"], "expected": ["CISA-PREP-BACKUP"]},
+    {"id": "Q06", "q": "第三方套件或合作廠商被入侵怎麼降低影響", "tags": ["supply_chain"], "expected": ["CISA-PREV-LEASTPRIV"]},
+    {"id": "Q07", "q": "公務機關發生資安事件多久內要通報", "tags": ["reporting"], "expected": ["TW-LAW-6-1"]},
+    {"id": "Q08", "q": "特定非公務機關資安事件通報時限", "tags": ["reporting"], "expected": ["TW-LAW-11-1"]},
+    {"id": "Q09", "q": "損害控制或復原作業要在幾小時內完成", "tags": ["reporting"], "expected": ["TW-LAW-8-1"]},
+    {"id": "Q10", "q": "事件處理完要送交調查、處理及改善報告嗎", "tags": ["reporting"], "expected": ["TW-LAW-8-2"]},
+    {"id": "Q11", "q": "organization incident response policy", "tags": [], "expected": ["NIST-2.3"]},
+    {"id": "Q12", "q": "share lessons learned during incident response", "tags": [], "expected": ["NIST-LESSONS"]},
+    {"id": "Q13", "q": "restore systems from clean backups and change passwords", "tags": ["ransomware", "credential_exposure"], "expected": ["NIST-RC-N2"]},
+    {"id": "U01", "q": "公司午餐便當要訂哪一家", "tags": [], "expected": []},
+    {"id": "U02", "q": "如何設定藍牙耳機配對", "tags": [], "expected": []},
+    {"id": "U03", "q": "Kubernetes 水平自動擴展參數", "tags": [], "expected": []}
+  ]
+}

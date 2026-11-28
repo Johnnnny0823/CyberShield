@@ -252,6 +252,22 @@ def federation_feedback(round_id: str, tenant_id: str) -> None:
         print(json.dumps({"tenant_id": tenant_id, "feedback": "applied"}))
 
 
+def kb_import() -> None:
+    """Import fixtures/kb into the knowledge base. Uses the ADMIN database URL: the app role is read-only there."""
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from app.config import get_settings
+    from app.incidents import import_kb
+
+    eng = create_engine(get_settings().admin_database_url)
+    with Session(eng) as db:
+        counts = import_kb(db)
+        db.commit()
+    eng.dispose()
+    print(json.dumps(counts))
+
+
 def main() -> None:
     p = argparse.ArgumentParser(prog="python -m app.cli")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -273,7 +289,11 @@ def main() -> None:
     fb = sub.add_parser("federation-feedback")
     fb.add_argument("--round", required=True)
     fb.add_argument("--tenant-id", required=True)
+    sub.add_parser("kb-import")
     a = p.parse_args()
+    if a.cmd == "kb-import":
+        kb_import()
+        return
     if a.cmd == "federation-open":
         federation_open(a.days, a.k_min)
         return

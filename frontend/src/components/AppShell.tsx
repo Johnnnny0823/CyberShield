@@ -24,6 +24,7 @@ const NAV = [
   { href: "/scans", label: "程式碼掃描" },
   { href: "/assets", label: "企業資產" },
   { href: "/events", label: "事件與關聯" },
+  { href: "/knowledge", label: "事件知識庫" },
   { href: "/federation", label: "企業聯防（研究原型）" },
   { href: "/audit-log", label: "稽核紀錄" },
   { href: "/settings", label: "設定" },

@@ -355,3 +355,50 @@ class DeviceToken(TenantScoped, Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+# ----------------------------------------------------------------------------- Incident Intelligence (Phase 2 M3)
+# Global, curated knowledge base. The application role can only SELECT (migration 0004); imports run with the
+# admin role via `python -m app.cli kb-import`, so tenants cannot poison it (SELF_SECURITY_AUDIT, ADR-030).
+class KbSource(Base):
+    __tablename__ = "kb_sources"
+    key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    publisher: Mapped[str] = mapped_column(String(300))
+    url: Mapped[str] = mapped_column(Text)
+    version: Mapped[str] = mapped_column(String(200))
+    retrieved_at: Mapped[str] = mapped_column(String(20))
+    license_status: Mapped[str] = mapped_column(String(40))
+    license_note: Mapped[str] = mapped_column(Text)
+
+
+class KbPassage(Base):
+    __tablename__ = "kb_passages"
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    source_key: Mapped[str] = mapped_column(ForeignKey("kb_sources.key", ondelete="CASCADE"), index=True)
+    locator: Mapped[str] = mapped_column(String(300))
+    phase: Mapped[str] = mapped_column(String(30), index=True)
+    tags: Mapped[list] = mapped_column(JSONType)
+    applies_to: Mapped[str] = mapped_column(Text)
+    text: Mapped[str] = mapped_column(Text)
+    truncated: Mapped[bool] = mapped_column(Boolean, default=False)
+    __table_args__ = (CheckConstraint("phase IN ('prevention', 'detection_response', 'recovery')"),)
+
+
+class KbCase(Base):
+    __tablename__ = "kb_cases"
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    source_key: Mapped[str] = mapped_column(ForeignKey("kb_sources.key", ondelete="CASCADE"))
+    event_date: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    title: Mapped[str] = mapped_column(String(300))
+    organization: Mapped[str] = mapped_column(String(300))
+    industry: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    attack_type: Mapped[str] = mapped_column(String(300))
+    tags: Mapped[list] = mapped_column(JSONType)
+    company_statement: Mapped[str | None] = mapped_column(Text, nullable=True)
+    root_cause: Mapped[str | None] = mapped_column(Text, nullable=True)
+    impact: Mapped[str | None] = mapped_column(Text, nullable=True)
+    media_claims: Mapped[str | None] = mapped_column(Text, nullable=True)
+    evidence_level: Mapped[str] = mapped_column(String(60))
+    verification_status: Mapped[str] = mapped_column(String(60))
+    url: Mapped[str] = mapped_column(Text)

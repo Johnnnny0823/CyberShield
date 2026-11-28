@@ -50,6 +50,7 @@ def main() -> None:
         c.execute(text("GRANT USAGE ON SCHEMA public TO cs_app"))
     eng.dispose()
     subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=BACKEND, check=True, env=os.environ)
+    subprocess.run([sys.executable, "-m", "app.cli", "kb-import"], cwd=BACKEND, check=True, env=os.environ)
     subprocess.run([sys.executable, "-m", "app.cli", "seed-demo"], cwd=BACKEND, check=True, env=os.environ)
 
     from app.worker import process_one

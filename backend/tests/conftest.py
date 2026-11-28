@@ -47,6 +47,7 @@ def admin_engine():
         c.execute(text("CREATE SCHEMA public"))
         c.execute(text("GRANT USAGE ON SCHEMA public TO cs_app"))
     subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=BACKEND, check=True, env={**os.environ})
+    subprocess.run([sys.executable, "-m", "app.cli", "kb-import"], cwd=BACKEND, check=True, env={**os.environ})
     yield eng
     eng.dispose()
 
@@ -59,7 +60,9 @@ def clean_db(request, admin_engine):
     with admin_engine.begin() as c:
         tables = (
             c.execute(
-                text("SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename <> 'alembic_version'")
+                text(
+                    "SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename <> 'alembic_version' AND tablename NOT LIKE 'kb_%'"
+                )
             )
             .scalars()
             .all()
