@@ -105,7 +105,7 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 
 ## 文件
 
-[架構](docs/ARCHITECTURE.md)｜[威脅模型](docs/THREAT_MODEL.md)｜[技術決策](docs/DECISIONS.md)｜[規格審查](docs/SPEC_REVIEW.md)｜[路線圖](docs/ROADMAP.md)｜[驗收標準](docs/ACCEPTANCE.md)｜[功能—研究追溯](docs/FEATURE_TRACEABILITY.md)｜[文獻與查證狀態](docs/LITERATURE.md)｜[實驗計畫](docs/EXPERIMENT_PLAN.md)｜[實驗結果](docs/RESULTS.md)｜[進度與測試紀錄](docs/PROGRESS.md)
+[架構](docs/ARCHITECTURE.md)｜[威脅模型](docs/THREAT_MODEL.md)｜[技術決策](docs/DECISIONS.md)｜[規格審查](docs/SPEC_REVIEW.md)｜[路線圖](docs/ROADMAP.md)｜[驗收標準](docs/ACCEPTANCE.md)｜[功能—研究追溯](docs/FEATURE_TRACEABILITY.md)｜[文獻與查證狀態](docs/LITERATURE.md)｜[文獻書目查證紀錄](docs/LITERATURE_VERIFICATION.md)｜[競品與既有方案比較](docs/COMPETITIVE_LANDSCAPE.md)｜[實驗計畫](docs/EXPERIMENT_PLAN.md)｜[實驗結果](docs/RESULTS.md)｜[進度與測試紀錄](docs/PROGRESS.md)
 
 ## 已知限制
 
@@ -115,7 +115,7 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 - 在 Windows 主機直接執行掃描時沒有 cgroup 資源限制；資源隔離以 worker 容器為準。
 - 聯防：節點在同一主機（模擬信任域）、共用 bearer token（非 mTLS）、總計數本身仍可能洩漏資訊（N−1 方串通可推得剩餘一方）、**不具差分隱私**、不防惡意輸入或投毒。UI 按鈕的回合在同一程式內執行各企業 client；CLI 分程序版雖讓協調者不讀企業資料，但仍共用同一主機與資料庫。
 - 研究結果：H2/H4 使用與規則同作者撰寫的合成資料，結果偏樂觀；H1、H3、H7 尚未驗證。
-- 文獻多數尚未完成查證（[LITERATURE](docs/LITERATURE.md)）。
+- 文獻僅完成書目層級查證、未讀全文（[LITERATURE](docs/LITERATURE.md)）；RF 引用的 R1「53 篇」與 R14「AUC 0.838」經查證有誤或無法確認，不可引用。
 - 稽核雜湊鏈在高並行寫入時可能分叉（記錄為限制）。
 
 ## 未完成清單
@@ -125,5 +125,5 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 3. Gmail/Outlook OAuth 最小權限整合、LINE Bot 轉傳。
 4. H3 排序評估的獨立人工標註真值；H2/H4 的獨立保留測試集。
 5. 聯防：mTLS、每方獨立身分、掉線容錯（門檻式分享）、範圍證明、跨主機部署量測。
-6. 文獻查證與競品比較（RF §4）。
+6. 文獻全文閱讀與 R7／R14 數字核對（書目查證與競品比較已完成，見 LITERATURE_VERIFICATION、COMPETITIVE_LANDSCAPE）。
 7. SSO、密碼重設、帳號停用 UI、稽核紀錄匯出。
