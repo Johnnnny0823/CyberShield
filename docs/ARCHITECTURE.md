@@ -113,3 +113,32 @@ docker-compose.yml       db、migrate、api、worker、frontend、node-a/b/c（3
 ## 8. NIST CSF 2.0 對應（引自 RF §8，不宣稱符合認證）
 
 Govern＝租戶/權限/稽核；Identify＝資產/依賴；Protect＝事前稽核與修補建議；Detect＝靜態分析與聯防統計；Respond＝人工審查與建議；Recover＝紀錄與復原建議（後續）。
+
+## 9. 第二階段目標架構（2026-11-29，設計；尚未實作的部分已標示）
+
+六個組成與現有程式的對應（不重構為新 monorepo，只新增 `extension/` 目錄與後端模組）：
+
+| 組成 | 現有實作 | 第二階段新增 | 狀態 |
+|---|---|---|---|
+| Dashboard | `frontend/`（Next.js）＋ `backend/app/routers` | 裝置權杖管理頁、瀏覽器事件、知識庫查詢頁 | 既有✅／新增⬜ |
+| Browser | 無 | `extension/`：單一 MV3 擴充功能，模組可開關（ADR-024） | ⬜ |
+| Security Scanner | `backend/app/analyzers`、worker | 供擴充功能共用的規則 JSON（`fixtures/intel`） | 既有✅ |
+| Incident Intelligence | 無 | `backend/app/incidents/`：來源 adapter、案例模型、pg_trgm 檢索（ADR-026、027） | ⬜ |
+| Decision Engine | `findings_service`、`risk.py`、`correlation.py`、`ai.py` | 瀏覽器事件與知識庫引用進入同一套 Finding／Evidence | 既有✅ |
+| Collaborative Defense | `backend/app/federation/` | 補測與文件；不改協定 | 既有✅ |
+
+```mermaid
+flowchart LR
+  subgraph Browser["瀏覽器（使用者裝置，本地分析）"]
+    SL[ScamLens] --> EV[事件（只含類別、規則、遮蔽證據）]
+    PS[AI Privacy Shield] --> EV
+  end
+  EV -- 裝置權杖 browser:report --> API[FastAPI]
+  API --> FE[Finding/Evidence（待確認）]
+  FE --> RK[排序與關聯]
+  RK --> KB[事件知識庫：引用式檢索]
+  KB --> UI[Dashboard 建議（附來源）]
+  FE --> AGG[經授權的安全聚合（計數份額）]
+```
+
+新增信任邊界：**瀏覽器 ↔ API**（裝置權杖、只寫、速率限制、事件一律待確認）；**外部資料來源 ↔ 知識庫**（人工審核、授權登錄、內容只當資料）。

@@ -1,6 +1,6 @@
 # CyberShield AI
 
-面向中小企業的主動式資安風險管理與決策支援平台，同時也是研究原型。核心理念是**資安普及化（Cybersecurity Democratization）**。
+面向中小企業的主動式資安風險管理與決策支援平台，定位為**個人長期研究原型與作品集**（非商業產品）。核心理念是**資安普及化（Cybersecurity Democratization）**。
 
 系統整合釣魚訊息／URL 靜態分析、AI Skill 與 MCP 設定稽核、授權原始碼與依賴掃描，將**可驗證的證據**轉為依資產脈絡排序的處置建議，並保留人工審核與完整稽核紀錄。另含一個以加法秘密分享實作、**在單機模擬**的跨企業威脅統計原型。
 
@@ -105,7 +105,9 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 
 ## 文件
 
-[架構](docs/ARCHITECTURE.md)｜[威脅模型](docs/THREAT_MODEL.md)｜[技術決策](docs/DECISIONS.md)｜[規格審查](docs/SPEC_REVIEW.md)｜[路線圖](docs/ROADMAP.md)｜[驗收標準](docs/ACCEPTANCE.md)｜[功能—研究追溯](docs/FEATURE_TRACEABILITY.md)｜[文獻與查證狀態](docs/LITERATURE.md)｜[文獻書目查證紀錄](docs/LITERATURE_VERIFICATION.md)｜[競品與既有方案比較](docs/COMPETITIVE_LANDSCAPE.md)｜[實驗計畫](docs/EXPERIMENT_PLAN.md)｜[實驗結果](docs/RESULTS.md)｜[進度與測試紀錄](docs/PROGRESS.md)
+[架構](docs/ARCHITECTURE.md)｜[威脅模型](docs/THREAT_MODEL.md)｜[技術決策](docs/DECISIONS.md)｜[規格審查](docs/SPEC_REVIEW.md)｜[路線圖](docs/ROADMAP.md)｜[驗收標準](docs/ACCEPTANCE.md)｜[功能—研究追溯](docs/FEATURE_TRACEABILITY.md)｜[文獻與查證狀態](docs/LITERATURE.md)｜[文獻書目查證紀錄](docs/LITERATURE_VERIFICATION.md)｜[競品與既有方案比較](docs/COMPETITIVE_LANDSCAPE.md)｜[實驗計畫](docs/EXPERIMENT_PLAN.md)｜[實驗結果](docs/RESULTS.md)｜[進度與測試紀錄](docs/PROGRESS.md)｜[未來研究](docs/FUTURE_RESEARCH.md)
+
+第二階段：[規格（原文）](CyberShield_AI_Phase2.md)｜[規格審查與範圍縮減](docs/PHASE2_REVIEW.md)｜路線圖見 [ROADMAP 第二階段](docs/ROADMAP.md)
 
 ## 已知限制
 
@@ -127,3 +129,4 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 5. 聯防：mTLS、每方獨立身分、掉線容錯（門檻式分享）、範圍證明、跨主機部署量測。
 6. 文獻全文閱讀與 R7／R14 數字核對（書目查證與競品比較已完成，見 LITERATURE_VERIFICATION、COMPETITIVE_LANDSCAPE）。
 7. SSO、密碼重設、帳號停用 UI、稽核紀錄匯出。
+8. 第二階段（瀏覽器擴充功能、事件知識庫與引用式檢索、Security Lab、學習指南）：進行中，見 [ROADMAP](docs/ROADMAP.md)；需要真人或真實組織的驗證列於 [FUTURE_RESEARCH](docs/FUTURE_RESEARCH.md)。

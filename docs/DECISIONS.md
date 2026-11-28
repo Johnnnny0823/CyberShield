@@ -117,3 +117,40 @@
 
 ### ADR-016 語言 — Accepted
 - **決策**：UI 與使用者文件繁體中文；程式碼、識別字、commit message 英文；規則 ID 英文（如 `MSG-URGENCY-001`），顯示名稱繁中。
+
+---
+
+## 第二階段（2026-11-29，依 `CyberShield_AI_Phase2.md` 與 `docs/PHASE2_REVIEW.md`）
+
+### ADR-023 第二階段範圍縮減 — Accepted
+- **背景**：第二階段規格約為現有程式量的 3–4 倍，個人專案無法全部做到可測試、可解釋。
+- **決策**：依 Milestone 順序推進，每個 Milestone 通過驗收才擴充。瀏覽器模組 M2 只做 ScamLens 與 AI Privacy Shield；其餘三個模組縮小為「偵測／捷徑／唯讀」版本（見 ADR-028、029 與 PHASE2_REVIEW §3）。新增文件合併（PHASE2_REVIEW X10）。
+- **後果**：部分原規格功能延後，列入 ROADMAP 與 FUTURE_RESEARCH。
+
+### ADR-024 瀏覽器擴充功能：最小權限與本地分析 — Accepted
+- **決策**：單一 MV3 擴充功能、模組可個別開關。預設權限只用 `activeTab`、`storage`；自動保護所需的網站權限一律放 `optional_host_permissions`，由使用者同意後才申請。URL／文字分析**在本地執行**，不把瀏覽網址或 prompt 送到後端。規則資料以共用 JSON 提供，Python 與 TypeScript 兩邊以同一份測試向量驗證一致。
+- **替代方案比較**：(a) 每個網址都送後端分析——實作簡單，但等於上傳瀏覽紀錄，否決；(b) 預設 `<all_urls>`——體驗最好，但權限過大，否決。
+- **後果**：需維護兩份比對程式碼；以共用測試向量控制漂移。
+
+### ADR-025 擴充功能使用裝置權杖回報事件 — Accepted
+- **決策**：擴充功能不使用 Dashboard 的 session cookie。管理者在 Dashboard 產生裝置權杖（只存雜湊、可撤銷、有期限），權限只有 `browser:report`（新增事件），不能讀取任何資料。回報事件一律標 `needs_confirmation` 並有速率限制；只送事件類別、規則與遮蔽後證據，不送網頁內容或 prompt。
+- **後果**：權杖外洩的最壞情況是注入待確認事件，不會外洩資料。
+
+### ADR-026 應變建議採引用式檢索（不依賴生成模型）— Accepted
+- **背景**：外部 LLM 未整合（ADR-020），且預設不外送資料。
+- **決策**：Incident Intelligence 第一版回答由**檢索到的已查證段落＋範本**組成，每句附來源；證據不足時明示「無法確認」。生成式改寫列為選配，需要時沿用 ADR-010 的輸出驗證層。
+- **後果**：回答較不流暢，但每句都可追溯；評估聚焦在檢索與引用正確率。
+
+### ADR-027 知識庫檢索先用 PostgreSQL 全文／三元組，不先上向量 — Accepted
+- **替代方案比較**：pgvector＋本地 embedding 模型（依賴龐大、需 GPU 或較慢 CPU 推論）；外部 embedding API（違反資料不外送）；pg_trgm＋全文檢索（零新增服務，對中文可用）。
+- **決策**：先用 pg_trgm＋全文檢索，以小型標準答案集量測；只有量測顯示不足時才導入向量檢索，並記錄比較結果。
+
+### ADR-028 Agent Supply Chain Guardian 不由後端抓取 GitHub — Accepted
+- **決策**：第一版只提供「在 GitHub 頁面送到 Scanner」的捷徑：使用者下載 zip 後上傳，沿用現有 Skill／MCP／程式碼掃描。後端自動抓取需另立 GitHub 專用下載器（allowlist、SSRF 防護、大小限制），列為未來工作。
+- **後果**：維持 worker 無對外網路（ADR-017）。
+
+### ADR-029 Web Agent Shield 只做偵測，不做 agent 控制介面 — Accepted
+- **決策**：重用 `analyzers/patterns.py` 偵測頁面中疑似間接提示注入並標示證據；不建立「受控 agent 整合介面」，直到有實際使用的 agent。Extension Guardian 若實作，只讀取清單與權限（`management` 為選用權限），不提供停用功能。
+
+### ADR-030 事件資料來源的授權原則 — Accepted
+- **決策**：每個來源在 `DATA_SOURCE_REGISTRY` 登錄授權判斷。政府公開文件可收錄摘要與段落（逐筆記錄依據）；新聞只存事實欄位與連結，不存全文；未標示授權的彙整網站（如 ipas-quiz 事件時間軸）只作人工發現索引，不擷取。未知欄位留空，不推測。
