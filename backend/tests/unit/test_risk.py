@@ -44,8 +44,13 @@ def test_federation_flag_never_changes_priority_points():
 def test_secret_detection_ignores_code_declarations_but_catches_literals():
     from app.security import contains_secret
 
-    for code in ("password_hash: Mapped[str] = mapped_column(String(300))", "authorized: boolean;",
-                 "token = new_token()", 'API_KEY = "${env:API_KEY}"', 'password = "changeme"'):
+    for code in (
+        "password_hash: Mapped[str] = mapped_column(String(300))",
+        "authorized: boolean;",
+        "token = new_token()",
+        'API_KEY = "${env:API_KEY}"',
+        'password = "changeme"',
+    ):
         assert "assignment" not in contains_secret(code), code
     assert "assignment" in contains_secret('db_password = "Xk9!mQ2vLp7"')
     assert "assignment" in contains_secret('"apiKey": "a8f3k29dk3m2"')

@@ -427,3 +427,63 @@ def test_rescan_dedupes_and_verifies_remediation(tenant_a):
     detail = c.get(f"/api/findings/{secret[0]['id']}").json()
     assert detail["status"] == "remediated"
     assert any(e["source_type"] == "rescan" for e in detail["evidence"])
+
+
+def test_federation_split_steps_coordinator_never_reads_company_data(admin_engine, admin_session, monkeypatch):
+    """open_round / finalize_round (coordinator) must not touch findings; only client_submit does."""
+    from datetime import timedelta
+
+    from app.db import new_session
+    from app.federation import coordinator as coord
+    from app.models import now
+
+    tids = []
+    for name in ("分離 A", "分離 B", "分離 C"):
+        tid, _, email = make_user(admin_engine, name, data_origin="synthetic")
+        login(email).post("/api/analyses/message", json={"text": PHISH, "data_origin": "synthetic"})
+        tids.append(tid)
+    nodes = [coord.LocalNodeClient(f"split-{j}") for j in range(3)]
+    end = now() + timedelta(minutes=1)
+    start = end - timedelta(days=1)
+    real_local_vector = coord.local_vector
+
+    def forbidden(*a, **k):
+        raise AssertionError("coordinator read company data")
+
+    db = new_session()
+    monkeypatch.setattr(coord, "local_vector", forbidden)
+    rnd = coord.open_round(db, label="split", start=start, end=end, tenant_ids=tids, nodes=nodes)
+    monkeypatch.setattr(coord, "local_vector", real_local_vector)
+    for t in tids:  # each company's own client step
+        coord.client_submit(db, t, str(rnd.id), nodes, start, end)
+    monkeypatch.setattr(coord, "local_vector", forbidden)
+    coord.finalize_round(db, rnd, nodes=nodes)
+    db.commit()
+    truth = admin_session.execute(
+        text(
+            "SELECT count(*) FROM findings WHERE source_module='message_url' AND rule_id NOT LIKE 'URL-%' "
+            "AND rule_id NOT LIKE 'INTEL-%'"
+        )
+    ).scalar()
+    assert rnd.status == "published"
+    assert rnd.totals["phishing"] == {"total": truth, "affected_companies": 3}
+    db.close()
+
+
+def test_federation_split_steps_abort_when_a_company_is_missing(admin_engine):
+    from datetime import timedelta
+
+    from app.db import new_session
+    from app.federation import coordinator as coord
+    from app.models import now
+
+    tids = [make_user(admin_engine, f"缺席 {i}", data_origin="synthetic")[0] for i in range(3)]
+    nodes = [coord.LocalNodeClient(f"abort-{j}") for j in range(3)]
+    end = now()
+    db = new_session()
+    rnd = coord.open_round(db, label="abort", start=end - timedelta(days=1), end=end, tenant_ids=tids, nodes=nodes)
+    for t in tids[:2]:
+        coord.client_submit(db, t, str(rnd.id), nodes, end - timedelta(days=1), end)
+    coord.finalize_round(db, rnd, nodes=nodes)
+    assert rnd.status == "aborted" and rnd.totals is None
+    db.close()

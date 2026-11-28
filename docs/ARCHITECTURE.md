@@ -64,7 +64,7 @@ frontend/                Next.js（App Router、TypeScript）
   e2e/                   Playwright
 fixtures/                合成資料集（每個子目錄附 DATASET_CARD.md）
 docs/                    本文件群
-docker-compose.yml       db、api、worker、frontend；profile `federation` 啟動 3 節點
+docker-compose.yml       db、migrate、api、worker、frontend、node-a/b/c（3 個聚合節點，常駐）
 ```
 
 ## 4. 資料模型（核心實體）
@@ -92,7 +92,7 @@ docker-compose.yml       db、api、worker、frontend；profile `federation` 啟
 1. **同步分析**（訊息/URL、Skill、MCP）：輸入受大小限制 → 解析（純文字）→ 規則 → 產生 Finding+Evidence → 回傳結果頁。
 2. **非同步掃描**（程式碼）：API 建立 ScanJob（驗證資產授權）→ worker 以 `SELECT … FOR UPDATE SKIP LOCKED` 取件 → 子行程執行掃描器（逾時、輸出大小上限、無網路）→ 正規化 → 遮蔽 → 寫入 Finding/Evidence。
 3. **排序與解釋**：risk 模組計算 `rank_key`（序位詞典序）→ AI adapter 依結構化證據產生繁中說明（預設範本）→ 使用者核准/拒絕/待確認 → AuditLog。
-4. **聯防（P2）**：企業端由本地 Finding 計數 → 驗證範圍 → 切份額 → 各節點局部加總 → 重建端輸出總計 → 達 k_min 才發布。
+4. **聯防（P2）**：企業端由本地 Finding 計數 → 驗證範圍 → 切份額 → 各節點局部加總 → 重建端輸出總計 → 達 k_min 才發布。協調者（`open_round`／`finalize_round`）與企業 client（`client_submit`）可作為獨立程序執行（ADR-021 修訂）；仍在同一主機，屬模擬信任域。
 
 ## 6. 信任邊界
 

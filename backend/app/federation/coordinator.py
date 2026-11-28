@@ -147,25 +147,20 @@ def client_submit(db: Session, tenant_id, rid: str, nodes: list, start, end) -> 
     return len(vec)
 
 
-def run_round(
+def open_round(
     db: Session,
     *,
     label: str,
     start: datetime,
     end: datetime,
+    tenant_ids: list,
     k_min: int = 3,
-    alert_total: int = 3,
-    alert_affected: int = 2,
     nodes: list | None = None,
-    feedback: bool = True,
-    tenant_ids: list | None = None,
-    fail_tenant=None,
-) -> RoundResult:
+) -> FederationRound:
+    """Coordinator step 1: publish public round parameters and open the round on every node.
+    Never reads any tenant's findings or counts."""
     nodes = nodes if nodes is not None else default_nodes()
-    if tenant_ids is None:
-        tenant_ids = list(db.scalars(select(Tenant.id).where(Tenant.federation_opt_in.is_(True))).all())
     participants = [str(t) for t in tenant_ids]
-    dims = 2 * len(CATEGORIES)
     rnd = FederationRound(
         label=label,
         categories=CATEGORIES + [f"affected:{c}" for c in CATEGORIES],
@@ -181,45 +176,44 @@ def run_round(
     )
     db.add(rnd)
     db.flush()
-    rid = str(rnd.id)
-    timings: dict[str, float] = {}
     try:
         check_params(len(participants), BOUND, len(nodes))
     except ParameterError as e:
         rnd.status, rnd.error = "aborted", str(e)
-        return RoundResult(rnd, timings, 0)
-    t0 = time.perf_counter()
+        return rnd
     for n in nodes:
-        n.open(rid, participants, dims, Q)
-    t1 = time.perf_counter()
-    for tid in tenant_ids:
-        if fail_tenant is not None and tid == fail_tenant:
-            continue  # simulated dropout (test / experiment hook)
-        client_submit(db, tid, rid, nodes, start, end)
-    t2 = time.perf_counter()
+        n.open(str(rnd.id), participants, 2 * len(CATEGORIES), Q)
+    return rnd
+
+
+def finalize_round(
+    db: Session, rnd: FederationRound, *, alert_total: int = 3, alert_affected: int = 2, nodes: list | None = None
+) -> FederationRound:
+    """Coordinator step 3: collect each node's local sum and reconstruct the totals.
+    Sees only node sums (never shares of a single company, never findings)."""
+    nodes = nodes if nodes is not None else default_nodes()
+    rid = str(rnd.id)
+    if rnd.status != "open":
+        return rnd
     try:
         sums = [n.local_sum(rid) for n in nodes]
     except NodeError as e:
         rnd.status, rnd.error = "aborted", f"聚合中止（n-of-n，任一份額缺失即不輸出）：{e}"
-        for n in nodes:
-            n.close(rid)
-        rnd.closed_at = now()
-        return RoundResult(rnd, timings, sum(n.bytes_sent for n in nodes))
-    totals = reconstruct_vector(sums)
-    t3 = time.perf_counter()
-    timings = {
-        "open": (t1 - t0) * 1000,
-        "share_and_submit": (t2 - t1) * 1000,
-        "aggregate_reconstruct": (t3 - t2) * 1000,
-    }
+        sums = None
     for n in nodes:
-        n.close(rid)
+        try:
+            n.close(rid)
+        except NodeError:
+            pass
     rnd.closed_at = now()
-    C = len(CATEGORIES)
-    if len(participants) < k_min:
+    if sums is None:
+        return rnd
+    totals = reconstruct_vector(sums)
+    if len(rnd.participants) < rnd.k_min:
         rnd.status = "withheld"
-        rnd.error = f"參與者 {len(participants)} < k_min {k_min}，依政策不發布總計"
-        return RoundResult(rnd, timings, sum(n.bytes_sent for n in nodes))
+        rnd.error = f"參與者 {len(rnd.participants)} < k_min {rnd.k_min}，依政策不發布總計"
+        return rnd
+    C = len(CATEGORIES)
     rnd.totals = {CATEGORIES[i]: {"total": totals[i], "affected_companies": totals[C + i]} for i in range(C)}
     rnd.alerts = [
         {
@@ -232,9 +226,57 @@ def run_round(
         if v["total"] >= alert_total and v["affected_companies"] >= alert_affected
     ]
     rnd.status = "published"
+    return rnd
+
+
+def client_apply_feedback(db: Session, tenant_id, rnd: FederationRound) -> None:
+    """Company step 4 (optional): flag the company's own related findings from the published alerts (ADR-013)."""
+    if rnd.status == "published" and rnd.alerts:
+        _apply_feedback(db, [tenant_id], {a["category"] for a in rnd.alerts}, rnd.window_start, rnd.window_end)
+
+
+def run_round(
+    db: Session,
+    *,
+    label: str,
+    start: datetime,
+    end: datetime,
+    k_min: int = 3,
+    alert_total: int = 3,
+    alert_affected: int = 2,
+    nodes: list | None = None,
+    feedback: bool = True,
+    tenant_ids: list | None = None,
+    fail_tenant=None,
+) -> RoundResult:
+    """Single-program SIMULATION of a whole round (ADR-021): open -> every company's client -> finalize.
+    For separate processes use the CLI steps federation-open / federation-submit / federation-finalize."""
+    nodes = nodes if nodes is not None else default_nodes()
+    if tenant_ids is None:
+        tenant_ids = list(db.scalars(select(Tenant.id).where(Tenant.federation_opt_in.is_(True))).all())
+    t0 = time.perf_counter()
+    rnd = open_round(db, label=label, start=start, end=end, tenant_ids=tenant_ids, k_min=k_min, nodes=nodes)
+    if rnd.status != "open":
+        return RoundResult(rnd, {}, 0)
+    t1 = time.perf_counter()
+    for tid in tenant_ids:
+        if fail_tenant is not None and tid == fail_tenant:
+            continue  # simulated dropout (test / experiment hook)
+        client_submit(db, tid, str(rnd.id), nodes, start, end)
+    t2 = time.perf_counter()
+    finalize_round(db, rnd, alert_total=alert_total, alert_affected=alert_affected, nodes=nodes)
+    t3 = time.perf_counter()
+    bytes_sent = sum(n.bytes_sent for n in nodes)
+    if rnd.status != "published":
+        return RoundResult(rnd, {}, bytes_sent)
+    timings = {
+        "open": (t1 - t0) * 1000,
+        "share_and_submit": (t2 - t1) * 1000,
+        "aggregate_reconstruct": (t3 - t2) * 1000,
+    }
     if feedback and rnd.alerts:
         _apply_feedback(db, tenant_ids, {a["category"] for a in rnd.alerts}, start, end)
-    return RoundResult(rnd, timings, sum(n.bytes_sent for n in nodes))
+    return RoundResult(rnd, timings, bytes_sent)
 
 
 def _apply_feedback(db: Session, tenant_ids, categories: set[str], start, end) -> None:

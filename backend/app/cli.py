@@ -11,6 +11,7 @@ import json
 import os
 import secrets
 import sys
+import uuid
 from datetime import timedelta
 
 from sqlalchemy import select
@@ -172,6 +173,85 @@ def federation_round(days: int, k_min: int) -> None:
         )
 
 
+def _require_http_nodes() -> list:
+    from app.federation.coordinator import HttpNodeClient, default_nodes
+
+    nodes = default_nodes()
+    if not all(isinstance(n, HttpNodeClient) for n in nodes):
+        sys.exit("separate-process federation steps need HTTP nodes: set CS_FEDERATION_NODE_URLS")
+    return nodes
+
+
+def federation_open(days: int, k_min: int) -> None:
+    """Coordinator: open a round. Reads only tenant ids that opted in, never findings."""
+    from app.federation.coordinator import open_round
+
+    nodes = _require_http_nodes()
+    with session_scope() as db:
+        ids = list(
+            db.scalars(
+                select(Tenant.id).where(
+                    Tenant.federation_opt_in.is_(True), Tenant.data_origin.in_(("synthetic", "demo"))
+                )
+            ).all()
+        )
+        end = now()
+        rnd = open_round(
+            db,
+            label="separate-process round",
+            start=end - timedelta(days=days),
+            end=end,
+            tenant_ids=ids,
+            k_min=k_min,
+            nodes=nodes,
+        )
+        db.flush()
+        print(json.dumps({"round_id": str(rnd.id), "status": rnd.status, "participants": rnd.participants}))
+
+
+def federation_submit(round_id: str, tenant_id: str) -> None:
+    """One company's client: reads ONLY its own tenant (RLS-bound), sends one share to each node."""
+    from app.federation.coordinator import client_submit
+    from app.models import FederationRound
+
+    nodes = _require_http_nodes()
+    with session_scope() as db:
+        rnd = db.get(FederationRound, uuid.UUID(round_id))
+        if rnd is None or rnd.status != "open":
+            sys.exit("round not open")
+        dims = client_submit(db, uuid.UUID(tenant_id), round_id, nodes, rnd.window_start, rnd.window_end)
+        print(json.dumps({"tenant_id": tenant_id, "submitted_dims": dims}))
+
+
+def federation_finalize(round_id: str) -> None:
+    """Coordinator: reconstruct totals from node sums only."""
+    from app.federation.coordinator import finalize_round
+    from app.models import FederationRound
+
+    nodes = _require_http_nodes()
+    with session_scope() as db:
+        rnd = db.get(FederationRound, uuid.UUID(round_id))
+        if rnd is None:
+            sys.exit("unknown round")
+        finalize_round(db, rnd, nodes=nodes)
+        print(
+            json.dumps(
+                {"status": rnd.status, "totals": rnd.totals, "alerts": rnd.alerts, "error": rnd.error},
+                ensure_ascii=False,
+            )
+        )
+
+
+def federation_feedback(round_id: str, tenant_id: str) -> None:
+    """One company: flag its own findings from the published alerts (ADR-013)."""
+    from app.federation.coordinator import client_apply_feedback
+    from app.models import FederationRound
+
+    with session_scope() as db:
+        client_apply_feedback(db, uuid.UUID(tenant_id), db.get(FederationRound, uuid.UUID(round_id)))
+        print(json.dumps({"tenant_id": tenant_id, "feedback": "applied"}))
+
+
 def main() -> None:
     p = argparse.ArgumentParser(prog="python -m app.cli")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -182,7 +262,30 @@ def main() -> None:
     f = sub.add_parser("federation-round")
     f.add_argument("--days", type=int, default=7)
     f.add_argument("--k-min", type=int, default=3)
+    fo = sub.add_parser("federation-open")
+    fo.add_argument("--days", type=int, default=7)
+    fo.add_argument("--k-min", type=int, default=3)
+    fs = sub.add_parser("federation-submit")
+    fs.add_argument("--round", required=True)
+    fs.add_argument("--tenant-id", required=True)
+    ff = sub.add_parser("federation-finalize")
+    ff.add_argument("--round", required=True)
+    fb = sub.add_parser("federation-feedback")
+    fb.add_argument("--round", required=True)
+    fb.add_argument("--tenant-id", required=True)
     a = p.parse_args()
+    if a.cmd == "federation-open":
+        federation_open(a.days, a.k_min)
+        return
+    if a.cmd == "federation-submit":
+        federation_submit(a.round, a.tenant_id)
+        return
+    if a.cmd == "federation-finalize":
+        federation_finalize(a.round)
+        return
+    if a.cmd == "federation-feedback":
+        federation_feedback(a.round, a.tenant_id)
+        return
     if a.cmd == "create-tenant":
         create_tenant(a.name, a.email)
     elif a.cmd == "seed-demo":

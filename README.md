@@ -52,6 +52,8 @@ docker compose exec -it api python -m app.cli create-tenant --name "我的公司
 
 服務：`db`（PostgreSQL 17，僅綁 127.0.0.1:5433）、`migrate`、`api`（:8000）、`worker`（位於 internal 網路，**無法連外**，內含 Gitleaks v8.30.1、Semgrep 1.187.0、OSV-Scanner 2.7.1、Trivy 0.76.2）、`frontend`（:3000）、`node-a/b/c`（聯防聚合節點）。所有應用容器皆非 root、唯讀根目錄、`cap_drop: ALL`、`no-new-privileges`，不掛載 Docker socket。
 
+聯防分程序執行（協調者與各企業 client 為不同程序；仍為同主機模擬）：`docker compose run --rm api python -m app.cli federation-open`，再對每家企業執行 `federation-submit --round <id> --tenant-id <id>`，最後 `federation-finalize --round <id>`。
+
 聯防使用容器節點：在 `.env` 設定 `CS_FEDERATION_NODE_URLS=node-a=http://node-a:8100;node-b=http://node-b:8100;node-c=http://node-c:8100`；留空則在 API 行程內模擬三個節點。
 
 ## 本機開發
@@ -84,9 +86,10 @@ cd frontend; npm ci; npm run dev
 
 | 類型 | 指令 | 最近結果（2026-11-28） |
 |---|---|---|
-| 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 98 passed |
+| 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 100 passed |
 | Lint | `cd backend; uv run ruff check .` ／ `cd frontend; npx eslint src; npx tsc --noEmit` | 通過 |
 | E2E（Playwright，自動啟動獨立的 `cybershield_e2e` 資料庫、API＋worker、前端） | `cd frontend; npx playwright install chromium; npm run test:e2e` | 9 passed |
+| E2E（對執行中的 Docker 堆疊） | 設定 `CS_E2E_BASE_URL=http://127.0.0.1:3000` 與 `CS_DEMO_PASSWORD` 後 `cd frontend; npx playwright test` | 9 passed |
 | Docker 冒煙測試（對執行中的 compose 堆疊） | `cd backend; uv run python scripts/smoke_stack.py`（需 `CS_DEMO_PASSWORD`） | 見 PROGRESS |
 | 研究實驗 | `cd backend/experiments; uv run --project .. python h2_phishing_eval.py`（h4、h5、h6 同理） | 見 RESULTS |
 
@@ -110,7 +113,7 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 - **外部 LLM 未整合**；AI 說明一律由確定性範本產生。
 - OSV-Scanner／Trivy 需由管理者提供離線漏洞資料庫（`CS_OFFLINE_VULN_DB_DIR`）才會執行。
 - 在 Windows 主機直接執行掃描時沒有 cgroup 資源限制；資源隔離以 worker 容器為準。
-- 聯防：節點在同一主機（模擬信任域）、共用 bearer token（非 mTLS）、總計數本身仍可能洩漏資訊（N−1 方串通可推得剩餘一方）、**不具差分隱私**、不防惡意輸入或投毒。在原型中，各企業 client 與協調者在同一程式內執行。
+- 聯防：節點在同一主機（模擬信任域）、共用 bearer token（非 mTLS）、總計數本身仍可能洩漏資訊（N−1 方串通可推得剩餘一方）、**不具差分隱私**、不防惡意輸入或投毒。UI 按鈕的回合在同一程式內執行各企業 client；CLI 分程序版雖讓協調者不讀企業資料，但仍共用同一主機與資料庫。
 - 研究結果：H2/H4 使用與規則同作者撰寫的合成資料，結果偏樂觀；H1、H3、H7 尚未驗證。
 - 文獻多數尚未完成查證（[LITERATURE](docs/LITERATURE.md)）。
 - 稽核雜湊鏈在高並行寫入時可能分叉（記錄為限制）。

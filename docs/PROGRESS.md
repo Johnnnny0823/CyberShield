@@ -2,6 +2,31 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-28（晚）— 最終驗證、聯防分程序、Docker 版 E2E
+
+由 fork 工作階段在原始工作階段停止後接續（原始工作階段期間未同時寫入）。
+
+### 變更
+- 聯防回合拆為 `open_round` → `client_submit`（每家企業）→ `finalize_round` → `client_apply_feedback`；新增 CLI `federation-open/-submit/-finalize/-feedback`，可在不同程序／容器執行（ADR-021 修訂）。`run_round` 保留為單程式模擬，行為不變。
+- Playwright 設定新增 `CS_E2E_BASE_URL` 模式：不啟動伺服器，直接測已部署的系統（如 Docker 堆疊）。
+- 修正 2 個未通過 `ruff format --check` 的檔案（前一筆紀錄寫「通過」不正確，在此更正）。
+
+### 測試證據（實際執行）
+
+| 項目 | 指令 | 結果 |
+|---|---|---|
+| 後端單元＋整合 | `cd backend; uv run pytest` | **100 passed**（新增：協調者步驟不讀企業資料、缺一家即中止） |
+| 後端 lint／排版 | `uv run ruff check .`、`uv run ruff format --check .` | 通過 |
+| 前端 | `npx tsc --noEmit`、`npx eslint src playwright.config.ts` | 通過 |
+| E2E（隔離堆疊，預設模式） | `cd frontend; npm run test:e2e` | **9 passed** |
+| **E2E（Docker 堆疊）** | `CS_E2E_BASE_URL=http://127.0.0.1:3000`、`CS_DEMO_PASSWORD=<.env 值>` 後 `npx playwright test` | **9 passed**（前端、API、worker 皆為容器；掃描測試由容器內 worker 執行） |
+| Docker 冒煙測試 | `uv run python scripts/smoke_stack.py` | Semgrep 1.187.0 ok（4 筆）、Gitleaks ok（0 筆）、OSV/Trivy unavailable（無離線庫）；UI/API 聯防經 3 個節點容器 published |
+| **聯防分程序（Docker）** | 以 `docker compose run --rm api python -m app.cli federation-open`，再對 3 家各一次 `federation-submit`，最後 `federation-finalize`（共 5 個一次性容器） | published；釣魚類 total 55、受影響 3 家，與 `psql` 直接計算的明文真值（55／3）相同 |
+
+### 仍為限制
+- 分程序版仍在同一主機、同一資料庫、共用 token：**模擬**信任域，非真正跨組織部署。
+- Docker 版 E2E 會在開發資料庫建立測試資產與分析（示範資料租戶下）。
+
 ## 2026-11-28 — S0–S13 第一個完整版本
 
 ### 完成內容

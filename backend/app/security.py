@@ -88,7 +88,9 @@ _LITERAL_ASSIGNMENT = re.compile(
     r"(?i)\b[A-Za-z0-9_\-]*(?:password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|client[_-]?secret)"
     r"[A-Za-z0-9_\-]*\"?\s*[:=]\s*[\"']([^\"'\s]{8,})[\"']"
 )
-_PLACEHOLDER = re.compile(r"(?i)^(\$\{.*\}|<.*>|\{\{.*\}\}|changeme|change-me.*|your[_-].*|x{4,}|\*{4,}|example.*|dummy.*|test.*)$")
+_PLACEHOLDER = re.compile(
+    r"(?i)^(\$\{.*\}|<.*>|\{\{.*\}\}|changeme|change-me.*|your[_-].*|x{4,}|\*{4,}|example.*|dummy.*|test.*)$"
+)
 
 
 def _looks_random(v: str) -> bool:

@@ -109,6 +109,7 @@
 
 ### ADR-021 聯防協調者與 client 同程式（模擬）— Accepted
 - **決策**：原型中 `run_round` 依序執行各企業的 `client_submit`，因此該程式能看到所有參與者的本地計數；節點可為行程內物件或 HTTP 容器。只能用來驗證協定正確性與成本，文件與 UI 均標示「模擬」。正式部署須讓每家企業在自己的環境執行 client。
+- **修訂（2026-11-28）**：回合拆為四個獨立步驟，可分別以不同程序／容器執行：`open_round`（協調者，只讀參與名單）→ `client_submit`（每家企業一次，只綁定自己的租戶）→ `finalize_round`（協調者，只收各節點局部總和）→ `client_apply_feedback`（每家企業）。CLI：`federation-open`／`federation-submit`／`federation-finalize`／`federation-feedback`，需 HTTP 節點。測試以替換 `local_vector` 的方式證明協調者步驟不讀企業資料。**仍屬模擬**：所有程序在同一主機、共用同一個資料庫（多租戶 SaaS 情境下資料本就同庫，隔離靠 RLS），共用 bearer token。UI 的「開始一輪」按鈕仍使用單程式 `run_round`。
 
 ### ADR-022 評估資料看過結果後不調規則 — Accepted
 - **決策**：H2/H4 的合成資料集在看過錯誤分析後，**不**針對其中樣本調整規則；任何規則修改都必須在新的、獨立的保留資料集上重新評估，並在 RESULTS 記錄版本。
