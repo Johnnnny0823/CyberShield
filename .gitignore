@@ -12,3 +12,4 @@ playwright-report/
 test-results/
 graphify-out/
 *.log
+.pytest-tmp/
