@@ -14,9 +14,20 @@
 | R12 | NSA AI Security Center，Cybersecurity Information Sheet *Model Context Protocol (MCP): Security Design Considerations for AI-Driven Automation*，2026-05-20 發布，文件編號 U/OO/6030316-26，v1.0（NSA 官網新聞稿與 PDF）。 | 與 RF 一致。僅讀到摘錄，未讀完整 PDF。 | 🟨 |
 | R14 | arXiv 1908.04856：Jay Jacobs、Sasha Romanosky、Ben Edwards、Michael Roytman、Idris Adjerid。 | ① **未能確認** Digital Threats 2021（DOI 10.1145/3436242）正式版的作者與卷期。② **未能確認 AUC 0.838**——此數字在找到正式版全文前不得引用。③ EPSS 已有第三版模型（arXiv 2302.14172），RF 引用的是最早版本。 | 🟨（數字未核對） |
 
-## 本次未查證
+## 第二輪（同日）
 
-R2、R3、R7、R10、R11、R13（RF 已提供完整書目或為官方文件，風險較低，仍待核對）；競賽作品（未取得原文，維持 ❌）；RF §4 的競品比較（尚未檢索）。
+| 編號 | 查證結果 | 差異／疑點 | 建議狀態 |
+|---|---|---|---|
+| R2 | Margareta Heidt、Jin P. Gerlach、Peter Buxmann（TU Darmstadt），Information Systems Frontiers 21(6):1285–1305，2019，DOI 10.1007/s10796-019-09959-1；結構化文獻回顧＋25 位專家訪談。 | 與 RF 一致（RF 未列期數 6）。 | 🟨 |
+| R3 | NIST SP 1300 *NIST Cybersecurity Framework 2.0: Small Business Quick-Start Guide*，2024 年 2 月，DOI 10.6028/NIST.SP.1300；依 CSF 功能每頁一項；補充而非取代 CSF 2.0。 | 與 RF 一致。 | 🟨 |
+| R7 | Hammond Pearce、Baleegh Ahmad、Benjamin Tan、Brendan Dolan-Gavitt、Ramesh Karri；arXiv 2108.09293；89 個情境、約 1,692 個程式（後版為 1,689）、約 40% 有弱點（CodeQL＋人工）。另有 CACM 版 DOI 10.1145/3610721。 | **IEEE S&P 2022 DOI（10.1109/SP46214.2022.9833571）本輪未能直接確認**，引用前請到 IEEE Xplore 核對；各版本程式數略有差異。 | 🟨 |
+| R10 | Adi Shamir，*How to Share a Secret*，CACM 22(11):612–613，1979-11，DOI 10.1145/359168.359176；(k, n) 門檻分享。 | 與 RF 一致。 | 🟨 |
+| R11 | Bonawitz、Ivanov、Kreuter、Marcedone、McMahan、Patel、Ramage、Segal、Seth，ACM CCS 2017 pp. 1175–1191，DOI 10.1145/3133956.3133982。協定在誠實但好奇與惡意伺服器設定下有證明，且**容忍任意使用者掉線**。 | 與 RF 一致。**對照本專案**：本專案的 n-of-n 分享不容忍掉線、未對惡意伺服器證明——這正是 README 未完成清單的「門檻式分享／掉線容錯」。 | 🟨 |
+| R13 | OWASP Cheat Sheet Series *MCP Security Cheat Sheet*（cheatsheetseries.owasp.org），內容為 MCP 客戶端、伺服器與連線的最佳實務。另有 OWASP GenAI 專案的第三方 MCP 伺服器使用指南（2025-11-04）與 *OWASP MCP Top 10*（CC BY-NC-SA 4.0）。 | 只讀到頁面片段；cheat sheet 為持續更新文件，引用時應註明取用日期（2026-11-28）。 | 🟨 |
+
+## 仍未查證
+
+競賽作品「可抵禦進階持續性攻擊的協同入侵偵測系統」（未取得原文，維持 ❌）。所有條目的**全文**都尚未閱讀，因此沒有 ✅。競品比較見 [COMPETITIVE_LANDSCAPE.md](COMPETITIVE_LANDSCAPE.md)。
 
 ## 對系統文件的影響
 
@@ -33,3 +44,9 @@ R2、R3、R7、R10、R11、R13（RF 已提供完整書目或為官方文件，�
 - [DBLP（R9）](https://dblp.dagstuhl.de/rec/conf/bigdataconf/MokrySBQGCCN21.html)、[UMBC/MDSOAR（R9）](https://mdsoar.org/items/e61a83ca-babf-4159-8f22-a64177c257c0)、[IEEE Xplore（R9）](https://ieeexplore.ieee.org/document/9671428)
 - [NSA 新聞稿（R12）](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4496698/)、[NSA PDF（R12）](https://www.nsa.gov/Portals/75/documents/Cybersecurity/CSI_MCP_SECURITY.pdf)
 - [arXiv 1908.04856（R14）](https://arxiv.org/pdf/1908.04856)、[arXiv 2302.14172（EPSS v3）](https://arxiv.org/abs/2302.14172)
+- [IDEAS/RePEc（R2）](https://ideas.repec.org/a/spr/infosf/v21y2019i6d10.1007_s10796-019-09959-1.html)、[Springer DOI（R2）](https://doi.org/10.1007/S10796-019-09959-1)
+- [NIST CSRC SP 1300（R3）](https://csrc.nist.gov/pubs/sp/1300/final)、[NIST 部落格（R3）](https://www.nist.gov/blogs/cybersecurity-insights/take-tour-nist-cybersecurity-framework-20-small-business-quick-start)
+- [arXiv 2108.09293（R7）](https://arxiv.org/abs/2108.09293)、[Crossref CACM 版（R7）](https://api.crossref.org/works/10.1145%2F3610721)
+- [ACM DOI（R10）](https://www.doi.org/10.1145/359168.359176)、[MIT DSpace（R10）](https://dspace.mit.edu/handle/1721.1/148961)
+- [ACM CCS PDF（R11）](https://acmccs.github.io/papers/p1175-bonawitzA.pdf)、[DBLP（R11）](https://dblp.uni-trier.de/rec/conf/ccs/BonawitzIKMMPRS17.html)
+- [OWASP MCP Security Cheat Sheet（R13）](https://cheatsheetseries.owasp.org/cheatsheets/MCP%5FSecurity%5FCheat%5FSheet.html)、[OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/)、[OWASP GenAI 第三方 MCP 指南](https://genai.owasp.org/resource/cheatsheet-a-practical-guide-for-securely-using-third-party-mcp-servers-1-0/)
