@@ -121,7 +121,7 @@ test("authorized code scan runs in the worker and shows evidence + tool availabi
 test("events, relation graph and audit log with valid hash chain", async ({ page }) => {
   await login(page);
   await page.getByRole("link", { name: "事件與關聯" }).click();
-  await expect(page.getByTestId("event-row").first()).toBeVisible();
+  await expect(page.getByTestId("event-row").first()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId("graph")).toBeVisible();
   await page.getByRole("link", { name: "稽核紀錄" }).click();
   await expect(page.getByTestId("chain-status")).toContainText("通過");

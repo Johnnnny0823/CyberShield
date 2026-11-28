@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head><meta charset="utf-8"><title>CyberShield 設定</title><link rel="stylesheet" href="ui.css"></head>
+<body class="options">
+  <h1>CyberShield 瀏覽器防護設定</h1>
+  <section>
+    <h2>防護模組</h2>
+    <label><input type="checkbox" data-module="scamlens"> ScamLens：釣魚與詐騙網頁分析（手動分析，不需額外權限）</label>
+    <label><input type="checkbox" data-module="privacy_shield"> AI Privacy Shield：在 AI 網站輸入時偵測金鑰與個資（需授權讀取下列 AI 網站）</label>
+    <ul id="ai-sites" class="hint"></ul>
+    <label><input type="checkbox" data-module="web_agent_shield"> Web Agent Shield：分析頁面時一併偵測疑似間接提示注入</label>
+    <label><input type="checkbox" data-module="supply_chain"> Agent Supply Chain Guardian：在 GitHub 頁面提供「送到 Security Scanner」</label>
+    <label><input type="checkbox" data-module="extension_guardian"> Extension Guardian：檢視已安裝擴充功能的權限（需授權「管理擴充功能」權限，唯讀）</label>
+    <div id="ext-guardian"></div>
+  </section>
+  <section>
+    <h2>企業 Dashboard 連線（選用）</h2>
+    <p class="hint">裝置權杖由企業管理者在 Dashboard「設定 → 瀏覽器裝置權杖」建立，只能回報事件、不能讀取任何資料。權杖存放在瀏覽器本機儲存區（未加密）。</p>
+    <label>API 網址 <input id="apiBase" type="url" placeholder="http://127.0.0.1:8000"></label>
+    <label>Dashboard 網址 <input id="dashboardBase" type="url" placeholder="http://127.0.0.1:3000"></label>
+    <label>裝置權杖 <input id="deviceToken" type="password" autocomplete="off" placeholder="csdt_..."></label>
+    <label><input id="autoReport" type="checkbox"> AI Privacy Shield 事件自動回報（只送類別與次數）</label>
+  </section>
+  <section>
+    <h2>企業自訂機密規則</h2>
+    <p class="hint">每行一條，格式 <code>名稱=正規表示式</code>，名稱只能用小寫英數與底線。例：<code>project_code=PRJ-\d{4}</code></p>
+    <textarea id="customRules" rows="5"></textarea>
+    <p id="rules-msg" class="hint"></p>
+  </section>
+  <button id="save" class="btn">儲存</button> <span id="saved" class="hint"></span>
+  <section>
+    <h2>本機統計（不上傳）</h2>
+    <pre id="stats">—</pre>
+  </section>
+  <section>
+    <h2>隱私說明</h2>
+    <p class="hint">分析全部在本機進行。只有在你設定 Dashboard 並按下回報（或開啟自動回報）時，才會送出：模組名稱、網站的註冊網域、規則代碼、以及類別次數。不會送出網址路徑、網頁內容、你輸入的文字或任何密碼。詳見專案文件 PRIVACY_POLICY.md。</p>
+  </section>
+  <script src="options.js"></script>
+</body>
+</html>

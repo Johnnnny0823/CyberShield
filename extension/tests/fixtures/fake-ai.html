@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head><meta charset="utf-8"><title>Fake AI Chat (test fixture)</title></head>
+<body>
+  <h1>Fake AI Chat — 測試用頁面</h1>
+  <textarea id="prompt" rows="6" cols="80" placeholder="Ask anything"></textarea>
+  <button id="send" type="button">Send</button>
+  <script>
+    // Simulates an AI site: "Send" posts the prompt to the page's own backend (here: a local mock).
+    document.getElementById("send").addEventListener("click", () => {
+      fetch("/fake-ai/send", { method: "POST", body: document.getElementById("prompt").value });
+    });
+  </script>
+</body>
+</html>

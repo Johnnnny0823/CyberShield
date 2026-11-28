@@ -1,0 +1,41 @@
+{
+ "_meta": {"description": "Rules the browser extension may report. The server takes title/severity/recommendation ONLY from this file (ADR-025); the extension sends rule IDs and minimal evidence.", "version": "2026-11-29.1"},
+ "page_keywords": {
+  "fake_vote": {"triggers": ["投票", "幫忙投", "參賽", "選拔", "vote for"], "asks": ["登入", "LINE", "驗證碼", "手機號碼", "授權", "login"]},
+  "fake_shop": {"triggers": ["限時特價", "清倉", "一折", "1折", "下殺", "破盤", "最後一天"], "asks": ["匯款", "轉帳", "ATM", "私訊", "加LINE", "加 LINE", "貨到付款"]},
+  "fake_support": {"triggers": ["客服", "專員", "customer service"], "asks": ["解除分期", "ATM", "網銀", "驗證碼", "遠端", "AnyDesk", "TeamViewer", "remote access"]}
+ },
+ "rules": {
+  "URL-IP-HOST": {"module": "scamlens", "severity": "high", "title": "網址直接使用 IP 位址", "recommendation": "不要在此頁輸入任何資料；改由官方網址進入。"},
+  "URL-USERINFO": {"module": "scamlens", "severity": "high", "title": "網址含「@」帳號混淆", "recommendation": "實際前往的是「@」之後的網域，請勿信任。"},
+  "URL-IDN-HOMOGRAPH": {"module": "scamlens", "severity": "high", "title": "網域混用不同文字系統（同形異義）", "recommendation": "比對實際編碼網域是否為官方網域。"},
+  "URL-IDN": {"module": "scamlens", "severity": "medium", "title": "國際化網域（Punycode）", "recommendation": "比對實際編碼網域是否為官方網域。"},
+  "URL-ENCODED-HOST": {"module": "scamlens", "severity": "medium", "title": "主機名稱含百分比編碼", "recommendation": "不要在此頁輸入資料。"},
+  "URL-NO-TLS": {"module": "scamlens", "severity": "low", "title": "未使用 HTTPS", "recommendation": "不要在此頁輸入帳密或付款資料。"},
+  "URL-NONSTD-PORT": {"module": "scamlens", "severity": "medium", "title": "使用非標準連接埠", "recommendation": "確認是否為企業內部已知服務。"},
+  "URL-SHORTENER": {"module": "scamlens", "severity": "low", "title": "短網址：無法得知最終目的地", "recommendation": "向寄件者索取完整網址。"},
+  "URL-HEURISTIC-TLD": {"module": "scamlens", "severity": "low", "title": "頂級網域屬啟發式關注清單（fixture）", "recommendation": "搭配其他證據判斷。"},
+  "URL-MANY-SUBDOMAINS": {"module": "scamlens", "severity": "medium", "title": "子網域層數過多", "recommendation": "以最後的註冊網域判斷真偽。"},
+  "URL-LONG": {"module": "scamlens", "severity": "info", "title": "網址異常冗長", "recommendation": "搭配其他證據判斷。"},
+  "URL-LOOKALIKE": {"module": "scamlens", "severity": "high", "title": "疑似仿冒品牌網域", "recommendation": "不要輸入帳密；改用書籤或自行輸入官方網址。"},
+  "URL-BRAND-IN-SUBDOMAIN": {"module": "scamlens", "severity": "high", "title": "非官方網域中出現品牌字樣", "recommendation": "以註冊網域判斷真偽；不要輸入帳密。"},
+  "INTEL-DOMAIN-MATCH": {"module": "scamlens", "severity": "high", "title": "網域命中本地威脅情資（fixture）", "recommendation": "離開此頁並通知資安窗口。"},
+  "MSG-URGENCY": {"module": "scamlens", "severity": "medium", "title": "頁面製造急迫感", "recommendation": "先暫停，透過官方管道確認。"},
+  "MSG-CREDENTIAL-REQUEST": {"module": "scamlens", "severity": "high", "title": "頁面要求提供帳密或敏感資料", "recommendation": "不要提供；正規機構不會以此方式索取。"},
+  "MSG-PAYMENT-PRESSURE": {"module": "scamlens", "severity": "medium", "title": "頁面涉及匯款或付款要求", "recommendation": "以已知聯絡方式向對方確認。"},
+  "MSG-INVEST-SCAM": {"module": "scamlens", "severity": "high", "title": "投資詐騙常見話術", "recommendation": "不加入不明投資群組；可撥打 165 諮詢。"},
+  "MSG-LINE-ADD-FRIEND": {"module": "scamlens", "severity": "medium", "title": "要求加入 LINE 好友或群組", "recommendation": "確認對方身分後再互動。"},
+  "MSG-BRAND-MISMATCH": {"module": "scamlens", "severity": "high", "title": "自稱品牌但網址不屬於其官方網域", "recommendation": "自行輸入官方網址，不要使用此頁。"},
+  "PAGE-PASSWORD-NO-TLS": {"module": "scamlens", "severity": "high", "title": "未加密頁面上有密碼欄位", "recommendation": "不要輸入密碼。"},
+  "PAGE-FORM-CROSS-DOMAIN": {"module": "scamlens", "severity": "medium", "title": "登入表單送往其他網域", "recommendation": "確認表單目的地是否為官方網域。"},
+  "PAGE-BRAND-LOGIN": {"module": "scamlens", "severity": "high", "title": "非官方網域上的品牌登入頁", "recommendation": "不要輸入帳密；改用官方網址登入。"},
+  "PAGE-FAKE-VOTE": {"module": "scamlens", "severity": "medium", "title": "疑似假投票（要求登入或驗證碼）", "recommendation": "不要用 LINE 或手機驗證碼登入投票頁。"},
+  "PAGE-FAKE-SHOP": {"module": "scamlens", "severity": "medium", "title": "疑似假購物（超低價＋私下付款）", "recommendation": "不要私下匯款；查詢 165 公布的詐騙賣場。"},
+  "PAGE-FAKE-SUPPORT": {"module": "scamlens", "severity": "high", "title": "疑似假客服（解除分期／遠端操作）", "recommendation": "掛斷或離開，改撥官方客服電話。"},
+  "PRIV-SECRET": {"module": "privacy_shield", "severity": "high", "title": "即將送往 AI 網站的內容含金鑰或權杖", "recommendation": "遮罩後再送出，並考慮輪替該憑證。"},
+  "PRIV-PII": {"module": "privacy_shield", "severity": "medium", "title": "即將送往 AI 網站的內容含個人資料", "recommendation": "遮罩或去識別化後再送出。"},
+  "PRIV-CUSTOM": {"module": "privacy_shield", "severity": "medium", "title": "內容命中企業自訂機密規則", "recommendation": "依企業規範處理後再送出。"},
+  "AGENT-INJECTION": {"module": "web_agent_shield", "severity": "medium", "title": "網頁含疑似間接提示注入內容", "recommendation": "不要讓 AI 助理自動處理此頁內容。"},
+  "AGENT-HIDDEN-TEXT": {"module": "web_agent_shield", "severity": "medium", "title": "網頁含隱藏文字（使用者看不到、AI 會讀到）", "recommendation": "檢視隱藏內容後再交給 AI 處理。"}
+ }
+}

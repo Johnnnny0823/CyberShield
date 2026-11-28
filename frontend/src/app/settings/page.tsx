@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { canWrite, useMe } from "@/components/AppShell";
+import DeviceTokens from "@/components/DeviceTokens";
 import { ErrorBox, Loading, PageHeader, useApi } from "@/components/ui";
 import { api, patch } from "@/lib/api";
 import type { ToolStatus } from "@/lib/types";
@@ -63,6 +64,7 @@ export default function Settings() {
           允許將遮蔽後的結構化證據送往外部 AI 模型（此版本未整合，無法啟用）
         </label>
       </section>
+      {canWrite(me, "admin") && <DeviceTokens />}
       <section className="card">
         <h2>資料保留與刪除</h2>
         <p className="muted">

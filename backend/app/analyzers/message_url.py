@@ -4,6 +4,7 @@ Rule IDs are stable and referenced by tests and the evaluation dataset.
 """
 
 import ipaddress
+import json
 import re
 import unicodedata
 from functools import lru_cache
@@ -13,6 +14,7 @@ import idna
 import tldextract
 
 from app.analyzers.base import AnalyzerResult, EvidenceDraft, FindingDraft
+from app.config import REPO_ROOT
 from app.intel import get_brands, get_intel
 
 TOOL = "cybershield-message-url"
@@ -27,99 +29,15 @@ def _extractor() -> tldextract.TLDExtract:
 
 URL_RE = re.compile(r"(?i)\b((?:h(?:tt|xx)ps?|ftp)\[?:\]?//[^\s<>\"'（）「」，。]+|www\.[^\s<>\"'（）「」，。]+)")
 
-URGENCY = [
-    "立即",
-    "立刻",
-    "馬上",
-    "儘速",
-    "盡速",
-    "24小時內",
-    "24 小時內",
-    "今日內",
-    "最後通知",
-    "逾期",
-    "將被停用",
-    "將被凍結",
-    "停權",
-    "暫停使用",
-    "異常登入",
-    "帳戶異常",
-    "限時",
-    "urgent",
-    "immediately",
-    "within 24 hours",
-    "suspended",
-    "final notice",
-    "verify now",
-    "account will be closed",
-    "unusual sign-in",
-]
-CREDENTIAL_VERBS = [
-    "輸入",
-    "提供",
-    "驗證",
-    "更新",
-    "確認",
-    "填寫",
-    "回覆",
-    "enter",
-    "verify",
-    "confirm",
-    "update",
-    "provide",
-]
-CREDENTIAL_OBJECTS = [
-    "密碼",
-    "帳號密碼",
-    "驗證碼",
-    "otp",
-    "一次性密碼",
-    "信用卡",
-    "卡號",
-    "安全碼",
-    "cvv",
-    "身分證",
-    "身份證",
-    "網銀",
-    "password",
-    "passcode",
-    "credit card",
-    "card number",
-    "login credentials",
-    "ssn",
-]
-PAYMENT = [
-    "匯款",
-    "轉帳",
-    "atm",
-    "解除分期",
-    "點數卡",
-    "遊戲點數",
-    "禮品卡",
-    "gift card",
-    "wire transfer",
-    "bitcoin",
-    "比特幣",
-    "usdt",
-    "運費補繳",
-    "補繳",
-]
-INVEST = ["保證獲利", "穩賺", "飆股", "投資群組", "老師帶單", "內線消息", "高報酬", "零風險", "guaranteed profit"]
-ATTACH = [
-    ".zip",
-    ".rar",
-    ".7z",
-    ".exe",
-    ".scr",
-    ".html",
-    ".htm",
-    ".iso",
-    ".lnk",
-    "開啟附件",
-    "下載附件",
-    "open the attachment",
-]
-LINE_ADD = ["line.me/ti/p", "加line", "加 line", "加入line", "加賴"]
+_RULES = json.loads((REPO_ROOT / "fixtures" / "rules" / "message_rules.json").read_text(encoding="utf-8"))
+# Keyword lists are shared with the browser extension (ADR-024); edit fixtures/rules/message_rules.json only.
+URGENCY: list[str] = _RULES["urgency"]
+CREDENTIAL_VERBS: list[str] = _RULES["credential_verbs"]
+CREDENTIAL_OBJECTS: list[str] = _RULES["credential_objects"]
+PAYMENT: list[str] = _RULES["payment"]
+INVEST: list[str] = _RULES["invest"]
+ATTACH: list[str] = _RULES["attach"]
+LINE_ADD: list[str] = _RULES["line_add"]
 
 CONFUSABLE_SCRIPTS = {"CYRILLIC", "GREEK", "ARMENIAN"}
 

@@ -1,0 +1,142 @@
+import { assess, diff, type ExtInfo } from "./lib/extguard";
+import { compileCustom, type CustomRule } from "./lib/privacy";
+import { AI_SITES, DEFAULT_SETTINGS, type Settings } from "./settings";
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+type ModuleKey = keyof Settings["modules"];
+
+async function load(): Promise<Settings> {
+  const s = await chrome.storage.local.get("settings");
+  return { ...DEFAULT_SETTINGS, ...(s.settings ?? {}) };
+}
+
+function parseRules(text: string): { rules: CustomRule[]; bad: string[] } {
+  const rules: CustomRule[] = [];
+  const bad: string[] = [];
+  for (const line of text.split("\n").map((l) => l.trim()).filter(Boolean)) {
+    const i = line.indexOf("=");
+    const r = { name: line.slice(0, i).trim(), pattern: line.slice(i + 1).trim() };
+    if (i < 1 || compileCustom([r]).length === 0) bad.push(line);
+    else rules.push(r);
+  }
+  return { rules, bad };
+}
+
+function originPattern(url: string): string | null {
+  try {
+    const u = new URL(url);
+    return `${u.protocol}//${u.hostname}/*`;
+  } catch {
+    return null;
+  }
+}
+
+async function renderGuardian(): Promise<void> {
+  const box = $("ext-guardian");
+  box.replaceChildren();
+  if (!(await chrome.permissions.contains({ permissions: ["management"] }))) {
+    const p = document.createElement("p");
+    p.className = "hint";
+    p.textContent = "尚未授權「管理擴充功能」權限。";
+    box.appendChild(p);
+    return;
+  }
+  const all = (await chrome.management.getAll()).filter((e) => e.id !== chrome.runtime.id && e.type === "extension");
+  const cur: ExtInfo[] = all.map((e) => ({
+    id: e.id,
+    name: e.name,
+    version: e.version,
+    enabled: e.enabled,
+    installType: e.installType,
+    permissions: e.permissions ?? [],
+    hostPermissions: e.hostPermissions ?? [],
+  }));
+  const prev = ((await chrome.storage.local.get("extSnapshot")).extSnapshot ?? []) as ExtInfo[];
+  const changes = prev.length ? diff(prev, cur) : [];
+  await chrome.storage.local.set({ extSnapshot: cur });
+  const note = document.createElement("p");
+  note.className = "hint";
+  note.textContent = "權限多不代表是惡意程式；本工具也看不到其他擴充功能實際做了什麼，只能說明它「被允許」做什麼。";
+  box.appendChild(note);
+  if (changes.length) {
+    const p = document.createElement("p");
+    p.textContent = "自上次檢查以來的變更：" + changes.join("；");
+    box.appendChild(p);
+  }
+  const table = document.createElement("table");
+  const head = table.insertRow();
+  for (const h of ["擴充功能", "權限範圍", "說明"]) {
+    const th = document.createElement("th");
+    th.textContent = h;
+    head.appendChild(th);
+  }
+  for (const a of cur.map(assess).sort((x, y) => y.score - x.score)) {
+    const tr = table.insertRow();
+    for (const v of [a.ext.name, "●".repeat(a.score) + "○".repeat(3 - a.score), a.reasons.join("；") || "—"]) {
+      tr.insertCell().textContent = v;
+    }
+  }
+  box.appendChild(table);
+}
+
+async function init(): Promise<void> {
+  const s = await load();
+  for (const site of AI_SITES) {
+    const li = document.createElement("li");
+    li.textContent = site;
+    $("ai-sites").appendChild(li);
+  }
+  document.querySelectorAll<HTMLInputElement>("input[data-module]").forEach((cb) => {
+    cb.checked = s.modules[cb.dataset.module as ModuleKey];
+  });
+  $<HTMLInputElement>("apiBase").value = s.apiBase;
+  $<HTMLInputElement>("dashboardBase").value = s.dashboardBase;
+  $<HTMLInputElement>("deviceToken").value = s.deviceToken;
+  $<HTMLInputElement>("autoReport").checked = s.autoReport;
+  $<HTMLTextAreaElement>("customRules").value = s.customRules.map((r) => `${r.name}=${r.pattern}`).join("\n");
+  $("stats").textContent = JSON.stringify((await chrome.storage.local.get("privacyStats")).privacyStats ?? {}, null, 1);
+  await renderGuardian();
+
+  $("save").addEventListener("click", async () => {
+    // Permission requests must happen inside this click handler (user gesture).
+    const modules = { ...s.modules };
+    document.querySelectorAll<HTMLInputElement>("input[data-module]").forEach((cb) => {
+      modules[cb.dataset.module as ModuleKey] = cb.checked;
+    });
+    const origins: string[] = [];
+    const perms: chrome.runtime.ManifestPermission[] = [];
+    if (modules.privacy_shield) origins.push(...AI_SITES);
+    const apiBase = $<HTMLInputElement>("apiBase").value.trim();
+    const apiOrigin = apiBase ? originPattern(apiBase) : null;
+    if (apiOrigin) origins.push(apiOrigin);
+    if (modules.extension_guardian) perms.push("management");
+    $("saved").textContent = "";
+    if (origins.length || perms.length) {
+      const ok = await chrome.permissions.request({ origins, permissions: perms });
+      if (!ok) {
+        $("saved").textContent = "未取得所需權限，相關模組維持關閉。";
+        modules.privacy_shield = false;
+        modules.extension_guardian = false;
+      }
+    }
+    if (!modules.extension_guardian && (await chrome.permissions.contains({ permissions: ["management"] }))) {
+      await chrome.permissions.remove({ permissions: ["management"] });
+    }
+    const { rules, bad } = parseRules($<HTMLTextAreaElement>("customRules").value);
+    $("rules-msg").textContent = bad.length ? `以下規則格式錯誤，已略過：${bad.join("；")}` : "";
+    const next: Settings = {
+      modules,
+      apiBase,
+      dashboardBase: $<HTMLInputElement>("dashboardBase").value.trim(),
+      deviceToken: $<HTMLInputElement>("deviceToken").value.trim(),
+      autoReport: $<HTMLInputElement>("autoReport").checked,
+      customRules: rules,
+    };
+    await chrome.storage.local.set({ settings: next });
+    await chrome.runtime.sendMessage({ type: "settings-changed" });
+    if (!$("saved").textContent) $("saved").textContent = "已儲存";
+    await renderGuardian();
+  });
+}
+
+void init();

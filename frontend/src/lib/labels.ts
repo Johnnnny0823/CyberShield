@@ -27,6 +27,7 @@ export const MODULE_ZH: Record<string, string> = {
   skill_audit: "Skill 稽核",
   mcp_audit: "MCP 稽核",
   code_scan: "程式碼掃描",
+  browser: "瀏覽器擴充功能",
 };
 export const KIND_ZH: Record<string, string> = {
   message: "訊息/URL 檢查",
@@ -34,6 +35,7 @@ export const KIND_ZH: Record<string, string> = {
   mcp: "MCP 稽核",
   code_scan: "程式碼掃描",
   sarif_import: "SARIF 匯入",
+  browser: "瀏覽器回報",
 };
 export const ASSET_TYPE_ZH: Record<string, string> = {
   domain: "網域",

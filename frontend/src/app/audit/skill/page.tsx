@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { canWrite, useMe } from "@/components/AppShell";
 import { AnalysisResult, AssetSelect, OriginSelect } from "@/components/findings";
 import { ErrorBox, PageHeader } from "@/components/ui";
@@ -43,6 +43,16 @@ export default function SkillAudit() {
     }
   }
 
+  const [ghRepo, setGhRepo] = useState<string | null>(null);
+  useEffect(() => {
+    // Shortcut from the browser extension (Agent Supply Chain Guardian, ADR-028): the repo is never fetched
+    // by the server; the user downloads the ZIP and uploads it here.
+    const q = new URLSearchParams(location.search);
+    const repo = q.get("repo") ?? "";
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (q.get("source") === "github" && /^[\w.-]{1,100}\/[\w.-]{1,100}$/.test(repo)) setGhRepo(repo);
+  }, []);
+
   const diff = result?.input_meta?.diff as Diff | undefined;
   return (
     <>
@@ -50,6 +60,11 @@ export default function SkillAudit() {
         title="AI Skill 靜態稽核"
         desc="上傳 SKILL.md 或 Skill 資料夾的 zip。系統只解析文字：不安裝、不執行，拒絕路徑穿越、符號連結與壓縮炸彈。"
       />
+      {ghRepo && (
+        <div className="notice" data-testid="github-handoff">
+          來自瀏覽器擴充功能：GitHub 專案 <strong>{ghRepo}</strong>。系統不會自動下載外部程式碼；請在 GitHub 頁面使用「Code → Download ZIP」下載後，於下方上傳 zip 進行靜態稽核（不安裝、不執行）。
+        </div>
+      )}
       <form className="card" onSubmit={submit}>
         <label htmlFor="skill-file">上傳檔案（.md 或 .zip，上限 10 MB）</label>
         <input id="skill-file" type="file" accept=".md,.zip,.txt" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />

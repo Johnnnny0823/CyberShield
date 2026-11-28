@@ -33,6 +33,16 @@ def categorize(f: Finding) -> str | None:
     r, mod = f.rule_id, f.source_module
     if mod == "message_url":
         return "malicious_url" if r.startswith(("URL-", "INTEL-")) else "phishing"
+    if mod == "browser":
+        if r.startswith(("URL-", "INTEL-")):
+            return "malicious_url"
+        if r.startswith(("MSG-", "PAGE-")):
+            return "phishing"
+        if r == "PRIV-SECRET":
+            return "credential_exposure"
+        if r.startswith("AGENT-"):
+            return "ai_tool_risk"
+        return None  # PII / custom-rule events are not shared, even as counts
     if r.startswith(("CS-SECRET", "GITLEAKS-", "SKILL-SECRET", "MCP-PLAINTEXT-SECRET")):
         return "credential_exposure"
     if r.startswith(("CS-DEP", "INTEL-PACKAGE", "MCP-UNPINNED", "MCP-INTEL", "SKILL-UNPINNED")) or mod == "dependency":

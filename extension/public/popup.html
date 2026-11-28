@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head><meta charset="utf-8"><title>CyberShield</title><link rel="stylesheet" href="ui.css"></head>
+<body class="popup">
+  <header><strong>◆ CyberShield</strong><a id="open-options" href="#">設定</a></header>
+  <section>
+    <button id="analyze" class="btn">ScamLens：分析此頁</button>
+    <p class="hint">只在你按下時讀取目前頁面，分析在本機完成，不會上傳網址或內容。</p>
+    <div id="result" aria-live="polite"></div>
+    <button id="report" class="btn ghost" hidden>回報到企業 Dashboard</button>
+    <p id="report-msg" class="hint"></p>
+  </section>
+  <section id="supply" hidden>
+    <h3>Agent Supply Chain Guardian</h3>
+    <p class="hint">這是 GitHub 專案頁。安全起見，擴充功能不下載或執行任何程式碼。請下載 ZIP 後送到 Security Scanner 進行靜態稽核。</p>
+    <button id="to-scanner" class="btn ghost">開啟 Security Scanner</button>
+  </section>
+  <footer id="modules" class="hint"></footer>
+  <script src="popup.js"></script>
+</body>
+</html>

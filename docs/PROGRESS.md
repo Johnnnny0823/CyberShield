@@ -2,6 +2,16 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-29 — Phase 2 M2：瀏覽器擴充功能 MVP（ScamLens＋AI Privacy Shield）
+
+- `extension/`：單一 MV3 擴充功能（esbuild＋原生 TypeScript，無框架）。ScamLens（網址＋訊息＋PAGE 規則，手動 activeTab 分析）、AI Privacy Shield（本機偵測金鑰與台灣個資、遮罩、只回報次數）；Web Agent Shield 偵測、GitHub「送到 Scanner」捷徑、Extension Guardian 唯讀版也一併提供基本版。
+- 規則資料改為前後端共用：`fixtures/rules/message_rules.json`（後端改由此讀取，H2 數字不變）、`public_suffix.json`、`browser_rules.json`、`test_vectors.json`。
+- 後端：裝置權杖（只能寫入、可撤銷、有期限、只存雜湊）與 `/api/browser/events`（伺服器決定嚴重度、事件一律待確認、禁止內容欄位、速率限制）；migration 0003 的 `resolve_device_token()` 函式；聯防類別納入瀏覽器事件（個資事件不分享）。
+- Dashboard：設定頁「瀏覽器裝置權杖」；Skill 稽核頁的 GitHub 交接說明。
+- 測試（實際執行）：後端 `pytest` **135 passed**；擴充功能 `npm test` **34 passed**（含 22 項共用向量與延遲）、`npm run test:e2e` **6 passed**（真實 Chromium 載入測試版）；前端 E2E **11 passed**（新增 2 項：權杖→事件→待確認發現；GitHub 交接）。
+- 修正：前端事件頁 E2E 在完整套件下偶發逾時（單獨執行通過）→ 該項等待放寬為 15 秒。
+- 文件：`BROWSER_EXTENSION.md`、`PRIVACY_POLICY.md`、RESULTS H8。
+
 ## 2026-11-29 — Phase 2 M1：保存成果、規格審查、回歸測試、系統自身安全基準
 
 - 第二階段規格逐字保存為 `CyberShield_AI_Phase2.md`；審查與範圍縮減見 `docs/PHASE2_REVIEW.md`、ADR-023～030；新增 `FUTURE_RESEARCH.md`、H8／H9。
