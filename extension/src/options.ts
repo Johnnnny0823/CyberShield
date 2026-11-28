@@ -105,10 +105,19 @@ async function init(): Promise<void> {
     });
     const origins: string[] = [];
     const perms: chrome.runtime.ManifestPermission[] = [];
+    if (modules.privacy_shield && !s.modules.privacy_shield) {
+      // Prominent disclosure + affirmative consent inside the UI, before any permission request (CWS policy).
+      const ok = confirm(
+        "AI Privacy Shield 會在你授權的 AI 網站上讀取你在輸入框中輸入的文字，" +
+          "以便在本機偵測金鑰、身分證字號、手機與信用卡號等敏感資料並提醒你遮罩。\n\n" +
+          "這些文字不會傳送給 CyberShield 或任何第三方；若你另外開啟自動回報，只會送出類別與次數。\n\n" +
+          "是否同意並啟用？",
+      );
+      if (!ok) modules.privacy_shield = false;
+    }
     if (modules.privacy_shield) origins.push(...AI_SITES);
     const apiBase = $<HTMLInputElement>("apiBase").value.trim();
-    const apiOrigin = apiBase ? originPattern(apiBase) : null;
-    if (apiOrigin) origins.push(apiOrigin);
+    if (apiBase && !originPattern(apiBase)) $("saved").textContent = "API 網址格式錯誤";
     if (modules.extension_guardian) perms.push("management");
     $("saved").textContent = "";
     if (origins.length || perms.length) {

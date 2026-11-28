@@ -20,6 +20,8 @@ export interface PlaybookCase {
   attack_type: string;
   company_statement: string | null;
   root_cause: string | null;
+  impact: string | null;
+  response_actions: string | null;
   media_claims: string | null;
   evidence_level: string;
   url: string;
@@ -34,7 +36,8 @@ export interface PlaybookResp {
 
 const LICENSE_ZH: Record<string, string> = {
   public_law: "法規（不受著作權保護）",
-  us_gov_work_assumed: "美國政府出版品（假設無著作權）",
+  public_information: "NIST 公開資訊（已核對聲明）",
+  tlp_clear: "TLP:CLEAR（已核對文件標示）",
   link_only: "僅連結",
 };
 
@@ -78,6 +81,8 @@ export function PlaybookView({ pb }: { pb: PlaybookResp }) {
               ：{c.attack_type}
               {c.company_statement && <div className="hint">公司揭露：{c.company_statement}</div>}
               {c.root_cause && <div className="hint">根本原因（公司所述）：{c.root_cause}</div>}
+              {c.impact && <div className="hint">影響（公司所述）：{c.impact}</div>}
+              {c.response_actions && <div className="hint" data-testid="case-response">應變與復原作為（公司所述）：{c.response_actions}</div>}
               {c.media_claims && <div className="hint">媒體／第三方說法（未經公司確認）：{c.media_claims}</div>}
               <div className="hint">
                 證據等級：{c.evidence_level}｜<a href={c.url} target="_blank" rel="noopener noreferrer">來源</a>

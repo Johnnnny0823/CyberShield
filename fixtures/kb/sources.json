@@ -1,49 +1,49 @@
 {
-  "_meta": {
-    "description": "Incident Intelligence knowledge base (ADR-026, ADR-027, ADR-030). Every passage is a VERBATIM excerpt from the cited source as read on retrieved_at; cases contain only facts stated by the cited source. Unknown fields are null. Imported by: python -m app.cli kb-import (admin role only).",
-    "version": "2026-11-29.1",
-    "curated_by": "project author; each item read from the source page on retrieved_at"
+ "_meta": {
+  "description": "Incident Intelligence knowledge base (ADR-026, ADR-027, ADR-030). Every passage is a VERBATIM excerpt from the cited source as read on retrieved_at; cases contain only facts stated by the cited source. Unknown fields are null. Imported by: python -m app.cli kb-import (admin role only).",
+  "version": "2026-11-29.1",
+  "curated_by": "project author; each item read from the source page on retrieved_at"
+ },
+ "sources": [
+  {
+   "key": "tw-moda-a0030305",
+   "name": "資通安全事件通報應變及演練辦法",
+   "publisher": "數位發展部（全國法規資料庫）",
+   "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=A0030305",
+   "version": "修正日期 民國115年01月05日",
+   "retrieved_at": "2026-11-29",
+   "license_status": "public_law",
+   "license_note": "法規命令依著作權法第 9 條第 1 項第 1 款不得為著作權之標的；逐字引用並註明條號。"
   },
-  "sources": [
-    {
-      "key": "tw-moda-a0030305",
-      "name": "資通安全事件通報應變及演練辦法",
-      "publisher": "數位發展部（全國法規資料庫）",
-      "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=A0030305",
-      "version": "修正日期 民國115年01月05日",
-      "retrieved_at": "2026-11-29",
-      "license_status": "public_law",
-      "license_note": "法規命令依著作權法第 9 條第 1 項第 1 款不得為著作權之標的；逐字引用並註明條號。"
-    },
-    {
-      "key": "nist-sp800-61r3",
-      "name": "NIST SP 800-61 Rev. 3: Incident Response Recommendations and Considerations for Cybersecurity Risk Management: A CSF 2.0 Community Profile",
-      "publisher": "National Institute of Standards and Technology",
-      "url": "https://doi.org/10.6028/NIST.SP.800-61r3",
-      "version": "April 2025 (Final, 04/03/25)",
-      "retrieved_at": "2026-11-29",
-      "license_status": "us_gov_work_assumed",
-      "license_note": "美國聯邦政府出版品，一般不受美國著作權保護；本專案未逐字核對 NIST 版權聲明頁，標示為「假設」。逐字引用並註明位置。"
-    },
-    {
-      "key": "cisa-stopransomware",
-      "name": "#StopRansomware Guide",
-      "publisher": "CISA (with MS-ISAC, NSA, FBI)",
-      "url": "https://www.cisa.gov/stopransomware/ransomware-guide",
-      "version": "Revision Date October 19, 2023（資源頁所示）",
-      "retrieved_at": "2026-11-29",
-      "license_status": "us_gov_work_assumed",
-      "license_note": "美國聯邦政府出版品，一般不受美國著作權保護；未逐字核對授權聲明，標示為「假設」。"
-    },
-    {
-      "key": "ithome-tag-listed-incidents",
-      "name": "iThome「上市櫃公司資安事件公告」標籤頁與各篇報導",
-      "publisher": "iThome（電週文化事業）",
-      "url": "https://www.ithome.com.tw/tags/%E4%B8%8A%E5%B8%82%E6%AB%83%E5%85%AC%E5%8F%B8%E8%B3%87%E5%AE%89%E4%BA%8B%E4%BB%B6%E5%85%AC%E5%91%8A?page=1",
-      "version": "2026-11-29 讀取",
-      "retrieved_at": "2026-11-29",
-      "license_status": "link_only",
-      "license_note": "新聞受著作權保護（頁面標示轉載必究）。只記錄事實欄位與連結，不保存報導文字（ADR-030）。案例事實取自標籤頁列出的導言；各篇全文未自動擷取（網站拒絕自動化存取）。"
-    }
-  ]
+  {
+   "key": "nist-sp800-61r3",
+   "name": "NIST SP 800-61 Rev. 3: Incident Response Recommendations and Considerations for Cybersecurity Risk Management: A CSF 2.0 Community Profile",
+   "publisher": "National Institute of Standards and Technology",
+   "url": "https://doi.org/10.6028/NIST.SP.800-61r3",
+   "version": "April 2025 (Final, 04/03/25)",
+   "retrieved_at": "2026-11-29",
+   "license_status": "public_information",
+   "license_note": "NIST「Copyrights & Disclaimers」頁（https://www.nist.gov/oism/copyrights）：NIST 網站資訊被視為公開資訊，可散布或複製（標示有著作權者除外），並請求適當標示來源。收錄段落已在 PDF 全文中逐字核對。"
+  },
+  {
+   "key": "cisa-stopransomware",
+   "name": "#StopRansomware Guide",
+   "publisher": "CISA (with MS-ISAC, NSA, FBI)",
+   "url": "https://www.cisa.gov/stopransomware/ransomware-guide",
+   "version": "Publication: October 2023（PDF 封面）",
+   "retrieved_at": "2026-11-29",
+   "license_status": "tlp_clear",
+   "license_note": "指南 PDF 首頁標示 TLP:CLEAR：「Disclosure is not limited」，在一般著作權規則下可不受限制散布。收錄段落已在 PDF 全文中逐字核對。"
+  },
+  {
+   "key": "ithome-tag-listed-incidents",
+   "name": "iThome「上市櫃公司資安事件公告」標籤頁與各篇報導",
+   "publisher": "iThome（電週文化事業）",
+   "url": "https://www.ithome.com.tw/tags/%E4%B8%8A%E5%B8%82%E6%AB%83%E5%85%AC%E5%8F%B8%E8%B3%87%E5%AE%89%E4%BA%8B%E4%BB%B6%E5%85%AC%E5%91%8A?page=1",
+   "version": "2026-11-29 讀取",
+   "retrieved_at": "2026-11-29",
+   "license_status": "link_only",
+   "license_note": "新聞受著作權保護（頁面標示轉載必究）。只記錄事實欄位與連結，不保存報導文字（ADR-030）。6 篇報導全文已於 2026-11-29 以瀏覽器閱讀核對（網站拒絕自動化抓取，未繞過）。"
+  }
+ ]
 }

@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
 from app import __version__
@@ -43,6 +43,31 @@ def create_app() -> FastAPI:
         federation,
     ):
         app.include_router(r.router)
+
+    def _extension_origin_ok(origin: str) -> bool:
+        allowed = [o.strip() for o in settings.extension_origins.split(";") if o.strip()]
+        return any(
+            origin == o or (o == "chrome-extension://*" and origin.startswith("chrome-extension://")) for o in allowed
+        )
+
+    @app.middleware("http")
+    async def browser_events_cors(request: Request, call_next):
+        """CORS only for the write-only browser event endpoint (no cookies; bearer device token)."""
+        origin = request.headers.get("origin", "")
+        if request.url.path != "/api/browser/events" or not _extension_origin_ok(origin):
+            return await call_next(request)
+        cors = {
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Methods": "POST",
+            "Access-Control-Allow-Headers": "Authorization, Content-Type",
+            "Access-Control-Max-Age": "600",
+            "Vary": "Origin",
+        }
+        if request.method == "OPTIONS":
+            return Response(status_code=204, headers=cors)
+        response = await call_next(request)
+        response.headers.update(cors)
+        return response
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):

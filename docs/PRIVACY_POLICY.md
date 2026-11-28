@@ -31,3 +31,8 @@
 - 隨時在擴充功能設定中關閉模組、撤回選用權限。
 - 請 Dashboard 管理者撤銷裝置權杖。
 - 由擁有者執行資料保留刪除。
+
+
+## 5. Chrome Web Store Limited Use 聲明
+
+The use of information received from the CyberShield browser extension adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements. 擴充功能只處理提供其資安防護功能所必需的資料：網頁內容與使用者輸入只在本機分析；只有在使用者設定並同意回報時，才傳送網域、規則代碼與類別次數到使用者自己的組織所設定的 CyberShield 伺服器；不出售、不用於廣告、不讓人員閱讀原始內容。

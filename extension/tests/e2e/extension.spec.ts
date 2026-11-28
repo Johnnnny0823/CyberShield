@@ -76,6 +76,9 @@ test("manifest requests no host permissions by default (production build)", asyn
   expect(prod.permissions.sort()).toEqual(["activeTab", "scripting", "storage"]);
   expect(prod.optional_permissions).toEqual(["management"]);
   expect(prod.content_scripts).toBeUndefined();
+  // Chrome Web Store: least privilege applies to optional permissions too -> no broad host patterns at all
+  for (const p of prod.optional_host_permissions) expect(p).not.toMatch(/^(\*|https?):\/\/\*\//);
+  expect(prod.optional_host_permissions).not.toContain("<all_urls>");
 });
 
 test("ScamLens flags a synthetic phishing page with explainable findings", async () => {

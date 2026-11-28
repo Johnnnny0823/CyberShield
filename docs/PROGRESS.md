@@ -2,6 +2,13 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-29 — 補強查證：商店政策、知識庫授權、案例全文
+
+- Chrome Web Store 政策逐項核對（Limited Use、User Data FAQ、Disclosure、MV3、權限警告清單）。發現並修正：選用主機權限原本含 `http://*/*`、`https://*/*`（政策明訂最小權限也適用選用權限）→ 移除，改由後端只對 `/api/browser/events` 開放 CORS；新增啟用 AI Privacy Shield 前的介面內揭露與同意；PRIVACY_POLICY 加入 Limited Use 聲明。仍未實際送審。
+- 知識庫授權：NIST 版權聲明、CISA 指南 TLP:CLEAR 標示已核對；16 段 NIST／CISA 原文以 PyMuPDF 抽取官方 PDF 全文逐字比對，全部找到。
+- 6 件臺灣案例報導全文以瀏覽器閱讀（iThome 拒絕自動化抓取，未繞過），補上公司自述的影響與應變作為（新欄位 `response_actions`，migration 0005），媒體推估與公司說法分欄。
+- **最終測試（實際執行）**：後端 `pytest` **152 passed**；ruff check／format 通過；擴充功能 tsc 通過、Vitest **38 passed**、Chromium E2E **6 passed**（含「正式版無寬鬆主機權限」斷言）；前端 E2E 獨立環境 **12 passed**、對重建後的 Docker 堆疊 **12 passed**；Docker：migrate 匯入知識庫、CORS 預檢 204、冒煙測試 Semgrep ok、聯防經 3 個節點 published。
+
 ## 2026-11-29 — Phase 2 M4–M6：其餘瀏覽器模組、跨系統整合、Security Lab、學習指南、最終驗證
 
 - M4：Extension Guardian 單元測試（4 項）；Web Agent Shield、Supply Chain 捷徑已於 M2 實作基本版。

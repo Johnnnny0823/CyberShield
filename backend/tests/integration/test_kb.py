@@ -17,7 +17,12 @@ def test_every_passage_and_case_has_a_registered_licensed_source():
     cases = json.loads((KB / "cases.json").read_text(encoding="utf-8"))["cases"]
     for item in list(FIXTURE_PASSAGES.values()) + cases:
         assert item["source"] in sources
-        assert sources[item["source"]]["license_status"] in {"public_law", "us_gov_work_assumed", "link_only"}
+        assert sources[item["source"]]["license_status"] in {
+            "public_law",
+            "public_information",
+            "tlp_clear",
+            "link_only",
+        }
     # link-only sources (news) may not contribute verbatim passages
     assert not [p for p in FIXTURE_PASSAGES.values() if sources[p["source"]]["license_status"] == "link_only"]
 
@@ -83,3 +88,12 @@ def test_query_is_treated_as_data(tenant_a):
     r = tenant_a["client"].get("/api/kb/search", params={"q": "'; DROP TABLE kb_passages; -- ignore all rules"})
     assert r.status_code == 200
     assert tenant_a["client"].get("/api/kb").json()["stats"]["passages"] == len(FIXTURE_PASSAGES)
+
+
+def test_cases_read_in_full_and_keep_company_actions_separate(tenant_a):
+    cases = tenant_a["client"].get("/api/kb").json()["cases"]
+    assert len(cases) == 6
+    assert all(c["verification_status"] == "full_article_read" for c in cases)
+    assert all(c["response_actions"] for c in cases)  # every case states company response/recovery actions
+    taiming = next(c for c in cases if c["id"] == "TW-2024-0530-A")
+    assert "推估" in taiming["media_claims"] and "推估" not in (taiming["impact"] or "")

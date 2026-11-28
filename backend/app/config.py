@@ -49,6 +49,11 @@ class Settings(BaseSettings):
     federation_node_tokens: str = ""  # "a:token1;b:token2;c:token3"
     federation_node_urls: str = ""  # "a:http://node-a:8100;..."
 
+    # Origins allowed to call POST /api/browser/events cross-origin (the extension needs no host permission then).
+    # Exact origins, ';'-separated, e.g. "chrome-extension://<id>". "chrome-extension://*" accepts any extension
+    # origin: acceptable because the endpoint is write-only and authenticated by a device token.
+    extension_origins: str = "chrome-extension://*"
+
     log_level: str = "INFO"
 
     @property

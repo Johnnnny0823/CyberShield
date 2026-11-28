@@ -398,6 +398,7 @@ class KbCase(Base):
     company_statement: Mapped[str | None] = mapped_column(Text, nullable=True)
     root_cause: Mapped[str | None] = mapped_column(Text, nullable=True)
     impact: Mapped[str | None] = mapped_column(Text, nullable=True)
+    response_actions: Mapped[str | None] = mapped_column(Text, nullable=True)
     media_claims: Mapped[str | None] = mapped_column(Text, nullable=True)
     evidence_level: Mapped[str] = mapped_column(String(60))
     verification_status: Mapped[str] = mapped_column(String(60))

@@ -109,3 +109,18 @@ def test_rate_limit(tenant_a, monkeypatch):
     assert _post(t).status_code == 201
     assert _post(t).status_code == 201
     assert _post(t).status_code == 429
+
+
+def test_cors_only_for_browser_events_and_only_extension_origins(tenant_a):
+    c = TestClient(create_app())
+    ext = {"Origin": "chrome-extension://abcdefghijklmnop", "Access-Control-Request-Method": "POST"}
+    pre = c.options("/api/browser/events", headers=ext)
+    assert pre.status_code == 204 and pre.headers["access-control-allow-origin"] == ext["Origin"]
+    assert "credentials" not in str(pre.headers).lower()  # no cookies are ever allowed cross-origin
+    web = c.options("/api/browser/events", headers={**ext, "Origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in web.headers
+    other = c.options("/api/findings", headers=ext)
+    assert "access-control-allow-origin" not in other.headers
+    t = _token(tenant_a["client"])["token"]
+    r = c.post("/api/browser/events", json=EVENT, headers={"Authorization": f"Bearer {t}", "Origin": ext["Origin"]})
+    assert r.status_code == 201 and r.headers["access-control-allow-origin"] == ext["Origin"]

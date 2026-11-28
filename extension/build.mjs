@@ -33,8 +33,10 @@ const manifest = {
   // Least privilege (ADR-024): no host permissions by default. activeTab = only the tab the user clicked on.
   permissions: ["activeTab", "scripting", "storage"],
   optional_permissions: ["management"],
-  // Requested only when the user enables a module / configures the Dashboard URL.
-  optional_host_permissions: [...AI_SITES, "http://*/*", "https://*/*"],
+  // Requested only when the user enables AI Privacy Shield. Reporting to the Dashboard needs NO host permission:
+  // the API allows CORS for its write-only event endpoint (Chrome Web Store least-privilege policy also applies
+  // to optional permissions, so no broad "https://*/*" pattern is declared).
+  optional_host_permissions: [...AI_SITES],
   // Test build only: lets Playwright analyse local fixture pages and talk to a local mock API without a toolbar click.
   ...(test ? { host_permissions: ["http://127.0.0.1/*", "http://*.example/*"] } : {}),
   background: { service_worker: "background.js", type: "module" },

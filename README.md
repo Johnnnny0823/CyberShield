@@ -100,7 +100,7 @@ cd extension; npm ci; npm run build
 
 | 類型 | 指令 | 最近結果（2026-11-29） |
 |---|---|---|
-| 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 150 passed |
+| 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 152 passed |
 | Lint／型別 | `cd backend; uv run ruff check .; uv run ruff format --check .`；`cd frontend; npx eslint src e2e; npx tsc --noEmit`；`cd extension; npx tsc --noEmit` | 通過 |
 | E2E（獨立環境：自動建立 `cybershield_e2e` 資料庫、API＋worker、前端） | `cd frontend; npx playwright install chromium; npm run test:e2e` | 12 passed |
 | E2E（對執行中的 Docker 堆疊） | 設定 `CS_E2E_BASE_URL=http://127.0.0.1:3000`、`CS_E2E_API_URL=http://127.0.0.1:8000`、`CS_DEMO_PASSWORD` 後 `cd frontend; npx playwright test` | 12 passed |
@@ -138,7 +138,7 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 - 文獻僅完成書目層級查證、未讀全文（[LITERATURE](docs/LITERATURE.md)）；RF 引用的 R1「53 篇」與 R14「AUC 0.838」經查證有誤或無法確認，不可引用。
 - 稽核雜湊鏈：並行分叉已修正（advisory lock），但擁有資料庫管理者權限者仍可重寫整條鏈。
 - 瀏覽器擴充功能：ScamLens 只在使用者按下時分析；AI Privacy Shield 依賴各 AI 網站的 DOM；未經 Chrome Web Store 審查。
-- 事件知識庫很小（21 段、6 案）；案例只讀到新聞列表導言層級；NIST／CISA 授權狀態為假設。
+- 事件知識庫很小（21 段、6 案）；臺灣案例以新聞全文為準，未直接查閱公開資訊觀測站原文。
 - Security Lab 與 H2／H4 共用作者自寫資料，不是獨立驗證。
 - 其餘系統自身弱點見 [SELF_SECURITY_AUDIT](docs/SELF_SECURITY_AUDIT.md)（K1–K10）。
 
@@ -151,5 +151,5 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 5. 聯防：mTLS、每方獨立身分、掉線容錯（門檻式分享）、範圍證明、跨主機部署量測。
 6. 文獻全文閱讀與 R7／R14 數字核對（書目查證與競品比較已完成，見 LITERATURE_VERIFICATION、COMPETITIVE_LANDSCAPE）。
 7. SSO、密碼重設、帳號停用 UI、稽核紀錄匯出。
-8. 第二階段尚未做的：擴充功能上架與商店政策核對、知識庫擴充（資安署月報、KEV、ATT&CK）、向量檢索（量測證明需要時）、生成式應變建議、後端自動抓取 GitHub repo（需專用下載器）、Extension Guardian 以外的企業允許／限制清單。
+8. 第二階段尚未做的：Chrome Web Store 實際送審（權限與資料處理已依政策核對調整，見 BROWSER_EXTENSION §8；尚需開發者帳號與公開的隱私權政策網址）、知識庫擴充（資安署月報、KEV、ATT&CK）、向量檢索（量測證明需要時）、生成式應變建議、後端自動抓取 GitHub repo（需專用下載器）、Extension Guardian 以外的企業允許／限制清單。
 9. 需要真人、真實企業或跨組織部署的驗證（H1、H3、H7、真實聯防）：列於 [FUTURE_RESEARCH](docs/FUTURE_RESEARCH.md)，不屬於本階段工程驗收。
