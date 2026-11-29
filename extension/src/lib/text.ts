@@ -12,7 +12,7 @@ function containsAny(text: string, words: string[]): string[] {
 
 const CONTACT_HANDLE = new RegExp(KW.contact_handle_pattern, "g");
 
-/** Messaging-app handles ("@634ctofk") with a contact word just before them — same logic as the backend. */
+/** Messaging-app handles ("@ab12cd34") with a contact word just before them — same logic as the backend. */
 export function contactHandles(text: string): string[] {
   const out: string[] = [];
   for (const m of text.matchAll(CONTACT_HANDLE)) {

@@ -44,13 +44,14 @@ CONTACT_HANDLE = re.compile(_RULES["contact_handle_pattern"])
 
 
 def contact_handles(text: str) -> list[str]:
-    """Messaging-app handles (e.g. "@634ctofk") with a contact word just before them ("聯繫客服：@…")."""
+    """Messaging-app handles (e.g. "@ab12cd34") with a contact word just before them ("聯繫客服：@…")."""
     out = []
     for m in CONTACT_HANDLE.finditer(text):
         before = text[max(0, m.start() - 20) : m.start()].lower()
         if any(c.lower() in before for c in CONTACT_CONTEXT):
             out.append(m.group(0))
     return out
+
 
 CONFUSABLE_SCRIPTS = {"CYRILLIC", "GREEK", "ARMENIAN"}
 
