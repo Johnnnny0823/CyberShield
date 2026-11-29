@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.audit import verify_chain
+from app.audit import anchor, verify_chain
 from app.db import get_db
 from app.deps import Ctx, require_role
 from app.models import AuditLog, User
@@ -26,8 +26,9 @@ def list_audit(
         q = q.where(AuditLog.action.like(f"{action}%"))
     rows = db.execute(q.order_by(AuditLog.id.desc()).limit(limit)).all()
     ok, checked = verify_chain(db, ctx.tenant_id)
+    head = anchor(db, ctx.tenant_id)
     return {
-        "chain": {"valid": ok, "entries_checked": checked},
+        "chain": {"valid": ok, "entries_checked": checked, "head_id": head["last_id"], "head_hash": head["entry_hash"]},
         "entries": [
             {
                 "id": a.id,

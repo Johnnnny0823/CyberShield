@@ -206,3 +206,5 @@ table.audit .col-hash { width: 120px; }
 .file-name { font-size: 0.88rem; word-break: break-all; }
 .subtle-section { margin-top: 16px; border-top: 1px dashed var(--line); padding-top: 10px; }
 .subtle-section summary { cursor: pointer; color: var(--brand); font-size: 0.9rem; }
+.anchor-box { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.anchor-box .hint { flex-basis: 100%; margin: 0; }

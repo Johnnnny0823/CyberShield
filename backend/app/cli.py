@@ -89,6 +89,47 @@ def reset_account(email: str, disable_mfa: bool) -> None:
     )
 
 
+def audit_anchor(out: str) -> None:
+    """Append the current audit-chain head of every tenant to a JSON-lines file kept outside the database (K6)."""
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from app.audit import anchor
+    from app.config import get_settings
+
+    eng = create_engine(get_settings().admin_database_url)
+    with Session(eng) as db, open(out, "a", encoding="utf-8") as f:
+        for t in db.scalars(select(Tenant)):
+            a = anchor(db, t.id)
+            f.write(json.dumps(a, ensure_ascii=False) + "\n")
+            print(f"{t.name}: entries={a['entries']} head={a['entry_hash'][:16]} valid={a['chain_valid']}")
+    eng.dispose()
+
+
+def audit_verify(anchors: str) -> int:
+    """Verify the database against the LATEST anchor of each tenant in the file. Exit code 1 on any mismatch."""
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from app.audit import verify_anchor
+    from app.config import get_settings
+
+    latest: dict[str, dict] = {}
+    for line in open(anchors, encoding="utf-8"):
+        if line.strip():
+            a = json.loads(line)
+            latest[a["tenant_id"]] = a
+    eng = create_engine(get_settings().admin_database_url)
+    bad = 0
+    with Session(eng) as db:
+        for a in latest.values():
+            ok, msg = verify_anchor(db, a)
+            bad += not ok
+            print(("OK  " if ok else "FAIL") + f" {a['tenant_id']}: {msg}")
+    eng.dispose()
+    return 1 if bad else 0
+
+
 def seed_demo() -> None:
     pw, generated = _password("CS_DEMO_PASSWORD")
     msgs = [json.loads(line) for line in (DATASETS / "phishing_zh_v1.jsonl").read_text(encoding="utf-8").splitlines()]
@@ -306,6 +347,10 @@ def main() -> None:
     c.add_argument("--name", required=True)
     c.add_argument("--email", required=True)
     sub.add_parser("seed-demo")
+    aa = sub.add_parser("audit-anchor", help="append audit-chain heads to a file outside the database (K6)")
+    aa.add_argument("--out", required=True)
+    av = sub.add_parser("audit-verify", help="verify the audit log against an anchor file")
+    av.add_argument("--anchors", required=True)
     ra = sub.add_parser("reset-account", help="owner recovery: set a new password (and optionally disable 2FA)")
     ra.add_argument("--email", required=True)
     ra.add_argument("--disable-mfa", action="store_true")
@@ -355,6 +400,10 @@ def main() -> None:
         create_tenant(a.name, a.email)
     elif a.cmd == "seed-demo":
         seed_demo()
+    elif a.cmd == "audit-anchor":
+        audit_anchor(a.out)
+    elif a.cmd == "audit-verify":
+        sys.exit(audit_verify(a.anchors))
     elif a.cmd == "reset-account":
         reset_account(a.email, a.disable_mfa)
     else:

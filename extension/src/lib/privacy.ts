@@ -63,20 +63,76 @@ export interface CustomRule {
   pattern: string;
 }
 
+// ---- K9: user-supplied regular expressions (ReDoS). Static screening + measured probe + runtime budget.
+const UNBOUNDED = /(?<!\\)(?:[*+]|\{\d+,\})/g;
+
+/** Returns a zh-TW reason if the pattern is considered unsafe, otherwise null. Conservative on purpose:
+ *  enterprise rules (employee IDs, project codes) never need these constructs. */
+export function regexRisk(pattern: string): string | null {
+  if (/\\[1-9]|\\k</.test(pattern)) return "不支援反向參照（\\1、\\k<…>）";
+  if (/\(\?<?[=!]/.test(pattern)) return "不支援前後查找（lookahead／lookbehind）";
+  // a quantified group that itself contains an unbounded quantifier or an alternation: (a+)+, (a|aa)*, (\d+){3}
+  const groupQuantified = /\((?:[^()\\]|\\.)*\)(?:[*+?]|\{\d+(?:,\d*)?\})/g;
+  for (const m of pattern.matchAll(groupQuantified)) {
+    const inner = m[0].slice(0, m[0].lastIndexOf(")"));
+    if (/(?<!\\)[*+]|\{\d+,\}/.test(inner) || /(?<!\\)\|/.test(inner)) return "不支援巢狀重複，例如 (a+)+ 或 (a|b)*";
+  }
+  if ((pattern.match(UNBOUNDED) ?? []).length > 2) return "最多只能有 2 個不限次數的重複（* 或 +）";
+  for (const m of pattern.matchAll(/\{(\d+)(?:,(\d+))?\}/g)) if (Number(m[2] ?? m[1]) > 100) return "重複次數上限為 100";
+  return null;
+}
+
+const PROBES = ["a", "1", " ", "aA1-_.@", "あ"];
+
+/** Worst observed time (ms) on adversarial inputs of growing length; stops early when a run is already slow. */
+export function probeRegex(re: RegExp, limitMs = 10): number {
+  let worst = 0;
+  for (const n of [50, 100, 200, 400]) {
+    for (const p of PROBES) {
+      const input = p.repeat(Math.ceil(n / p.length)).slice(0, n) + "!";
+      const t0 = performance.now();
+      re.lastIndex = 0;
+      for (const _ of input.matchAll(re)) {
+        /* consume */
+      }
+      worst = Math.max(worst, performance.now() - t0);
+      if (worst > limitMs) return worst;
+    }
+  }
+  return worst;
+}
+
+export function customRuleProblem(r: CustomRule): string | null {
+  if (!/^[a-z0-9_]{1,40}$/.test(r.name)) return "名稱只能用小寫英文、數字、底線（最多 40 字）";
+  if (!r.pattern || r.pattern.length > 200) return "規則長度需在 1–200 字之間";
+  const risk = regexRisk(r.pattern);
+  if (risk) return risk;
+  let re: RegExp;
+  try {
+    re = new RegExp(r.pattern, "g");
+  } catch {
+    return "不是有效的正規表示式";
+  }
+  if (re.test("")) return "規則會比對到空字串";
+  if (probeRegex(re) > 10) return "最壞情況執行時間過長，可能拖慢瀏覽器";
+  return null;
+}
+
 export function compileCustom(rules: CustomRule[]): [string, RegExp][] {
   const out: [string, RegExp][] = [];
   for (const r of rules.slice(0, 50)) {
-    if (!r.pattern || r.pattern.length > 200 || !/^[a-z0-9_]{1,40}$/.test(r.name)) continue;
-    try {
-      out.push([r.name, new RegExp(r.pattern, "g")]);
-    } catch {
-      /* invalid user regex is skipped, shown as invalid in options */
-    }
+    if (customRuleProblem(r)) continue; // unsafe or invalid rules are skipped (and shown with the reason in options)
+    out.push([r.name, new RegExp(r.pattern, "g")]);
   }
   return out;
 }
 
 export const MAX_SCAN = 20000;
+/** Custom (user) rules only scan this much text, and a rule that ever takes longer than the budget is disabled. */
+export const MAX_SCAN_CUSTOM = 5000;
+export const CUSTOM_BUDGET_MS = 50;
+const disabledCustom = new Set<string>();
+export const disabledCustomRules = () => [...disabledCustom];
 
 export function detectSensitive(text: string, custom: [string, RegExp][] = []): { spans: Span[]; counts: Record<string, number> } {
   const t = text.slice(0, MAX_SCAN);
@@ -91,7 +147,17 @@ export function detectSensitive(text: string, custom: [string, RegExp][] = []): 
   };
   for (const [n, re] of SECRET_PATTERNS) run(n, "secret", re);
   for (const [n, re, ok] of PII) run(n, "pii", re, ok);
-  for (const [n, re] of custom) run(n, "custom", re);
+  const tc = t.slice(0, MAX_SCAN_CUSTOM);
+  for (const [n, re] of custom) {
+    if (disabledCustom.has(n)) continue;
+    const t0 = performance.now();
+    re.lastIndex = 0;
+    for (const m of tc.matchAll(re)) {
+      if (m.index === undefined || !m[0]) continue;
+      spans.push({ type: n, category: "custom", start: m.index, end: m.index + m[0].length });
+    }
+    if (performance.now() - t0 > CUSTOM_BUDGET_MS) disabledCustom.add(n);
+  }
   // keep the earliest/longest span when patterns overlap
   spans.sort((a, b) => a.start - b.start || b.end - a.end);
   const kept: Span[] = [];

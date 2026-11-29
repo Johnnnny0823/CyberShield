@@ -1,5 +1,5 @@
 import { assess, diff, type ExtInfo } from "./lib/extguard";
-import { compileCustom, type CustomRule } from "./lib/privacy";
+import { customRuleProblem, type CustomRule } from "./lib/privacy";
 import { AI_SITES, DEFAULT_SETTINGS, type Settings } from "./settings";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -16,7 +16,8 @@ function parseRules(text: string): { rules: CustomRule[]; bad: string[] } {
   for (const line of text.split("\n").map((l) => l.trim()).filter(Boolean)) {
     const i = line.indexOf("=");
     const r = { name: line.slice(0, i).trim(), pattern: line.slice(i + 1).trim() };
-    if (i < 1 || compileCustom([r]).length === 0) bad.push(line);
+    const problem = i < 1 ? "格式應為 名稱=規則" : customRuleProblem(r);
+    if (problem) bad.push(`${line}（${problem}）`);
     else rules.push(r);
   }
   return { rules, bad };
@@ -132,7 +133,7 @@ async function init(): Promise<void> {
       await chrome.permissions.remove({ permissions: ["management"] });
     }
     const { rules, bad } = parseRules($<HTMLTextAreaElement>("customRules").value);
-    $("rules-msg").textContent = bad.length ? `以下規則格式錯誤，已略過：${bad.join("；")}` : "";
+    $("rules-msg").textContent = bad.length ? `以下規則未採用：${bad.join("；")}` : "";
     const next: Settings = {
       modules,
       apiBase,

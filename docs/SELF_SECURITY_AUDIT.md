@@ -33,12 +33,12 @@
 
 | # | 弱點 | 影響 | 現況／後續 |
 |---|---|---|---|
-| K1 | 前端 CSP 需要 `'unsafe-inline'`（Next.js 水合腳本） | 若出現 XSS，CSP 無法阻擋內嵌腳本 | React 預設輸出編碼，未使用 `dangerouslySetInnerHTML`。後續導入 nonce |
+| K1 | ~~前端 CSP 需要 `'unsafe-inline'`~~ | — | **已解決（2026-11-29）**：`src/proxy.ts` 每次請求產生 nonce，`script-src 'self' 'nonce-…' 'strict-dynamic'`，頁面改為動態渲染；`style-src` 仍保留 `'unsafe-inline'`（React 行內樣式無法帶 nonce，樣式不能執行程式） |
 | K2 | ~~無多因素驗證、無密碼重設流程~~ | — | **已大致解決（2026-11-29，ADR-033）**：TOTP 兩步驟驗證＋備用碼、自行改密碼、一次性邀請與重設連結、擁有者救援指令。仍未做：強制啟用政策、passkey、外洩密碼線上查詢 |
 | K3 | 聯防節點共用 bearer token、無 mTLS | 同主機模擬中可冒充參與者 | 研究原型限制（THREAT_MODEL T20） |
-| K4 | `.env` 以明文存放資料庫密碼與權杖 | 主機被入侵即外洩 | 個人原型可接受；正式部署應改用秘密管理服務 |
+| K4 | `.env` 以明文存放資料庫密碼與權杖 | 主機被入侵即外洩 | **部分處理（2026-11-29）**：API 啟動時若仍是 `.env.example` 的 `change-me` 值或金鑰長度不足即拒絕啟動。明文存放仍在；正式部署應改用秘密管理服務 |
 | K5 | 速率限制存在資料庫、依來源位址 | 分散式來源仍可繞過；反向代理後需正確設定 `--proxy-headers` | 已於 uvicorn 啟用 proxy headers；正式部署需信任代理設定 |
-| K6 | 稽核雜湊鏈存在同一資料庫 | 擁有資料庫管理者權限者可重寫整條鏈 | 防的是應用層竄改；更強保證需外部錨定（如定期把鏈尾雜湊存到別處） |
+| K6 | 稽核雜湊鏈存在同一資料庫 | 擁有資料庫管理者權限者可重寫整條鏈 | **已提供外部錨定（2026-11-29）**：`audit-anchor` 把各企業鏈尾寫到資料庫外的檔案、`audit-verify` 比對；稽核頁顯示鏈尾雜湊供複製。仍需有人**定期**錨定並把檔案存在別處，系統本身無法強制 |
 
 ## 第二輪：2026-11-29（Phase 2 M2–M5 新增的攻擊面）
 
@@ -63,7 +63,7 @@
 | K11 | ~~擴充功能宣告寬鬆的選用主機權限（`https://*/*`）以連線使用者設定的 API~~ | **已解決（2026-11-29）**：改為後端僅對事件端點開放 CORS，manifest 不再宣告任何寬鬆主機樣式（E2E 斷言） |
 | K7 | 裝置權杖存在 `chrome.storage.local`（未加密） | 權杖只能寫入；本機惡意程式可竊取並注入待確認事件 |
 | K8 | Privacy Shield 橫幅使用 open shadow root（為了可測試） | 頁面腳本可讀橫幅文字，但其中只有類別次數 |
-| K9 | 使用者自訂正規表示式可能造成回溯過慢（ReDoS） | 有長度與條數上限，未做最壞情況量測 |
+| K9 | ~~使用者自訂正規表示式可能造成回溯過慢（ReDoS）~~ | **已處理（2026-11-29）**：靜態拒絕反向參照、前後查找、巢狀重複、超過 2 個不限次數重複、上限 > 100；存檔前以惡意輸入實測（> 10 ms 拒絕）；執行時只掃前 5,000 字、單條超過 50 ms 即停用。仍為啟發式，非形式證明 |
 | K10 | ~~知識庫中 NIST／CISA 的授權狀態為假設~~ | **已解決（2026-11-29）**：NIST 版權聲明與 CISA 指南 TLP:CLEAR 標示已核對；16 段原文在 PDF 全文中逐字比對通過 |
 
 ## 第三輪：2026-11-29（帳號安全，ADR-033）
@@ -89,3 +89,14 @@
 | 自行停用兩步驟驗證 | 須同時設定 15 字元以上新密碼 | `test_short_password_allowed_after_enabling_mfa_and_flagged` |
 | 管理者重設成員的兩步驟驗證 | 短密碼成員立即登出並產生重設連結；之前以短密碼登入一律拒絕 | `test_admin_mfa_reset_of_short_password_forces_reset_link` |
 | 重設連結 | 依帳號目前是否有兩步驟驗證決定 8 或 15 | `test_reset_link_for_mfa_user_allows_8` |
+
+## 第四輪：2026-11-29（可用性與安全強化階段，切片 1）
+
+| 項目 | 處理 | 證據 |
+|---|---|---|
+| CSP nonce（K1） | 見上表 | E2E `security.spec.ts`：每次回應 nonce 不同、`script-src` 不含 `'unsafe-inline'`、HTML 注入的 `<img onerror>` 不會執行且產生 CSP 違規；所有既有 E2E 照常通過（Docker 版抽測 4 項）。**限制**：`'strict-dynamic'` 依設計允許「已信任的腳本以 DOM API 建立的腳本」，測試中已確認並記錄 |
+| ReDoS（K9） | 見上表 | Vitest `redos.test.ts`：12 個已知危險樣式全部拒絕並有中文原因、5 個企業常見樣式接受且最壞情況 < 10 ms、20,000 字掃描 < 200 ms |
+| 預設秘密（K4） | 見上表 | `test_placeholder_secrets_are_refused`、`test_app_refuses_to_start_with_placeholder` |
+| 稽核外部錨定（K6） | 見上表 | `test_external_anchor_detects_full_chain_rewrite`（模擬資料庫管理者改一筆並重算整條鏈：資料庫內檢查仍顯示「通過」，外部錨定判定失敗）、`..._deleted_records`、`test_anchor_cli_round_trip` |
+| 租戶隔離自動檢查 | 每張含 `tenant_id` 的表都必須啟用 RLS，否則必須列在豁免清單並寫明理由（目前 4 張：auth_sessions、memberships、mfa_challenges、federation_submissions） | `test_every_tenant_table_has_rls_or_a_documented_exemption`（新增資料表忘記 RLS 時會失敗） |
+| 裝置權杖（K7） | 未處理；移到切片 5（以短期綁定碼取代複製長權杖） | — |

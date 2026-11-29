@@ -68,6 +68,18 @@ class Settings(BaseSettings):
         return [Path(p).resolve() for p in self.scan_workspace_roots.split(";") if p.strip()]
 
 
+def insecure_settings(s: "Settings") -> list[str]:
+    """K4: refuse to run with the example placeholder secrets from .env.example."""
+    problems = []
+    for name in ("database_url", "admin_database_url", "federation_node_tokens", "mfa_encryption_key"):
+        if "change-me" in (getattr(s, name) or "").lower():
+            problems.append(f"CS_{name.upper()} still contains the .env.example placeholder 'change-me'")
+    key = s.mfa_encryption_key
+    if key and len(key.rstrip("=")) < 43:
+        problems.append("CS_MFA_ENCRYPTION_KEY must be 32 random bytes, base64url encoded")
+    return problems
+
+
 @lru_cache
 def get_settings() -> Settings:
     return Settings()

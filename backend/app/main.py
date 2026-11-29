@@ -9,6 +9,10 @@ from app.security import configure_logging
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
+    from app.config import insecure_settings
+
+    if problems := insecure_settings(settings):
+        raise RuntimeError("Refusing to start with insecure configuration: " + "; ".join(problems))
     app = FastAPI(
         title="CyberShield AI API", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json"
     )

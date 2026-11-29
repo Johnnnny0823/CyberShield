@@ -16,7 +16,7 @@ interface Entry {
   entry_hash: string;
 }
 interface AuditResp {
-  chain: { valid: boolean; entries_checked: number };
+  chain: { valid: boolean; entries_checked: number; head_id: number | null; head_hash: string };
   entries: Entry[];
 }
 
@@ -88,6 +88,19 @@ export default function AuditLog() {
       <div className={data.chain.valid ? "callout" : "state error"} data-testid="chain-status">
         {data.chain.valid ? "✓ " : "⚠ "}
         雜湊鏈驗證：{data.chain.valid ? "通過，紀錄未被竄改" : "失敗（紀錄可能遭竄改）"}（檢查 {data.chain.entries_checked} 筆）
+        {data.chain.head_hash && (
+          <div className="anchor-box">
+            <span>
+              目前鏈尾（第 {data.chain.head_id} 筆）：<code data-testid="head-hash">{data.chain.head_hash.slice(0, 32)}…</code>
+            </span>
+            <button type="button" className="btn ghost small" onClick={() => void navigator.clipboard.writeText(`${data.chain.head_id}:${data.chain.head_hash}`)}>
+              複製
+            </button>
+            <p className="hint">
+              資料庫內的檢查無法發現「擁有資料庫管理權限的人把整條鏈重算」。定期把這串複製到資料庫以外的地方（例如寄給自己的信件或紙本），或由系統管理者執行 <code>python -m app.cli audit-anchor</code>，日後即可比對。
+            </p>
+          </div>
+        )}
       </div>
       <div className="filter-chips" role="group" aria-label="篩選類型">
         {GROUPS.map(([k, label]) => (
