@@ -183,6 +183,45 @@ test("SF-5: page script cannot drive the Privacy Shield banner with synthetic ev
   await page.close();
 });
 
+test("Privacy Shield checks a paste into a rich editor that fires no input event (real Chrome finding)", async () => {
+  // chatgpt.com uses ProseMirror: it handles paste itself and inserts the text without an "input" event, so a pasted
+  // secret was never checked (found in manual Chrome acceptance, 2026-11-30). This editor mimics that.
+  await configure({ modules: MODULES, autoReport: false, apiBase: api(), deviceToken: TOKEN });
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: api() });
+  const { page } = await aiPageWithContentScript();
+  await page.evaluate(() => {
+    const ed = document.createElement("div");
+    ed.id = "pm";
+    ed.contentEditable = "true";
+    ed.innerHTML = "<p></p>";
+    ed.style.minHeight = "40px";
+    ed.addEventListener("paste", (e) => {
+      e.preventDefault();
+      const text = e.clipboardData?.getData("text/plain") ?? "";
+      setTimeout(() => (ed.querySelector("p")!.textContent += text), 0); // editor-side insert, no input event
+    });
+    document.body.appendChild(ed);
+  });
+  const host = page.locator("cybershield-privacy");
+  // page script forging a paste: content changed by script + synthetic ClipboardEvent -> ignored (not trusted)
+  await page.evaluate(() => {
+    const p = document.querySelector("#pm p")!;
+    p.textContent = "客戶身分證 A123456789";
+    p.dispatchEvent(new ClipboardEvent("paste", { bubbles: true }));
+  });
+  await page.waitForTimeout(600);
+  expect(await host.count()).toBe(0);
+  // a real paste (trusted Ctrl+V) is checked once the editor has inserted the text
+  await page.evaluate(() => (document.querySelector("#pm p")!.textContent = ""));
+  await page.bringToFront();
+  await page.evaluate(() => navigator.clipboard.writeText("客戶身分證 A123456789"));
+  await page.click("#pm");
+  await page.keyboard.press("Control+V");
+  await expect(page.locator("#pm")).toContainText("A123456789");
+  await expect(host).toHaveAttribute("data-cs-summary", /身分證字號/);
+  await page.close();
+});
+
 test("SF-3: a non-loopback http apiBase is refused before any request carries the token", async () => {
   await configure({ modules: MODULES, apiBase: `http://api.example:${port}`, deviceToken: TOKEN });
   received.length = 0;

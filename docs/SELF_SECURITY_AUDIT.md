@@ -108,7 +108,7 @@
 ### 測試結果
 
 - Vitest：93/93 通過（修正前有 9 項新測試失敗）。
-- Playwright：29/29 通過，包含 `extension.spec`、`lifecycle.spec`、`security.spec`（修正前 `security.spec` 的 7 項全部失敗）。
+- Playwright：30/30 通過，包含 `extension.spec`、`lifecycle.spec`、`security.spec`（修正前 `security.spec` 的 7 項全部失敗；第 8 項是真實 Chrome 驗收後新增的貼上偵測測試）。
 - `tsc --noEmit` 通過；正式版 build 成功。
 
 ### 刻意的行為改變

@@ -37,6 +37,13 @@
   - 模組停用時拒絕所有事件。
 - **SF-6**：修正 304 競態。同步進行中關閉自動封鎖時，舊設定不會再把規則裝回去；`applyBlocking` 改為依序執行，並在執行時讀取最新設定。
 
+### 修正：Privacy Shield 偵測不到貼上的內容（真實 Chrome 驗收發現，既有問題）
+
+- 在 chatgpt.com 驗收時發現：用鍵盤打字會跳出警示，但**貼上**的身分證字號不會。
+- 原因：ChatGPT 的輸入框（ProseMirror 編輯器）會自行處理貼上，不會觸發 `input` 事件。這個問題在 v0.1.1-alpha 就存在，不是這次安全修補造成的。
+- 修正：另外監聽真實的 `paste` 事件（同樣要求 `isTrusted`），在編輯器插入文字後檢查同一個輸入框。
+- E2E：模擬會自行處理貼上的編輯器；網頁偽造的 paste 事件不會觸發偵測，真實的 Ctrl+V 會。拿掉修正時這個測試確實會失敗。
+
 ### 行為改變
 
 - 已經存了遠端 `http://` API 網址的安裝，會停止同步和回報，直到改成 https。
@@ -44,9 +51,9 @@
 
 ### 測試
 
-- 新增 `extension/tests/security.test.ts`（16 項）和 `extension/tests/e2e/security.spec.ts`（7 項）。
+- 新增 `extension/tests/security.test.ts`（16 項）和 `extension/tests/e2e/security.spec.ts`（8 項，含貼上偵測）。
 - 修正前：新測試失敗 9 項（Vitest）＋ 7 項（E2E）。
-- 修正後：擴充功能 Vitest 93 passed，E2E 29 passed，`tsc` 通過。
+- 修正後：擴充功能 Vitest 93 passed，E2E 30 passed，`tsc` 通過。
 - 凍結規則 `rules_version` 仍為 `70b2c99eeeb931ef`；`backend/`、`fixtures/`、`HOLDOUT_FREEZE.md` 自 v0.1.1-alpha 起都沒有變更。
 
 ### 剩餘風險（未完全防護）
@@ -57,6 +64,7 @@
 - 其他 `detail` 來源沒有逐一重審。
 - Dashboard 怎麼呈現 `detail` 沒有驗證。
 - 設定頁 UI 的 https 限制沒有 E2E，只有函式測試與手動驗收。
+- Privacy Shield 仍偵測不到拖放進來的文字，也偵測不到 `<input type=text>`；其他 AI 網站的編輯器只在 E2E 模擬過，沒有逐一實測。
 
 ## [v0.1.1-alpha] — 2026-11-30 — v0.1.0-alpha 發行前驗收
 

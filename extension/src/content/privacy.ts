@@ -95,10 +95,17 @@ function act(kind: "mask" | "ignore"): void {
 }
 
 let timer: number | undefined;
-function onInput(e: Event): void {
-  if (!e.isTrusted) return; // page-scripted input (and our own masking write) never raises the banner
-  const el = e.target as Editable;
-  if (!(el instanceof HTMLTextAreaElement) && !(el instanceof HTMLElement && el.isContentEditable)) return;
+
+/** The editable field an event belongs to: a textarea, or the outermost contenteditable host (not an inner <p>). */
+function editableOf(target: EventTarget | null): Editable | null {
+  if (target instanceof HTMLTextAreaElement) return target;
+  if (!(target instanceof HTMLElement) || !target.isContentEditable) return null;
+  let el: HTMLElement = target;
+  while (el.parentElement?.isContentEditable) el = el.parentElement;
+  return el;
+}
+
+function scheduleCheck(el: Editable): void {
   clearTimeout(timer);
   timer = window.setTimeout(() => {
     const text = readText(el);
@@ -114,10 +121,25 @@ function onInput(e: Event): void {
   }, 300);
 }
 
+function onInput(e: Event): void {
+  if (!e.isTrusted) return; // page-scripted input (and our own masking write) never raises the banner
+  const el = editableOf(e.target);
+  if (el) scheduleCheck(el);
+}
+
+// Rich editors (e.g. ProseMirror on chatgpt.com) handle paste themselves and fire no "input" event, so a pasted
+// secret was never checked. A real paste schedules the same check; the 300 ms delay lets the editor insert the text.
+function onPaste(e: Event): void {
+  if (!e.isTrusted) return;
+  const el = editableOf(e.target);
+  if (el) scheduleCheck(el);
+}
+
 // SF-2: ask the service worker for the two things this script needs; it no longer reads settings (token, API URL).
 void chrome.runtime.sendMessage({ type: "privacy-config" }).then((cfg?: { enabled?: boolean; customRules?: unknown }) => {
   if (!cfg?.enabled) return;
   custom = compileCustom((cfg.customRules ?? []) as Parameters<typeof compileCustom>[0]);
   document.addEventListener("input", onInput, true);
+  document.addEventListener("paste", onPaste, true);
   document.documentElement.setAttribute("data-cybershield-privacy", "active");
 });

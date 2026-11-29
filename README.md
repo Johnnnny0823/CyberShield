@@ -202,7 +202,7 @@ cd extension; npm ci; npm run build
 | E2E（獨立環境：自動建立 `cybershield_e2e` 資料庫、API＋worker、前端） | `cd frontend; npx playwright install chromium; npm run test:e2e` | 18 passed |
 | E2E（對執行中的 Docker 堆疊） | 設定 `CS_E2E_BASE_URL=http://127.0.0.1:3000`、`CS_E2E_API_URL=http://127.0.0.1:8000`、`CS_DEMO_PASSWORD`（必須與 `.env` 相同，否則登入失敗會觸發來源限流）後 `cd frontend; npx playwright test` | 本版未重跑此模式（上次 14 passed，測試數較少時） |
 | 擴充功能單元（含與後端共用的 31 項測試向量、延遲、安全回歸） | `cd extension; npm test` | 93 passed（v0.1.2-alpha） |
-| 擴充功能 E2E（真實 Chromium；正式版／測試版 manifest 權限一致性＋測試版功能、封鎖生命週期、信任邊界 SF-1～SF-6） | `cd extension; npm run test:e2e` | 29 passed（v0.1.2-alpha） |
+| 擴充功能 E2E（真實 Chromium；正式版／測試版 manifest 權限一致性＋測試版功能、封鎖生命週期、信任邊界 SF-1～SF-6、Privacy Shield 貼上偵測） | `cd extension; npm run test:e2e` | 30 passed（v0.1.2-alpha） |
 | Docker 冒煙測試 | `docker compose up -d --build`；`alembic current`；`cd backend; uv run python scripts/smoke_stack.py`（需 `CS_DEMO_PASSWORD`） | `0012 (head)`；通過，見 PROGRESS |
 | 依賴弱點 | `uvx pip-audit -r <uv export>`；`npm audit`（frontend、extension） | 0 個已知弱點 |
 | 研究實驗與 Security Lab | `cd backend/experiments; uv run --project .. python <h2_phishing_eval｜h4_ai_tools_eval｜h5_secure_aggregation｜h6_federated_detection｜h9_kb_retrieval_eval｜security_lab>.py` | 見 [RESULTS](docs/RESULTS.md) |

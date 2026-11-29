@@ -17,7 +17,7 @@
 | 2.3 | `cd frontend; npx tsc --noEmit; npx eslint src e2e` | 見 PROGRESS |
 | 2.4 | `cd frontend; npx playwright test`（獨立模式：自建 `cybershield_e2e` 資料庫與 API／worker，約 3–4 分鐘） | 見 PROGRESS |
 | 2.5 | `cd extension; npx tsc --noEmit; npx vitest run` | 2026-11-30：tsc 通過、77 passed；v0.1.2-alpha：93 passed |
-| 2.6 | `cd extension; npm run test:e2e`（先建置正式版 `dist` 與測試版 `dist-test`，再以真實 Chromium 載入；含 manifest 權限一致性與封鎖生命週期） | 2026-11-30：22 passed；v0.1.2-alpha：29 passed（含 `security.spec.ts`） |
+| 2.6 | `cd extension; npm run test:e2e`（先建置正式版 `dist` 與測試版 `dist-test`，再以真實 Chromium 載入；含 manifest 權限一致性與封鎖生命週期） | 2026-11-30：22 passed；v0.1.2-alpha：30 passed（含 `security.spec.ts`） |
 | 2.7 | `docker compose up -d --build`；`docker compose exec api alembic current` 應為 `0012 (head)` | 見 PROGRESS |
 | 2.8 | `cd backend; uv run python scripts/smoke_stack.py`（需 `CS_DEMO_PASSWORD` 與 `.env` 相同） | 見 PROGRESS |
 
@@ -33,7 +33,7 @@
 
 ### 2.9.1 擴充功能信任邊界（v0.1.2-alpha 起，每次修改 background／內容腳本／設定頁都要做）
 
-- [ ] `extension/tests/e2e/security.spec.ts` 的 7 項 E2E 與 `extension/tests/security.test.ts` 全部通過。
+- [ ] `extension/tests/e2e/security.spec.ts` 的 8 項 E2E 與 `extension/tests/security.test.ts` 全部通過。
 - [ ] 真實 Chrome 安全回歸驗收（`docs/CHROME_SECURITY_REGRESSION.md`）。**E2E 不能取代這一步。**
 - [ ] `docs/SECURITY_FINDINGS.md` 的剩餘風險與實際狀況相符。
 

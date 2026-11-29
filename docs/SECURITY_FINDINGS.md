@@ -22,7 +22,7 @@
   - `extension/tests/security.test.ts`（Vitest，純函式）
   - `extension/tests/e2e/security.spec.ts`（Playwright，真實 Chromium 載入 `dist-test/`）
 - 修正前的紀錄（scratchpad，非版控）：`pre-vitest.txt` 9 項失敗，`pre-e2e.txt` 7 項全部失敗。
-- 修正後：Vitest 93/93 通過，E2E 29/29 通過（`extension.spec`、`lifecycle.spec`、`security.spec` 一起跑）。
+- 修正後：Vitest 93/93 通過，E2E 30/30 通過（`extension.spec`、`lifecycle.spec`、`security.spec` 一起跑；含附錄 A 的貼上測試）。
 
 **威脅模型中的三種攻擊者，請分開看**
 
@@ -352,6 +352,46 @@ E2E 測試 `SF-6`：
 - 「只用 options 頁存檔」以外的設定寫入路徑（例如直接改 storage）不會觸發重新對齊。這是既有行為。
 
 ---
+
+## 附錄 A：Privacy Shield 偵測不到貼上的內容（真實 Chrome 驗收時發現）
+
+**原始線索**
+
+- 位置：`extension/src/content/privacy.ts`。內容腳本只監聽 `input` 事件。
+- 這不是外部稽核給的線索，而是擁有者在 chatgpt.com 做手動驗收時發現的。
+
+**驗證方法**
+
+1. 在真實 Chrome 的內容腳本 context 監聽 `input` 事件。
+2. 用鍵盤打字：收到 `isTrusted=true`、`DIV`、`insertText`。
+3. 貼上：**完全收不到事件**。
+
+**狀態：Confirmed（既有的功能缺口，不是本次修補造成的回歸）**
+
+- 原因：ProseMirror 會自行處理 `paste` 再插入文字，不會發出 `input` 事件。
+- 本次加入的 `isTrusted` 檢查與這個問題無關，因為打字產生的事件本來就是 trusted。
+
+**影響**
+
+金鑰、個資最常用貼上的方式送進 AI，結果完全沒有收到警示。
+
+**修正**
+
+- 另外監聽 trusted 的 `paste` 事件，找出所屬的輸入框（textarea，或最外層的 contenteditable），等 300 ms 後檢查。
+- 網頁偽造的 `paste` 事件會被忽略。
+
+**證據**
+
+- 新增 E2E `Privacy Shield checks a paste into a rich editor…`：
+  - 網頁偽造的 paste 不會觸發警示；
+  - 真實的 Ctrl+V 貼上會顯示「身分證字號」。
+- 暫時拿掉監聽後重新建置，該測試失敗（`Expected pattern: /身分證字號/`）；恢復後通過。
+
+**剩餘限制**
+
+- 拖放進來的文字仍偵測不到。
+- `<input type=text>` 仍偵測不到。
+- 只用模擬的編輯器做過 E2E。chatgpt.com 已用真實 Chrome 打字驗證，貼上的部分待重新驗收。其他 AI 網站沒有逐一實測。
 
 ## 版本評估
 

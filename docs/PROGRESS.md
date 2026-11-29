@@ -20,13 +20,18 @@
 | 指令 | 修正前 | 修正後 |
 |---|---|---|
 | `cd extension; npx vitest run` | 新測試 9 failed | 93 passed |
-| `npx playwright test`（`extension.spec`＋`lifecycle.spec`＋`security.spec`） | `security.spec` 7 failed | 29 passed |
+| `npx playwright test`（`extension.spec`＋`lifecycle.spec`＋`security.spec`） | `security.spec` 7 failed | 29 passed；加上貼上偵測後 30 passed |
 | `npx tsc --noEmit` | — | 通過 |
 | `node build.mjs`（正式版） | — | 成功；`__cs*` 測試掛鉤只出現在 `if (false)` 區塊內 |
 
 **凍結檢查**
 - 重新計算 `rules_version` = `70b2c99eeeb931ef`，與 `HOLDOUT_FREEZE.md` 和 registry 一致。
 - `git diff v0.1.1-alpha -- backend fixtures docs/HOLDOUT_FREEZE.md` 沒有輸出。
+
+**真實 Chrome 驗收中的發現**
+- 在 chatgpt.com 上，用鍵盤打字會跳出警示，貼上則不會：ProseMirror 自行處理貼上，不會觸發 `input` 事件。這是既有問題。
+- 已在本版修正（監聽 trusted `paste`），並新增 E2E 測試。已確認拿掉修正時該測試會失敗。
+- 「AI Privacy Shield」和「AI Privacy Shield 事件自動回報」兩個核取方塊名稱容易混淆（驗收時勾錯）。屬 UI 改善，留待之後處理。
 
 **待辦**
 - 擁有者依 `docs/CHROME_SECURITY_REGRESSION.md` 在正式版 Chrome 上驗收。
