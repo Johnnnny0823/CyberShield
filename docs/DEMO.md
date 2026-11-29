@@ -96,4 +96,17 @@
 
 ## 5. 驗證紀錄
 
-（v0.1.0-alpha 發布時在作者電腦實際執行；結果見下方與 PROGRESS。）
+2026-11-30（v0.1.0-alpha，commit `f679fba`），作者電腦（Windows 11、Docker 28.5.1）實際執行。**沿用既有資料庫與 `.env`**，不是全新安裝。
+
+| 步驟 | 結果 |
+|---|---|
+| §1-1 `setup.ps1` | 以 `-NoStart -EnvPath <暫存檔>` 驗證：產生 18 行、無 `change-me` 範例值；再執行一次顯示「已存在…沿用現有設定」、不覆蓋。真實專案的 `.env` 未重新產生 |
+| §1-2 `docker compose up -d --build` | 結束碼 0；api `healthy`；migrate `Exited (0)`；worker、frontend、node-a/b/c 啟動 |
+| §1-3 `alembic current` | `0012 (head)` |
+| §1-4 `seed-demo` | 三家已存在，顯示 `skip …: exists`（可重複執行） |
+| §1-5 `smoke_stack.py` | 結束碼 0：掃描 succeeded；semgrep ok（4）、gitleaks ok（0）、內建依賴 ok（4）、內建秘密 ok（1）；trivy、osv-scanner **unavailable**（未配置離線漏洞庫，符合預期）；聯防一輪由 node-a/b/c 發布、3 家參與 |
+| §2 步驟 1–4、6–8 | 以 `frontend/scripts/capture-screenshots.mjs` 登入示範企業 A 並擷取 11 張畫面（登入、總覽簡易模式、發現事項、應變建議、知識庫時間軸、訊息檢查、事件關聯、聯防、手機版 3 張），逐張檢視：繁中標籤、示範資料標記、表格未擠壓。擷取後已還原 repo 內的 README 截圖 |
+| §2 步驟 5 改善任務 | 本次未手動走；由前端 E2E `remediation.spec.ts`（同日 18 passed 之一）涵蓋 |
+| §2 步驟 9 設定頁 165 狀態 | 本次**未截圖檢查** |
+| §3 擴充功能（真實 Chrome） | **未測**；只有 Playwright 載入測試版（10 passed） |
+| §4 `docker compose down -v` 完全重設 | **未執行**（會刪除作者的資料） |

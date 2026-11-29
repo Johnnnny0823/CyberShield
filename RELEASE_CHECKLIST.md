@@ -36,7 +36,7 @@
 ## 4. 文件一致性
 
 - [ ] README「功能狀態」「測試」「已知限制」「未完成清單」與 `docs/ARCHITECTURE.md`、`docs/RESULTS.md`、`docs/BROWSER_EXTENSION.md` 沒有互相矛盾。
-- [ ] 擴充功能的描述區分 (a) 手動、使用者觸發的 DOM 分析與 (b) 選用的已知涉詐網域自動封鎖；用 `rg "只在使用者按下|只有手動|主動模式" README.md docs` 檢查。
+- [ ] 擴充功能的描述區分 (a) 手動、使用者觸發的 DOM 分析與 (b) 選用的已知涉詐網域自動封鎖；用 `git -c safe.directory=D:/CyberSC grep -n -E "只在使用者按下|只有手動|主動模式|直接封鎖" -- README.md docs` 檢查，每一處都要能分清 (a)、(b)。
 - [ ] migration 數量與 `backend/alembic/versions/` 一致（目前 0001–0012）。
 - [ ] `CHANGELOG.md` 有本版條目。
 

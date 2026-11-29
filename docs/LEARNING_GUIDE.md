@@ -327,7 +327,7 @@ s_{i,3} = (x_i − s_{i,1} − s_{i,2}) mod q
 - 傳統做法（MV2 的 `webRequest` 阻擋）是擴充功能看每一個請求再決定要不要擋——等於擴充功能看得到全部瀏覽紀錄。
 - DNR 反過來：擴充功能**事先交給 Chrome 一組規則**（例：`requestDomains: [...]` → `block`），比對在瀏覽器內部完成。沒有申請 `declarativeNetRequestFeedback` 時，擴充功能**不知道**哪些網站被擋。
 - `requestDomains` 也會比對子網域：列了 `fraud.example`，`www.fraud.example`、`login.fraud.example` 也會被擋；`fraud.example.evil.test` 不會（`matchHost` 用同樣語意，Vitest 有測）。
-- 本專案每條規則放 1,000 個網域、只擋 `main_frame`／`sub_frame`：9.7 萬個網域 → 97 條動態規則（上限 30,000）；E2E 實測 0.37–0.44 秒建立、約 1.98 MB 儲存。
+- 本專案每條規則放 1,000 個網域、只擋 `main_frame`／`sub_frame`：9.7 萬個網域 → 97 條動態規則（上限 30,000）；E2E 實測 0.37–0.55 秒建立（2026-11-29 三次執行，隨機器負載變動）、約 1.98 MB 儲存。
 - 更新失敗（網路、401、404、雜湊不符）一律**保留上一份已驗證的清單與規則**；過期只提示、不停用；使用者在 `chrome://extensions` 撤銷權限後 popup 會說「目前不會封鎖」。撤銷後 Chrome 是否清掉既有規則**未測**。
 - sha256 只防截斷與損毀，**不是簽章**：伺服器被入侵時可以發送一份雜湊正確的假清單。簽章是 FUTURE_RESEARCH 的項目。
 - ETag／304：伺服器用清單雜湊當 ETag；擴充功能下次帶 `If-None-Match`，沒變就回 304、不重傳 9.7 萬個網域（`backend/app/routers/browser.py`）。

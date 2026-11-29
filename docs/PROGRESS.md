@@ -2,6 +2,30 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-30 — v0.1.0-alpha 發布整理
+
+- 範圍：暫停新增大型功能；修正文件不一致、補擴充功能 165 情資情境測試、凍結保留集版本、建立 CHANGELOG／RELEASE_CHECKLIST／DEMO、擴充 LEARNING_GUIDE §14、FUTURE_RESEARCH §0。程式改動 commit `f679fba`。
+- **基準（乾淨工作區，`37507b9`，改動前）**：後端 `uv run pytest` 242 passed、1 skipped（`test_setup_scripts.py`：PowerShell 環境無 POSIX sh；在 Git Bash 下 243 passed）；擴充功能 Vitest 75 passed；前端 tsc、eslint 通過。
+- **最終回歸（乾淨工作區，`f679fba`，依序執行、後端與前端 E2E 未同時跑）**：
+
+| 項目 | 指令 | 結果 |
+|---|---|---|
+| 後端 | `cd backend; uv run pytest -rs` | **243 passed, 1 skipped**（165.2 s；skip 同上）。註：`uv run pytest -q` 加上 pyproject 的 `-q` 變成 `-qq`，不會印總結行 |
+| 後端 lint | `uv run ruff check .`；`uv run ruff format --check .` | All checks passed；106 files already formatted |
+| 前端型別／lint | `npx tsc --noEmit`；`npx eslint src e2e` | 結束碼 0、0 |
+| 前端 E2E（獨立模式） | `npx playwright test` | **18 passed**（3.1 min） |
+| 擴充功能型別／單元 | `npx tsc --noEmit`；`npx vitest run` | 結束碼 0；**77 passed**（+2：過期仍封鎖、權限撤銷顯示） |
+| 擴充功能 E2E | `npm run test:e2e` | **10 passed**（+1：更新失敗保留上一份）；規模測試 96,709 網域 → 97 條規則、0.55 s、1,983,294 bytes |
+| Docker | `docker compose up -d --build`；`docker compose exec api alembic current` | 結束碼 0；**`0012 (head)`** |
+| Docker 冒煙 | `cd backend; uv run python scripts/smoke_stack.py` | 結束碼 0；semgrep／gitleaks ok，trivy／osv unavailable（無離線漏洞庫，預期）；聯防一輪 3 節點發布 |
+| 165 保留集防護 | `holdout.py eval --split holdout`（真實 registry） | 拒絕：`no unused holdout data (next window starts at 11511)`，registry 未變更 |
+| 165 開發集重跑 | `holdout.py eval --split dev` | `20261129T154317Z`：召回 0.10%（101／96,707）、Tranco 0.32%、政府 1／89，與先前相同 |
+
+- **發現並修正的不一致**：README 測試表停在 205／14／47／6；BROWSER_EXTENSION 測試表 33／6、必要權限寫 3 個（實為 4 個，含 `alarms`）、寫「伺服器不回傳規則」（ADR-040 後會回傳網域清單資料）；README、BROWSER_EXTENSION、PRODUCT_USABILITY_REVIEW、FUTURE_RESEARCH、FEATURE_TRACEABILITY、ROADMAP、PHASE2_REVIEW 仍寫「ScamLens 只有手動分析／主動模式未做」而沒提 ADR-040 的自動封鎖；ARCHITECTURE §9 把已完成的擴充功能與知識庫標 ⬜、說掃描器「未安裝」（只在主機上未安裝，worker 映像內有）；ROADMAP M2 標 ⬜；RESULTS 總表缺外部評估、165 段仍寫「只有正樣本」；LEARNING_GUIDE migration 路徑錯（`backend/migrations` → `backend/alembic`）、權限清單過時；FUTURE_RESEARCH 把已做的 AgentDojo 基準與擴充功能情資列為未做；EVALUATION_PROTOCOL 的 ADR-039 執行未標示「工作區有未提交修改」（`204c022e` vs commit 版 `70b2c99e`，結果相同）。
+- **程式修正**：擴充功能同步遇網路錯誤會拋出例外（改為回傳訊息並保留上一份）；權杖撤銷 401 原本只顯示「同步失敗（401）」；使用者撤銷 `declarativeNetRequest` 後 popup 仍顯示「已啟用自動封鎖」（誤導，已改為警告）。
+- **其他發現**：`npx vitest run` 的延遲測試會改寫 `docs/results/h8_extension_latency.json`（每次跑完都弄髒工作區、覆寫 RESULTS 引用的數字）；本次每次跑完都還原，並寫入 RELEASE_CHECKLIST。未修改測試本身。
+- **仍未測**：真實 Chrome 的選用權限對話框；撤銷 `declarativeNetRequest` 後 Chrome 是否清除既有規則；12 小時 `alarms` 自動同步；真人使用者測試（USER_TEST_PLAN）；全新安裝的 `/setup` 流程（本次沿用既有資料庫）；`docker compose down -v` 重設流程；165 保留集（資料未公布）。
+
 ## 2026-11-29 — AgentDojo 提示注入獨立評估
 
 - `backend/experiments/agentdojo_eval.py`：固定 commit 下載 AgentDojo（MIT）並驗證 sha256，只以 YAML＋`ast` 靜態讀取，不執行其程式；正樣本 2,170（41 注入欄位 × 10 攻擊 × 35 目標），負樣本 527。
