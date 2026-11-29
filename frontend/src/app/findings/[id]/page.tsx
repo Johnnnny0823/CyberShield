@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { canWrite, useMe } from "@/components/AppShell";
 import FindingPlaybook from "@/components/Playbook";
+import RemediationCard from "@/components/RemediationCard";
 import { ConfidenceBadge, ErrorBox, Loading, OriginBadge, PageHeader, SeverityBadge, StatusBadge, useApi } from "@/components/ui";
 import { patch, post } from "@/lib/api";
 import { EXPOSURE_ZH, MODULE_ZH, ORIGIN_ZH, OUTCOME_ZH, STATUS_ZH, fmtTime } from "@/lib/labels";
@@ -76,6 +77,7 @@ export default function FindingPage() {
           <p className="hint">排序依可檢驗的規則計算（docs/DECISIONS.md ADR-011），不代表攻擊發生機率。</p>
         </section>
       </div>
+      <RemediationCard findingId={f.id} onChange={() => void reload()} />
       <section className="card">
         <h2>證據（{f.evidence.length}）</h2>
         {f.evidence.map((e, i) => (
@@ -154,12 +156,15 @@ export default function FindingPage() {
               <div>
                 <label htmlFor="status">變更狀態</label>
                 <select id="status" value={f.status} disabled={busy} onChange={(e) => void run(() => patch(`/api/findings/${f.id}/status`, { status: e.target.value }))}>
-                  {Object.entries(STATUS_ZH).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
+                  {Object.entries(STATUS_ZH)
+                    .filter(([k]) => k !== "remediated" || f.status === "remediated")
+                    .map(([k, v]) => (
+                      <option key={k} value={k} disabled={k === "remediated"}>
+                        {v}
+                      </option>
+                    ))}
                 </select>
+                <p className="hint">「已修補」不能手動選擇：請用上方的改善任務，修正後重新掃描或由第二人確認。</p>
               </div>
             </div>
             <form

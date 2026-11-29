@@ -32,6 +32,7 @@ const TARGET_ZH: Record<string, string> = {
   tenant: "企業",
   federation_round: "聯防回合",
   explanation: "AI 說明",
+  remediation_task: "改善任務",
 };
 
 const GROUPS: [string, string][] = [
@@ -41,7 +42,7 @@ const GROUPS: [string, string][] = [
   ["member.", "成員"],
   ["analysis.", "分析"],
   ["asset.", "資產"],
-  ["finding.|decision.|event.", "處置決策"],
+  ["finding.|decision.|event.|task.", "處置決策"],
 ];
 
 function detailValue(k: string, v: unknown): string {

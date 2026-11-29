@@ -18,6 +18,7 @@ export const canWrite = (me: Me | null, role: "analyst" | "admin" | "owner" = "a
 const NAV = [
   { href: "/", label: "總覽" },
   { href: "/findings", label: "發現事項" },
+  { href: "/tasks", label: "改善任務" },
   { href: "/check/message", label: "訊息 / URL 檢查" },
   { href: "/audit/skill", label: "Skill 稽核" },
   { href: "/audit/mcp", label: "MCP 稽核" },

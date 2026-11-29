@@ -91,7 +91,7 @@ tr:hover td { background: #fafcff; }
 .btn.ghost { background: transparent; color: var(--brand); border: 1px solid var(--line); }
 .btn.danger { background: var(--high); }
 label { display: block; font-weight: 600; font-size: 0.88rem; margin: 10px 0 4px; }
-input[type="text"], input[type="email"], input[type="password"], input[type="number"], select, textarea {
+input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="date"], select, textarea {
   width: 100%; padding: 8px 10px; border: 1px solid #c9d1dc; border-radius: 6px; font: inherit; background: #fff;
 }
 textarea { min-height: 140px; font-family: inherit; }
@@ -208,3 +208,7 @@ table.audit .col-hash { width: 120px; }
 .subtle-section summary { cursor: pointer; color: var(--brand); font-size: 0.9rem; }
 .anchor-box { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .anchor-box .hint { flex-basis: 100%; margin: 0; }
+.steps-list { list-style: none; padding: 0; margin: 6px 0; }
+.steps-list .check { margin: 6px 0; align-items: flex-start; }
+.steps-list .done { color: var(--muted); text-decoration: line-through; }
+.task-title { font-weight: 600; }

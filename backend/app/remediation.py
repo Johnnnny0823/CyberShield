@@ -28,9 +28,29 @@ def priority_for(f: Finding) -> str:
     return f"P{m.group(1)}" if m else "P3"
 
 
+MODULE_STEPS = {
+    "message_url": [
+        "不要點擊訊息中的連結、不要回覆或依指示付款",
+        "刪除或檢舉此訊息，並提醒可能收到相同訊息的同仁",
+        "若有人已點擊或輸入資料：立即變更該帳號密碼並通知 IT",
+    ],
+    "browser": [
+        "確認回報的網頁或輸入內容是否屬實",
+        "若已在可疑頁面輸入資料：立即變更密碼並通知 IT",
+    ],
+    "code_scan": [
+        "依建議修正程式碼、移除秘密或升級套件",
+        "若秘密曾進入版本紀錄：撤銷並更換該秘密",
+        "確認修正已進入要部署的版本",
+    ],
+    "skill_audit": ["依建議移除或修改有風險的指令與權限", "確認團隊使用的是修改後的版本"],
+    "mcp_audit": ["依建議修改 MCP 設定（鎖定版本、縮小權限、移除明文秘密）", "確認團隊電腦上的設定已同步更新"],
+}
+
+
 def default_steps(f: Finding, method: str) -> list[dict]:
-    parts = [p.strip(" 。") for p in re.split(r"[；;。\n]", f.recommendation or "") if p.strip(" 。")]
-    steps = [{"text": p, "done": False} for p in parts[:6]] or [{"text": "依發現事項說明處理", "done": False}]
+    texts = MODULE_STEPS.get(f.source_module, ["依發現事項頁面的「建議」處理"])
+    steps = [{"text": t, "done": False} for t in texts]
     if method == "rescan":
         steps.append({"text": "修正後，對同一資產重新掃描；未再偵測到時系統會自動標記為已驗證", "done": False})
     else:

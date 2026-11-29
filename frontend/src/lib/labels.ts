@@ -95,6 +95,13 @@ export const AUDIT_ACTION_ZH: Record<string, string> = {
   "device_token.create": "建立裝置權杖",
   "device_token.revoke": "撤銷裝置權杖",
   "federation.round": "企業聯防回合",
+  "task.create": "建立改善任務",
+  "task.update": "更新改善任務",
+  "task.submit_fix": "提交修補／處置說明",
+  "task.confirm": "第二人確認處置",
+  "task.accept_risk": "接受風險",
+  "task.false_positive": "標記為誤報",
+  "task.reopen": "重新開啟任務",
 };
 
 export const AUDIT_DETAIL_ZH: Record<string, string> = {
