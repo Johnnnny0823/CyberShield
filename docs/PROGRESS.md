@@ -7,7 +7,7 @@
 - 真實情資（ADR-038）：migration 0011 `intel_feeds`／`intel_domains`（唯讀）、`app/intel_feeds.py`、`intel-refresh` CLI、每週排程自動更新、設定頁狀態；作者本機 Docker 已匯入 96,707 個 165 涉詐網域。
 - AI Privacy Shield：彈出視窗顯示 5 種保護狀態與「保護不到的管道」（`lib/shieldstatus.ts`）。
 - 只評估未實作：ScamLens 主動模式（逐站授權涵蓋不到新釣魚網域、全站權限違反最小權限）、送出前確認、知識庫擴充；聯防進階與 LLM／RAG 移入 FUTURE_RESEARCH §6。
-- **測試（實際執行）**：後端全套 **233 passed**；前端 E2E 獨立環境 **17 passed**、Docker 抽測 5 passed；擴充功能 Vitest **71 passed**、E2E **7 passed**。
+- **測試（實際執行）**：後端全套 **233 passed**；前端 E2E 獨立環境 **17 passed**、Docker 抽測 4 passed；擴充功能 Vitest **71 passed**、E2E **7 passed**。
 
 ## 2026-11-29 — 切片 5：部署與初始化簡化
 
