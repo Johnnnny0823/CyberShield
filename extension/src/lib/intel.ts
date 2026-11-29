@@ -86,8 +86,20 @@ export function matchHost(set: Set<string>, host: string): string | null {
   return null;
 }
 
-export function describe(meta: IntelMeta | null, blocking: boolean, now = Date.now()): { level: "ok" | "warning" | "off"; message: string } {
+/**
+ * `blocking` is the user's setting; `blockGranted` is whether Chrome still holds the optional declarativeNetRequest
+ * permission (the user can revoke it in chrome://extensions without touching our settings page).
+ */
+export function describe(
+  meta: IntelMeta | null,
+  blocking: boolean,
+  now = Date.now(),
+  blockGranted = true,
+): { level: "ok" | "warning" | "off"; message: string } {
   if (!meta) return { level: "off", message: "165 涉詐網域情資：尚未同步（需先用綁定碼連線 Dashboard）" };
+  if (blocking && !blockGranted) {
+    return { level: "warning", message: "165 涉詐網域情資：已勾選自動封鎖，但瀏覽器的封鎖權限已被移除，目前不會封鎖。請到設定頁重新啟用" };
+  }
   const days = Math.floor((now - Date.parse(meta.synced_at)) / 86_400_000);
   const base = `165 涉詐網域情資：${meta.count.toLocaleString()} 個網域，資料至民國 ${meta.latest_period}，${days} 天前同步`;
   if (isStale(meta, now)) return { level: "warning", message: `${base}。情資已過期，可能漏掉新的詐騙網站` };

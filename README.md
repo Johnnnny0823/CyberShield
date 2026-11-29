@@ -2,6 +2,8 @@
 
 面向中小企業的主動式資安風險管理與決策支援平台，定位為**個人長期研究原型與作品集**（非商業產品）。核心理念是**資安普及化（Cybersecurity Democratization）**。
 
+> **版本：Research Prototype v0.1.0-alpha**（2026-11-29）｜[CHANGELOG](CHANGELOG.md)｜[發布檢查清單](RELEASE_CHECKLIST.md)｜[展示流程](docs/DEMO.md)｜本版起暫停新增大型功能，只做修正、驗證與文件。
+
 系統整合釣魚訊息／URL 靜態分析、AI Skill 與 MCP 設定稽核、授權原始碼與依賴掃描，將**可驗證的證據**轉為依資產脈絡排序的處置建議，並保留人工審核與完整稽核紀錄。另含一個以加法秘密分享實作、**在單機模擬**的跨企業威脅統計原型。
 
 > **定位與限制**：本系統用來降低日常資安維運負擔，**不保證安全，也不取代資安專家**、SOC/MDR 或 24 小時監控。所有分析皆為靜態分析，未偵測到風險不代表安全。AI 只依結構化證據產生說明，不會自動執行任何處置。研究成效請以 [docs/RESULTS.md](docs/RESULTS.md) 為準（多數為模擬或尚未驗證）。
@@ -80,17 +82,17 @@ flowchart LR
 | P1 | 統一 Finding/Evidence schema、序位風險排序與理由、候選事件關聯、關聯圖、人工審核 | ✅ |
 | P2 | 3 家合成企業聯防：n-of-n 加法秘密分享、3 個聚合節點（HTTP 容器或行程內）、k_min、中止處理 | ✅ 研究原型（模擬信任域） |
 | P2 | 正確性與效能實驗（H5）、早期預警模擬（H6） | ✅ 結果見 RESULTS |
-| P3 | 瀏覽器擴充功能（單一 MV3）：ScamLens、AI Privacy Shield（本機偵測與遮罩） | ✅ Vitest＋真實 Chromium E2E；**未上架商店** |
+| P3 | 瀏覽器擴充功能（單一 MV3）：ScamLens（使用者按下時的頁面分析）、AI Privacy Shield（本機偵測與遮罩） | ✅ Vitest＋真實 Chromium E2E；**未上架商店** |
 | P3 | Web Agent Shield（偵測）、Supply Chain「送到 Scanner」捷徑、Extension Guardian（唯讀） | ✅ 基本版（依 ADR-028、029 縮減） |
 | P4 | 事件知識庫：21 段官方原文（法規、NIST、CISA）、6 件臺灣公開事件（事實＋連結）、1,550 起臺灣資安事件時間軸（ipas-quiz，經營者同意）、引用式應變建議＋同類事件統計 | ✅ 不使用生成模型；H9 評估 |
 | P5 | 跨系統整合：瀏覽器事件→決策引擎→知識庫→Dashboard→聯防；Security Lab（三家合成企業） | ✅ 模擬 |
 | 強化 | 改善任務：負責人、步驟、期限；**完成必須經重新掃描或第二人確認**，不能勾選（ADR-037） | ✅ |
 | 強化 | Dashboard 簡易模式（白話說明：什麼風險、為何重要、怎麼做、怎麼確認）／專業模式 | ✅ 未做使用者實測 |
 | 強化 | 真實威脅情資：165 涉詐網域（警政署，每月）；情資過期或未匯入時明確標示「未命中不代表安全」（ADR-038） | ✅ 其他來源已評估未接入 |
-| 強化 | 擴充功能同步 165 清單：預設在分析時本機比對，使用者同意後可由瀏覽器直接封鎖（ADR-040） | ✅ 真實 Chrome 授權對話框未手動測試 |
+| 強化 | 擴充功能同步 165 清單：預設在使用者按下分析時本機比對；使用者同意後，由瀏覽器（declarativeNetRequest）**自動**封鎖清單上的網域（ADR-040） | ✅ 同步失敗、雜湊不符、過期、權限撤銷的顯示有測試；真實 Chrome 授權對話框與撤銷後規則是否清除**未手動測試** |
 | 強化 | 接受風險到期自動重開、單人企業 3 天冷卻後自我確認（標示未經獨立驗證）、已修好問題再出現時重開（ADR-041） | ✅ |
 | 強化 | 一鍵安裝腳本、網頁初始化、擴充功能綁定碼；評估協定與時間切分保留集 | ✅ |
-| — | Gmail/Outlook 整合、LINE Bot、SSO、外部 LLM、向量檢索、ScamLens 主動模式 | ❌ 未實作（見[未完成清單](#未完成清單)） |
+| — | Gmail/Outlook 整合、LINE Bot、SSO、外部 LLM、向量檢索、ScamLens 自動頁面內容分析（主動模式；已知涉詐網域的自動封鎖則已實作，見上） | ❌ 未實作（見[未完成清單](#未完成清單)） |
 
 ## 帳號與登入安全
 
@@ -210,14 +212,14 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 
 ## 文件
 
-[架構](docs/ARCHITECTURE.md)｜[威脅模型](docs/THREAT_MODEL.md)｜[技術決策](docs/DECISIONS.md)｜[規格審查](docs/SPEC_REVIEW.md)｜[路線圖](docs/ROADMAP.md)｜[驗收標準](docs/ACCEPTANCE.md)｜[功能—研究追溯](docs/FEATURE_TRACEABILITY.md)｜[文獻與查證狀態](docs/LITERATURE.md)｜[文獻書目查證紀錄](docs/LITERATURE_VERIFICATION.md)｜[競品與既有方案比較](docs/COMPETITIVE_LANDSCAPE.md)｜[實驗計畫](docs/EXPERIMENT_PLAN.md)｜[實驗結果](docs/RESULTS.md)｜[評估協定](docs/EVALUATION_PROTOCOL.md)｜[資料來源登錄](docs/DATASET_SOURCES.md)｜[使用者測試計畫](docs/USER_TEST_PLAN.md)｜[進度與測試紀錄](docs/PROGRESS.md)｜[未來研究](docs/FUTURE_RESEARCH.md)
+[架構](docs/ARCHITECTURE.md)｜[威脅模型](docs/THREAT_MODEL.md)｜[技術決策](docs/DECISIONS.md)｜[規格審查](docs/SPEC_REVIEW.md)｜[路線圖](docs/ROADMAP.md)｜[驗收標準](docs/ACCEPTANCE.md)｜[功能—研究追溯](docs/FEATURE_TRACEABILITY.md)｜[文獻與查證狀態](docs/LITERATURE.md)｜[文獻書目查證紀錄](docs/LITERATURE_VERIFICATION.md)｜[競品與既有方案比較](docs/COMPETITIVE_LANDSCAPE.md)｜[實驗計畫](docs/EXPERIMENT_PLAN.md)｜[實驗結果](docs/RESULTS.md)｜[評估協定](docs/EVALUATION_PROTOCOL.md)｜[保留集凍結紀錄](docs/HOLDOUT_FREEZE.md)｜[資料來源登錄](docs/DATASET_SOURCES.md)｜[展示流程](docs/DEMO.md)｜[使用者測試計畫](docs/USER_TEST_PLAN.md)｜[進度與測試紀錄](docs/PROGRESS.md)｜[未來研究](docs/FUTURE_RESEARCH.md)
 
 第二階段：[規格（原文）](CyberShield_AI_Phase2.md)｜[規格審查與範圍縮減](docs/PHASE2_REVIEW.md)｜[瀏覽器擴充功能](docs/BROWSER_EXTENSION.md)｜[事件知識庫](docs/INCIDENT_INTELLIGENCE.md)｜[Security Lab](docs/SECURITY_LAB.md)｜[系統自身安全稽核](docs/SELF_SECURITY_AUDIT.md)｜[可用性與安全強化審查](docs/PRODUCT_USABILITY_REVIEW.md)｜[隱私說明](docs/PRIVACY_POLICY.md)｜**[學習指南](docs/LEARNING_GUIDE.md)**
 
 ## 已知限制
 
-- 真實情資只有 165 涉詐網域（已被停止解析者）；URL 分析不連線、不展開短網址。網址啟發式在 9.7 萬個真實詐騙網域上的召回只有 0.10%（調整後、開發集），115 年 11 月起的保留集尚未公布、尚未評估（[評估協定](docs/EVALUATION_PROTOCOL.md)）。
-- 提示注入偵測（Web Agent Shield、Skill 稽核）在獨立基準 AgentDojo 上整體 24.0%、誤報 0／527，但只認得「忽略先前指示」這類明說句型，禮貌包裝的攻擊幾乎全漏（英文、範本生成資料）。
+- 真實情資只有 165 涉詐網域（已被停止解析者）；URL 分析不連線、不展開短網址。網址啟發式在 9.7 萬個真實詐騙網域上的主要判定召回只有 0.10%（ADR-039 調整後、開發集；調整前 0.38%），115 年 11 月起的保留集尚未公布、尚未評估，評估版本已凍結（[評估協定](docs/EVALUATION_PROTOCOL.md)、[凍結紀錄](docs/HOLDOUT_FREEZE.md)）。
+- 提示注入偵測（Web Agent Shield、Skill 稽核）在獨立基準 AgentDojo 上整體 24.0%、誤報 0／527，但只認得「忽略先前指示」這類明說句型；AgentDojo 最有效的 important_instructions 攻擊只有 8.1%，禮貌包裝的攻擊幾乎全漏（英文、範本生成資料；結果檔 `docs/results/external/20261129T135523Z_agentdojo.json`）。
 - 獨立資料集：沒有找到可合法使用的繁中詐騙訊息全文、臺灣格式個資、真實 Skill／MCP 設定資料集（[資料來源](docs/DATASET_SOURCES.md)）。
 - 簡易模式與改善任務**沒有真人使用者測試**；測試計畫見 [USER_TEST_PLAN](docs/USER_TEST_PLAN.md)（未實測）。
 - **外部 LLM 未整合**；AI 說明一律由確定性範本產生。
@@ -227,7 +229,7 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 - 研究結果：H2/H4 使用與規則同作者撰寫的合成資料，結果偏樂觀；H1、H3、H7 尚未驗證。
 - 文獻：R1–R14 皆完成書目查證，其中 10 篇已以全文（或正式版摘要）逐字核對；R2、R4、R5、R12 因付費牆、人機驗證或網站阻擋仍未讀全文（[LITERATURE](docs/LITERATURE.md)）。
 - 稽核雜湊鏈：並行分叉已修正（advisory lock），但擁有資料庫管理者權限者仍可重寫整條鏈。
-- 瀏覽器擴充功能：ScamLens 只在使用者按下時分析；AI Privacy Shield 依賴各 AI 網站的 DOM；未經 Chrome Web Store 審查。
+- 瀏覽器擴充功能：(a) ScamLens 的頁面內容（DOM）分析只在使用者按下時執行（`activeTab`），沒分析的頁面不會被檢查內容；(b) 使用者同意後的自動封鎖只涵蓋 165 清單上已知的網域（ADR-040），清單**沒有數位簽章**、過期時只提示不停用封鎖；AI Privacy Shield 依賴各 AI 網站的 DOM；未經 Chrome Web Store 審查；真實 Chrome 的選用權限對話框與撤銷行為未手動測試。
 - 事件知識庫的原文段落很小（21 段、6 案）；臺灣案例以新聞全文為準，未直接查閱公開資訊觀測站原文。1,550 起時間軸事件為第三方彙整（ipas-quiz，經營者同意），本專案未逐筆查證，統計只反映公開報導。
 - Security Lab 與 H2／H4 共用作者自寫資料，不是獨立驗證。
 - 其餘系統自身弱點見 [SELF_SECURITY_AUDIT](docs/SELF_SECURITY_AUDIT.md)（K1–K10）。
@@ -244,3 +246,6 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 8. 第二階段尚未做的：時間軸每週自動更新只在作者電腦的 Windows 工作排程執行（快照變動需人工審閱後 commit）；擴充功能維持本機載入、暫不送審 Chrome Web Store（作者決定）；知識庫擴充（資安署月報、KEV、ATT&CK）、向量檢索（量測證明需要時）、生成式應變建議、後端自動抓取 GitHub repo（需專用下載器）、Extension Guardian 以外的企業允許／限制清單。
 9. 非資安背景使用者操作測試（[USER_TEST_PLAN](docs/USER_TEST_PLAN.md)，未實測）。
 10. 需要真人、真實企業或跨組織部署的驗證（H1、H3、H7、真實聯防）：列於 [FUTURE_RESEARCH](docs/FUTURE_RESEARCH.md)，不屬於本階段工程驗收。
+11. 擴充功能：真實 Chrome 的選用權限對話框、使用者在 `chrome://extensions` 撤銷封鎖權限後既有規則是否清除、每 12 小時自動同步——**未測**（BROWSER_EXTENSION §3）。
+
+v0.1.0-alpha 之後的研究工作依五類整理在 [FUTURE_RESEARCH §0](docs/FUTURE_RESEARCH.md#0-v010-alpha-之後的研究工作總覽)：**真人使用者測試**、**獨立資料集**、**AI 模型整合**、**正式企業聯防**、**進階密碼學**。

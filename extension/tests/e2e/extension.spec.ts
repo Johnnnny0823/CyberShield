@@ -20,6 +20,7 @@ const received: { url: string; body: string }[] = [];
 let context: BrowserContext;
 let sw: Worker;
 let bigBundle = false;
+let intelMode: "ok" | "404" | "badhash" = "ok";
 
 test.beforeAll(async () => {
   server = createServer((req, res) => {
@@ -32,10 +33,20 @@ test.beforeAll(async () => {
           res.writeHead(401).end();
           return;
         }
+        if (intelMode === "404") {
+          res.writeHead(404).end();
+          return;
+        }
         const domains = bigBundle
           ? Array.from({ length: 96_707 }, (_, i) => `fraud-${i.toString(36)}.example`).concat(["blocked-site.example", "listed-only.example"]).sort()
           : ["blocked-site.example", "listed-only.example"];
         const sha256 = createHash("sha256").update(domains.join("\n")).digest("hex");
+        if (intelMode === "badhash") {
+          // tampered/truncated download: count matches but the content does not hash to the advertised value
+          res.writeHead(200, { "Content-Type": "application/json", ETag: '"tampered"' });
+          return res.end(JSON.stringify({ feed: "tw165", title: "t", source_url: "s", license: "l", retrieved_at: new Date().toISOString(),
+            latest_period: "11510", max_age_days: 45, count: 2, sha256, domains: ["blocked-site.example", "evil-injected.example"] }));
+        }
         if (req.headers["if-none-match"] === `"${sha256}"`) {
           res.writeHead(304).end();
           return;
@@ -278,4 +289,43 @@ test("165 intel at real scale (96,707 domains): sync + rule install time and blo
   await sw.evaluate(() => chrome.runtime.sendMessage({ type: "settings-changed" }).catch(() => undefined));
   await page.close();
   await other.close();
+});
+
+test("165 intel update failures keep the previous verified copy and its block rules (network, 401, 404, bad hash)", async () => {
+  const good = { modules: MODULES, apiBase: `http://127.0.0.1:${port}`, deviceToken: "csdt_intel_test", intelBlock: true };
+  await sw.evaluate(() => chrome.storage.local.remove(["intelMeta", "intelDomains"]));
+  await configure(good);
+  const sync = () => sw.evaluate(() => (globalThis as unknown as { __csSyncIntel: () => Promise<{ ok: boolean; message: string }> }).__csSyncIntel());
+  const state = () =>
+    sw.evaluate(async () => {
+      const { intelMeta, intelDomains } = await chrome.storage.local.get(["intelMeta", "intelDomains"]);
+      const rules = await chrome.declarativeNetRequest.getDynamicRules();
+      return { sha: (intelMeta as { sha256?: string } | undefined)?.sha256, domains: intelDomains as string[], rules: rules.length };
+    });
+  expect((await sync()).ok).toBe(true);
+  const baseline = await state();
+  expect(baseline.domains).toEqual(["blocked-site.example", "listed-only.example"]);
+  expect(baseline.rules).toBe(1);
+
+  const cases: [string, () => Promise<void>, RegExp][] = [
+    ["network error", () => configure({ ...good, apiBase: "http://127.0.0.1:1" }), /無法連線/],
+    ["revoked token (401)", () => configure({ ...good, deviceToken: "csdt_revoked" }), /權杖無效或已撤銷/],
+    ["not imported (404)", async () => { await configure(good); intelMode = "404"; }, /尚未匯入/],
+    ["hash mismatch", async () => { await configure(good); intelMode = "badhash"; }, /雜湊不符/],
+  ];
+  for (const [name, setup, msg] of cases) {
+    await sw.evaluate(() => chrome.storage.local.get("intelMeta").then(({ intelMeta }) =>
+      chrome.storage.local.set({ intelMeta: { ...(intelMeta as object), etag: "" } }))); // force a full download attempt
+    await setup();
+    const r = await sync();
+    intelMode = "ok";
+    expect(r.ok, name).toBe(false);
+    expect(r.message, name).toMatch(msg);
+    expect(await state(), name).toEqual(baseline); // nothing replaced, nothing unblocked, nothing injected
+  }
+  const page = await context.newPage();
+  await expect(page.goto(`http://blocked-site.example:${port}/benign.html`)).rejects.toThrow(/ERR_BLOCKED_BY_CLIENT/);
+  await page.close();
+  await configure({ ...good, intelBlock: false });
+  await sw.evaluate(() => chrome.runtime.sendMessage({ type: "settings-changed" }).catch(() => undefined));
 });

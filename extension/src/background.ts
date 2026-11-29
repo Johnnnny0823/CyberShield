@@ -95,16 +95,24 @@ export async function syncIntel(): Promise<{ ok: boolean; message: string }> {
   const s = await getSettings();
   if (!s.apiBase || !s.deviceToken) return { ok: false, message: "尚未連線 Dashboard（請先用綁定碼連線）" };
   const prev = (await chrome.storage.local.get("intelMeta")).intelMeta as IntelMeta | undefined;
-  const r = await fetch(`${s.apiBase.replace(/\/+$/, "")}/api/browser/intel-bundle`, {
-    headers: { Authorization: `Bearer ${s.deviceToken}`, ...(prev?.etag ? { "If-None-Match": prev.etag } : {}) },
-    credentials: "omit",
-  });
+  let r: Response;
+  try {
+    r = await fetch(`${s.apiBase.replace(/\/+$/, "")}/api/browser/intel-bundle`, {
+      headers: { Authorization: `Bearer ${s.deviceToken}`, ...(prev?.etag ? { "If-None-Match": prev.etag } : {}) },
+      credentials: "omit",
+    });
+  } catch {
+    return { ok: false, message: "無法連線伺服器，沿用先前的情資" }; // keep the previous copy and rules
+  }
   if (r.status === 304 && prev) {
     await chrome.storage.local.set({ intelMeta: { ...prev, synced_at: new Date().toISOString() } });
     await applyBlocking(s.intelBlock);
     return { ok: true, message: "情資已是最新" };
   }
-  if (!r.ok) return { ok: false, message: r.status === 404 ? "伺服器尚未匯入 165 情資" : `同步失敗（${r.status}）` };
+  if (!r.ok) {
+    const why = r.status === 404 ? "伺服器尚未匯入 165 情資" : r.status === 401 ? "裝置權杖無效或已撤銷，請重新綁定" : `同步失敗（${r.status}）`;
+    return { ok: false, message: why }; // keep the previous copy and rules
+  }
   const b = (await r.json()) as IntelBundle;
   const problem = await verifyBundle(b);
   if (problem) return { ok: false, message: `已拒絕下載的情資：${problem}` }; // keep the previous copy

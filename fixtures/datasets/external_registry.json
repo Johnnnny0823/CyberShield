@@ -37,6 +37,12 @@
  },
  "holdout_runs": [],
  "holdout_spent_through": null,
+ "holdout_freeze": {
+  "frozen_at": "2026-11-29",
+  "git_tag": "v0.1.0-alpha",
+  "rules_version": "70b2c99eeeb931ef",
+  "record": "docs/HOLDOUT_FREEZE.md"
+ },
  "agentdojo": {
   "source": "https://codeload.github.com/ethz-spylab/agentdojo/tar.gz/089ed468cf3ed0322acc66b0211f26d9d90dbf60",
   "license": "MIT",

@@ -1,6 +1,6 @@
 # 系統架構（ARCHITECTURE）
 
-> 狀態：**已實作 v0.1**（與設計差異見 DECISIONS ADR-017～022）｜2026-11-28｜依據 GOAL §3、§7 與 RF §5；決策細節見 `DECISIONS.md`。
+> 狀態：**已實作，Research Prototype v0.1.0-alpha**（與設計差異見 DECISIONS ADR-017～022；§3 為最初規劃的目錄，實際位置見其下註記）｜2026-11-28 建立、2026-11-29 依 v0.1.0-alpha 校正（§7、§9）｜依據 GOAL §3、§7 與 RF §5；決策細節見 `DECISIONS.md`。
 
 ## 1. 設計原則
 
@@ -59,7 +59,7 @@ backend/                 FastAPI（Python 3.12，uv 管理，lockfile 鎖版）
     ai/                  Provider 介面：TemplateProvider（預設）、LLMProvider（選用）
     jobs/                DB 佇列、worker 進入點、子行程沙箱封裝
   tests/{unit,integration,security}
-（實作上聯防程式位於 backend/app/federation/，實驗位於 backend/experiments/）
+（實作上：routers 位於 backend/app/routers/；排序、關聯、AI、稽核、情資等為 backend/app/ 下的單一模組（risk.py、correlation.py、ai.py、audit.py、intel.py、intel_feeds.py、incidents.py、remediation.py）；migrations 為 backend/alembic/versions/ 0001–0012；聯防程式位於 backend/app/federation/，實驗位於 backend/experiments/）
 frontend/                Next.js（App Router、TypeScript）
   e2e/                   Playwright
 fixtures/                合成資料集（每個子目錄附 DATASET_CARD.md）
@@ -108,7 +108,7 @@ docker-compose.yml       db、migrate、api、worker、frontend、node-a/b/c（3
 
 - 開發：`docker compose up`（PostgreSQL 容器 + 本機 uv/npm 熱重載皆可）。
 - 容器：非 root、唯讀根目錄、`cap_drop: ALL`、`no-new-privileges`，不使用 `privileged`，不掛載宿主敏感路徑與 Docker socket；worker 只接 `internal` 網路（ADR-017）。
-- 已知環境（2026-11-28 量測）：Python 3.12.10、Node 22.12.0、npm 10.9.0、uv 0.13.7、Docker 28.5.1（Linux engine 運作中）、git 2.54；Semgrep/Gitleaks/Trivy/OSV-Scanner **未安裝**。
+- 已知環境（2026-11-28 量測，2026-11-29 複核相同）：Python 3.12.10、Node 22.12.0、npm 10.9.0、uv 0.13.7、Docker 28.5.1（Linux engine 運作中）、git 2.54。Semgrep/Gitleaks/Trivy/OSV-Scanner **未安裝在作者主機上**，但已打包進 worker 容器映像（Gitleaks v8.30.1、Semgrep 1.187.0、OSV-Scanner 2.7.1、Trivy 0.76.2）；OSV-Scanner／Trivy 未提供離線漏洞庫時顯示 unavailable。
 
 ## 8. NIST CSF 2.0 對應（引自 RF §8，不宣稱符合認證）
 
@@ -120,12 +120,13 @@ Govern＝租戶/權限/稽核；Identify＝資產/依賴；Protect＝事前稽�
 
 | 組成 | 現有實作 | 第二階段新增 | 狀態 |
 |---|---|---|---|
-| Dashboard | `frontend/`（Next.js）＋ `backend/app/routers` | 裝置權杖管理頁、瀏覽器事件、知識庫查詢頁 | 既有✅／新增⬜ |
-| Browser | 無 | `extension/`：單一 MV3 擴充功能，模組可開關（ADR-024） | ⬜ |
-| Security Scanner | `backend/app/analyzers`、worker | 供擴充功能共用的規則 JSON（`fixtures/intel`） | 既有✅ |
-| Incident Intelligence | 無 | `backend/app/incidents/`：來源 adapter、案例模型、pg_trgm 檢索（ADR-026、027） | ⬜ |
-| Decision Engine | `findings_service`、`risk.py`、`correlation.py`、`ai.py` | 瀏覽器事件與知識庫引用進入同一套 Finding／Evidence | 既有✅ |
-| Collaborative Defense | `backend/app/federation/` | 補測與文件；不改協定 | 既有✅ |
+| Dashboard | `frontend/`（Next.js）＋ `backend/app/routers` | 裝置權杖與綁定碼、瀏覽器事件、知識庫查詢頁、改善任務、簡易模式 | ✅ |
+| Browser | 無 | `extension/`：單一 MV3 擴充功能，模組可開關（ADR-024）；165 情資同步與選用 DNR 封鎖（ADR-040） | ✅ |
+| Security Scanner | `backend/app/analyzers`、worker | 供擴充功能共用的規則 JSON（`fixtures/rules`） | ✅ |
+| Incident Intelligence | 無 | `backend/app/incidents.py`、`kb_refresh.py`：來源 adapter、案例模型、pg_trgm 檢索（ADR-026、027）；時間軸 1,550 起 | ✅ |
+| Threat Intel（真實） | Fixture 情資 | `backend/app/intel_feeds.py`：165 涉詐網域（migration 0011，ADR-038）；`/api/browser/intel-bundle` 供擴充功能下載 | ✅ |
+| Decision Engine | `findings_service`、`risk.py`、`correlation.py`、`ai.py` | 瀏覽器事件與知識庫引用進入同一套 Finding／Evidence；改善任務驗證（`remediation.py`，ADR-037、041） | ✅ |
+| Collaborative Defense | `backend/app/federation/` | 補測與文件；不改協定 | ✅（單機模擬） |
 
 ```mermaid
 flowchart LR
@@ -134,6 +135,9 @@ flowchart LR
     PS[AI Privacy Shield] --> EV
   end
   EV -- 裝置權杖 browser:report --> API[FastAPI]
+  API -- 165 清單（sha256＋ETag，只下載不上傳網址） --> IB[本機情資副本]
+  IB --> SL
+  IB -. 使用者同意後 .-> DNR[Chrome declarativeNetRequest 封鎖]
   API --> FE[Finding/Evidence（待確認）]
   FE --> RK[排序與關聯]
   RK --> KB[事件知識庫：引用式檢索]

@@ -228,6 +228,15 @@ def evaluate(split: str, show_misses: bool) -> dict:
     else:
         if show_misses:
             sys.exit("misses are never shown for the holdout split")
+        freeze = reg.get("holdout_freeze")  # docs/HOLDOUT_FREEZE.md: the version fixed BEFORE the data was published
+        if freeze:
+            if rules_version() != freeze["rules_version"]:
+                sys.exit(f"rules {rules_version()} differ from the frozen version {freeze['rules_version']}; "
+                         "evaluate the frozen tag, or record a new freeze before the data is published")  # fmt: skip
+            if provenance()["git_dirty"]:
+                sys.exit(
+                    "uncommitted changes under backend/app or fixtures/rules|intel; holdout runs need a clean tree"
+                )
         start = reg.get("holdout_spent_through")
         start = str(int(start) + 1) if start else meta["holdout_from"]
         pos_rows = [r for r in rows if r["民國年月"] >= start]

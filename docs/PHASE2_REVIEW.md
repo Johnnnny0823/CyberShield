@@ -63,7 +63,7 @@
 
 | 原要求 | 修正 |
 |---|---|
-| 「ScamLens DOM 特徵分析」預設對所有網站運作 | 預設手動（activeTab），自動模式需選用授權 |
+| 「ScamLens DOM 特徵分析」預設對所有網站運作 | 預設手動（activeTab），自動模式需選用授權。**實作結果（v0.1.0-alpha）**：自動 DOM 分析評估後未實作（PRODUCT_USABILITY_REVIEW §3）；另外實作的是選用的「已知涉詐網域自動封鎖」（declarativeNetRequest，ADR-040），它不讀頁面內容 |
 | 「受支援 AI 網頁的傳送前提醒」 | 提醒＋一鍵遮罩，不攔截送出；不支援的網站明確顯示未受保護 |
 | 「GitHub Repository 靜態安全分析」 | 第一版由使用者上傳 zip，不由後端抓取 |
 | 「與受控 AI Agent 的安全整合介面」 | 延後到有實際 agent 時 |

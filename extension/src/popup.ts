@@ -90,7 +90,8 @@ async function init(): Promise<void> {
   });
   await renderShield(s.modules.privacy_shield, tab);
   const { intelMeta } = await chrome.storage.local.get("intelMeta");
-  const st = describeIntel((intelMeta as IntelMeta | undefined) ?? null, s.intelBlock);
+  const blockGranted = await chrome.permissions.contains({ permissions: ["declarativeNetRequest"] });
+  const st = describeIntel((intelMeta as IntelMeta | undefined) ?? null, s.intelBlock, Date.now(), blockGranted);
   const el = $("intel-status");
   el.textContent = st.message;
   el.className = `shield ${st.level === "ok" ? "protected" : st.level}`;

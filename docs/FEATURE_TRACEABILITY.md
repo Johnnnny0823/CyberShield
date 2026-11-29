@@ -15,7 +15,7 @@
 | F8 AI 解釋 | H1 AI 輔助是否降低判讀時間 | R4、R8 | TemplateProvider；LLMProvider opt-in | T11–T13 | 注入測試、Evidence 引用驗證 | 範本已實作；LLM 未整合；H1 未驗證 | H1 需受試者實驗；R4 外部效度有限 |
 | F9 秘密分享聚合 | H5 正確性與成本；H6 早期預警 | R9、R10、R11 | n-of-n 加法分享、3 節點、k_min | T16–T20 | 同態/邊界/中止測試、效能量測、合成情境 | 實驗室（H5 全數正確）＋模擬（H6） | 誠實但好奇假設；總和可推論；同機模擬信任域；非 DP |
 | F10 成本模型 | H7 | R1–R3 | RF §7 成本公式 | — | 假設值與量測值分開 | 未驗證 | 未招募企業前只能是模擬 |
-| F11 ScamLens（瀏覽器） | H8 本地分析與後端一致性、延遲 | R5、R6 | 共用規則 JSON＋TypeScript 移植＋PAGE 規則 | activeTab、不上傳網址與內容（ADR-024） | 共用向量（pytest＋Vitest）、Chromium E2E | 實驗室（H8：22 向量一致、0.66 ms） | 只在使用者按下時分析；規則式 |
+| F11 ScamLens（瀏覽器） | H8 本地分析與後端一致性、延遲 | R5、R6 | 共用規則 JSON＋TypeScript 移植＋PAGE 規則 | activeTab、不上傳網址與內容（ADR-024） | 共用向量（pytest＋Vitest）、Chromium E2E | 實驗室（H8：22 向量一致、0.66 ms） | 頁面內容分析只在使用者按下時執行；規則式。選用的已知涉詐網域自動封鎖見 ADR-040（只涵蓋 165 清單） |
 | F12 AI Privacy Shield | —（工程；資料外洩防護） | — | 本機偵測金鑰與台灣個資（檢查碼）、遮罩 | 只回報類別次數；選用權限 | Vitest、E2E 攔截網路請求 | 已實作並測試 | 依賴 AI 網站 DOM |
 | F13 Incident Intelligence | H9 引用式檢索正確率 | R3（NIST CSF 對應）；NIST SP 800-61r3、CISA 指南（原文收錄） | 標籤＋pg_trgm、每句引用原文、不足即拒答 | 知識庫只讀、授權登錄、不使用模型 | 整合測試 7 項、H9 | 實驗室（H9：Recall@3 0.955、拒答 100%，自寫題目） | 知識庫小；「建議適用性」未評估 |
 | F14 Security Lab 與跨系統整合 | H2、H4、H5 的整合回歸 | — | 三家合成企業、真實 API／worker、獨立資料庫 | 獨立資料庫、合成資料 | Lab 腳本、整合測試 | 模擬 | 與 H2／H4 同源資料 |

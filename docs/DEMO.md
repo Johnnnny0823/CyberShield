@@ -1,0 +1,99 @@
+# 展示環境與 Demo 流程（DEMO）
+
+> Research Prototype v0.1.0-alpha。目標：在一台裝有 Docker Desktop 的電腦上，**可重複**地把系統帶到同一個展示狀態，並用約 15 分鐘走完主要功能。
+> 畫面上所有企業、資產、發現事項都是標示「示範資料」的合成資料；事件時間軸是公開新聞彙整。**不要把示範環境當成真實企業資料使用。**
+> 每一步的實際驗證結果見本文最後的「驗證紀錄」。
+
+## 1. 啟動（可重複）
+
+需要：Windows／macOS／Linux＋Docker Desktop（已開啟）、Node 22（只有擴充功能需要）。
+
+1. 第一次安裝（產生隨機密碼的 `.env` 並啟動；已有 `.env` 時沿用，不會覆蓋）：
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\setup.ps1
+   ```
+
+   macOS／Linux：`sh setup.sh`。
+
+2. 之後每次展示前（重新建置並啟動，等 API 健康）：
+
+   ```powershell
+   docker compose up -d --build
+   ```
+
+   ```powershell
+   docker compose ps
+   ```
+
+   `api` 應顯示 `healthy`；`migrate` 服務會自動套用 migration 並匯入知識庫後結束。
+
+3. 確認資料庫版本：
+
+   ```powershell
+   docker compose exec api alembic current
+   ```
+
+   應顯示 `0012 (head)`。
+
+4. 建立示範資料（三家示範企業；已存在則略過，可重複執行）：
+
+   ```powershell
+   docker compose exec api python -m app.cli seed-demo
+   ```
+
+   密碼是 `.env` 的 `CS_DEMO_PASSWORD`（留空時會隨機產生並**只顯示一次**，請記下來）。帳號：`owner@demo-a.test`、`owner@demo-b.test`、`owner@demo-c.test`。
+
+5. （選用）冒煙測試：登入、授權掃描、worker 執行掃描器、跑一輪聯防：
+
+   ```powershell
+   cd backend; uv run python scripts/smoke_stack.py
+   ```
+
+   需先在同一個 PowerShell 設定 `$env:CS_DEMO_PASSWORD` 為 `.env` 中的值。
+
+## 2. 展示流程（約 15 分鐘）
+
+| 步驟 | 畫面 | 要講的重點 |
+|---|---|---|
+| 1 | 開啟 <http://127.0.0.1:3000/login>，以 `owner@demo-a.test` 登入 | 畫面上方標示示範資料；未啟用兩步驟驗證會提醒 |
+| 2 | 首頁資安總覽，右上角切換「簡易／專業」 | 簡易模式用四個問題白話說明（什麼風險、為何重要、怎麼做、怎麼確認）；專業模式看規則代碼與排序理由 |
+| 3 | 「訊息／URL 檢查」貼上下方的合成釣魚訊息 | 每個發現都有證據與規則代碼；分析不連網、不展開網址；**未命中不代表安全** |
+| 4 | 開啟一筆發現事項 | 證據（事實／推論）、排序理由、引用官方原文的應變建議；找不到來源時顯示「無法確認」 |
+| 5 | 在發現事項建立改善任務 →「改善任務」 | 勾完步驟不會變成「已修補」；必須重新掃描或第二人確認（ADR-037）；單人企業 3 天後自我確認並標示未經獨立驗證（ADR-041） |
+| 6 | 「事件知識庫」時間軸 | 1,550 起臺灣公開事件（第三方彙整、未逐筆查證） |
+| 7 | 「事件與關聯」 | 候選事件與關聯圖（推論，需人工確認） |
+| 8 | 「企業聯防」開一輪 | 三家合成企業、加法秘密分享；**單機模擬**、不具差分隱私 |
+| 9 | 「設定」看 165 情資狀態 | 96,707 個警政署公告網域；過期或未匯入時明確警告 |
+| 10 | （選用）擴充功能，見 §3 | 頁面內容分析是手動的；已知涉詐網域封鎖是選用的自動功能 |
+
+合成釣魚訊息（專案自寫，`.example` 網域不會解析）：
+
+```text
+【帳戶異常通知】您的帳戶將於今日 23:59 停用，請立即點擊 https://secure-login-verify.example/tw 驗證身分並輸入網路銀行密碼，逾時將無法恢復。
+```
+
+## 3. 擴充功能（選用）
+
+1. 建置：
+
+   ```powershell
+   cd extension; npm ci; npm run build
+   ```
+
+2. Chrome →`chrome://extensions`→開啟開發人員模式→「載入未封裝項目」選 `extension/dist`。
+3. Dashboard「設定 → 瀏覽器裝置權杖」按「產生綁定碼」，在擴充功能設定頁輸入 8 碼按「用綁定碼連線」，再按「立即同步情資」。
+4. 在任一頁按工具列圖示 →「分析此頁」：這是**手動、使用者觸發**的 DOM 分析（`activeTab`）。
+5. 設定頁勾選「自動封鎖清單上的網站」、按「儲存」並同意權限：這是**選用的自動封鎖**（declarativeNetRequest），只擋 165 清單上的網域，擴充功能看不到瀏覽紀錄。
+
+**未測**：真實 Chrome 的選用權限對話框、撤銷權限後既有規則是否清除（E2E 以測試版直接授權）。展示時若要示範封鎖，請先自己在真實 Chrome 確認一次。
+
+## 4. 結束與重設
+
+- 停止但保留資料：`docker compose down`
+- **完全重設（會刪除所有資料，無法復原）**：`docker compose down -v`，再從 §1 步驟 2 開始；`.env` 保留時密碼不變，示範資料需重新 `seed-demo`，165 情資需重新 `intel-refresh`（見 README）。
+- 重新產生 README 截圖：`cd frontend; node scripts/capture-screenshots.mjs`（需 `CS_DEMO_PASSWORD`）。
+
+## 5. 驗證紀錄
+
+（v0.1.0-alpha 發布時在作者電腦實際執行；結果見下方與 PROGRESS。）

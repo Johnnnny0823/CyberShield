@@ -71,6 +71,18 @@ def test_dev_overlap_and_same_campaign_domains_are_removed_from_holdout(ho):
     assert r["positives"]["n"] == 1
 
 
+def test_holdout_refuses_rules_that_differ_from_the_freeze_and_does_not_spend_the_window(ho):
+    ho.write([*DEV, {"民國年月": "11511", "網域": "fresh-site.example"}])
+    reg = json.loads(ho.REGISTRY.read_text(encoding="utf-8"))
+    reg["holdout_freeze"] = {"rules_version": "frozen-before-publication", "git_tag": "v0.1.0-alpha"}
+    ho.REGISTRY.write_text(json.dumps(reg), encoding="utf-8")
+    with pytest.raises(SystemExit, match="differ from the frozen version"):
+        ho.evaluate("holdout", False)
+    after = json.loads(ho.REGISTRY.read_text(encoding="utf-8"))
+    assert after.get("holdout_spent_through") is None and not after.get("holdout_runs")
+    assert not list(ho.RESULTS.glob("*_tw165_holdout.json")) if ho.RESULTS.exists() else True
+
+
 def test_runs_are_never_overwritten_and_tampering_is_rejected(ho):
     ho.write(DEV)
     a = ho.evaluate("dev", False)

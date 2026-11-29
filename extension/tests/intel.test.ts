@@ -44,4 +44,23 @@ describe("165 intel in the extension (ADR-040)", () => {
     expect(describeIntel(meta, false).message).toContain("已過期");
     expect(describeIntel(null, false).message).toContain("尚未同步");
   });
+
+  it("stale list keeps blocking but says so (blocking is not switched off by age)", () => {
+    const old = new Date(Date.now() - 60 * 86_400_000).toISOString();
+    const meta = { ...bundle([]), etag: "", synced_at: old, rules: 1, skipped_non_ascii: 0, retrieved_at: old } as IntelMeta;
+    const st = describeIntel(meta, true);
+    expect(st.level).toBe("warning");
+    expect(st.message).toContain("已過期");
+  });
+
+  it("does not claim blocking is on after the user revoked declarativeNetRequest in chrome://extensions", () => {
+    const meta = { ...bundle(["a.example"]), etag: "", synced_at: new Date().toISOString(), rules: 1, skipped_non_ascii: 0 } as IntelMeta;
+    expect(describeIntel(meta, true).message).toContain("已啟用自動封鎖");
+    const revoked = describeIntel(meta, true, Date.now(), false);
+    expect(revoked.level).toBe("warning");
+    expect(revoked.message).toContain("權限已被移除");
+    expect(revoked.message).not.toContain("已啟用自動封鎖");
+    // setting off + permission absent is the normal default, not a warning
+    expect(describeIntel(meta, false, Date.now(), false).level).toBe("ok");
+  });
 });

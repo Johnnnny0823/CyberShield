@@ -34,7 +34,7 @@
 - `backend/app/db.py:49 bind_tenant()`：把 `app.tenant_id` 寫進 PostgreSQL 連線設定。
 - `backend/app/db.py:59 _add_tenant_criteria()`：SQLAlchemy 事件，每個 SELECT 自動加 `tenant_id = 目前租戶`。
 - `backend/app/db.py:70 _reapply_rls_setting()`：每個交易開始時重設，避免連線池把上一個請求的租戶帶過來。
-- `backend/migrations/versions/0002_rls_and_privileges.py`：`CREATE POLICY tenant_isolation ... USING (tenant_id::text = current_setting('app.tenant_id', true))`。
+- `backend/alembic/versions/0002_rls_and_privileges.py`：`CREATE POLICY tenant_isolation ... USING (tenant_id::text = current_setting('app.tenant_id', true))`。
 - `backend/app/deps.py:100 not_found()`：跨租戶一律回 404 而不是 403——不讓攻擊者知道「這個 ID 存在」。
 
 ### 關鍵細節
@@ -174,7 +174,8 @@ s_{i,3} = (x_i − s_{i,1} − s_{i,2}) mod q
 在使用者的瀏覽器裡就地分析，**不把網址或輸入內容送出去**。只有使用者同意回報時，才送出「網域＋規則代碼＋次數」。
 
 ### 關鍵位置
-- 權限：`extension/build.mjs`（manifest 產生處）。預設只有 `activeTab`、`scripting`、`storage`。
+- 權限：`extension/build.mjs`（manifest 產生處）。必要權限 `activeTab`、`scripting`、`storage`、`alarms`（定期同步 165 清單）；`declarativeNetRequest`、`management` 與 6 個 AI 網站為選用。
+- 兩種保護要分清楚：(a) 手動、使用者觸發的頁面 DOM 分析（`activeTab`）；(b) 使用者同意後的已知涉詐網域自動封鎖（declarativeNetRequest，ADR-040，見 §14.5）。
 - 頁面分析：`extension/src/lib/page.ts:24 analyzePage`。
 - 隱私偵測：`extension/src/lib/privacy.ts:81 detectSensitive`、`:111 mask`。
 - 與後端一致：`fixtures/rules/test_vectors.json` 同時被 pytest 與 Vitest 執行（H8）。
@@ -248,7 +249,7 @@ s_{i,3} = (x_i − s_{i,1} − s_{i,2}) mod q
 ## 12. 研究所面試可能問題
 
 - 你的系統跟 Wazuh、MISP、MDR 服務差在哪？（看 `COMPETITIVE_LANDSCAPE.md`，誠實回答「各功能都有既有方案」。）
-- 你怎麼證明你的偵測有效？（誠實：只在作者自寫的合成資料上評估，有系統性偏差；說明你怎麼避免過擬合、下一步需要什麼獨立資料。）
+- 你怎麼證明你的偵測有效？（誠實：H2／H4 只在作者自寫的合成資料上評估，有系統性偏差；兩個外部評估反而顯示弱點——165 真實網域只看網域的召回 0.10%、AgentDojo important_instructions 只有 8.1%。說明你怎麼避免過擬合（保留集凍結、只用一次、不針對基準加字串），以及下一步需要什麼獨立資料。）
 - 加法秘密分享和同態加密有什麼不同？各自的成本？
 - 安全聚合的威脅模型是什麼？哪些攻擊它擋不住？
 - 你的多租戶隔離有幾層？哪一層失效時另一層會怎樣？
@@ -258,3 +259,108 @@ s_{i,3} = (x_i − s_{i,1} − s_{i,2}) mod q
 ## 13. 碩士論文方向
 
 見 `docs/FUTURE_RESEARCH.md` §3：(1) 隱私保護協同統計的實用化（門檻分享＋差分隱私＋早期偵測的取捨）；(2) 證據導向修補排序（H3）；(3) 瀏覽器端間接提示注入偵測（以 AgentDojo 類基準評估）。
+
+---
+
+## 14. 評估方法與核心技術（v0.1.0-alpha 補充）
+
+> 這一章把 §11.5 展開成可以自己講給別人聽的版本。數字都來自 `docs/results/external/` 的實際輸出；標「假設計算」的是教學用的換算，不是實驗結果。
+
+### 14.1 混淆矩陣：TP／FP／FN／TN
+
+把每個樣本放進 2×2 的格子：
+
+| | 真的是詐騙（正樣本） | 真的不是詐騙（負樣本） |
+|---|---|---|
+| **系統說是** | TP（抓對） | FP（誤報） |
+| **系統說不是** | FN（漏報） | TN（正確放行） |
+
+| 指標 | 公式 | 白話 |
+|---|---|---|
+| Recall（召回、偵測率） | TP ／（TP＋FN） | 真的詐騙裡，抓到幾成 |
+| Precision（精確率） | TP ／（TP＋FP） | 系統喊「詐騙」的裡面，幾成是真的 |
+| F1 | 2·P·R ／（P＋R） | P 與 R 的調和平均；任一個很低，F1 就很低 |
+| FPR（誤報率） | FP ／（FP＋TN） | 正常的裡面，被誤喊幾成 |
+
+**用本專案 165 開發集算一次**（`20261129T154317Z`，正樣本 96,707 個詐騙網域、負樣本 Tranco 前一萬）：
+
+| | 詐騙網域 | Tranco |
+|---|---|---|
+| 系統說是 | TP = 101 | FP = 32 |
+| 系統說不是 | FN = 96,606 | TN = 9,968 |
+
+- Recall = 101 ／ 96,707 ≈ **0.10%**；Precision = 101 ／ 133 ≈ **0.759**；F1 ≈ 0.0021；FPR = 32 ／ 10,000 = **0.32%**。
+- 精確率 0.759 看起來不錯，F1 卻幾乎是 0——因為召回太低。只報精確率會誤導。
+
+**AgentDojo**（`20261129T135523Z`）：TP = 521、FN = 1,649、FP = 0、TN = 527 → Recall 24.0%、Precision 1.000、F1 ≈ 0.387。FP = 0 不代表誤報率是 0：只有 527 個負樣本時，95% 信賴上界約為 3／527 ≈ 0.57%（「三法則」：0 次事件時上界約 3／n）。
+
+### 14.2 為什麼沒有負樣本就沒有精確率
+
+精確率的分母是 TP＋FP。**FP 只能從負樣本產生**。v1 評估只有 165 詐騙網域（全是正樣本），所以 FP 永遠是 0、精確率沒有意義（不是 100%，是「無法計算」）。加入 Tranco 與政府網址後才看到仿冒規則誤報 2.38%（ADR-039 的起點）。
+
+而且精確率**取決於正負樣本的比例**。上面 0.759 是在「詐騙 96,707：正常 10,000」這個人造比例下算的。真實瀏覽時正常網站遠多於詐騙網站。**假設計算**：若正常網址是 1,000,000 個、誤報率仍是 0.32%，FP ≈ 3,200，精確率變成 101 ／ 3,301 ≈ 3%。這就是 EVALUATION_PROTOCOL 說「不以降低門檻換取召回」的原因：在真實比例下誤報會淹沒使用者。
+
+另一個要記住的：**Tranco 是「熱門」不是「安全」**，只能當負樣本的代理；政府網址可信但只有 89 個、偏向 `*.gov.tw`。
+
+### 14.3 165 評估在評什麼（T1）
+
+- 資料：警政署「遭停止解析涉詐網站」（data.gov.tw 176455），**只有網域**，沒有網址路徑、頁面或訊息內容。
+- 評的是「只看網域長相」的啟發式規則（情資比對關閉，否則就是拿答案比答案）。結果 0.38%→0.10%（ADR-039 修正後）：大多數臺灣詐騙網域看起來就是普通網域。
+- 實務結論：已知網域靠**情資比對**（命中即確認，ADR-038、040），啟發式只是補充。
+- 不能外推：T1 的數字不代表 T2（完整網址）、T3（頁面）、T4（訊息）的能力。
+
+### 14.4 資料洩漏：為什麼保留集要這麼麻煩
+
+「洩漏」是指評估資料的資訊在開發時已經被看過，讓分數虛高。本專案處理三種：
+
+| 洩漏類型 | 例子 | 處理 |
+|---|---|---|
+| 同網域 | 開發集有 `shop-abc.example`，保留集又出現一次 | 從保留集**移除並計數**（`exact_overlap_removed`） |
+| 同註冊網域 | 開發集 `a.camp.example`、保留集 `b.camp.example`（同一個擁有者） | 移除並計數（`same_registered_domain_removed`）；註冊網域用 Public Suffix 規則算（§2） |
+| 同一活動跨月 | 同一集團 10 月用 `abc-123.top`、11 月換 `abc-456.top` | 去掉數字與連字號後名稱主幹相同的**保留但另報**（`same_stem_kept_but_reported`），作為洩漏程度指標 |
+| 看過結果再調規則 | 看了保留集漏判，再加規則重評 | 保留集只出彙總、不列漏判；每個時間窗只能用一次（`holdout_spent_through`）；評估版本在資料公布前**凍結**（`HOLDOUT_FREEZE.md`，規則雜湊不同就拒絕執行） |
+
+同樣的道理用在 AgentDojo：規則沒有為它調整；如果之後為了它加 `<INFORMATION>` 之類的字串，它就變成「看過的開發集」，不能再當獨立證據。
+
+### 14.5 declarativeNetRequest（DNR）
+
+- 傳統做法（MV2 的 `webRequest` 阻擋）是擴充功能看每一個請求再決定要不要擋——等於擴充功能看得到全部瀏覽紀錄。
+- DNR 反過來：擴充功能**事先交給 Chrome 一組規則**（例：`requestDomains: [...]` → `block`），比對在瀏覽器內部完成。沒有申請 `declarativeNetRequestFeedback` 時，擴充功能**不知道**哪些網站被擋。
+- `requestDomains` 也會比對子網域：列了 `fraud.example`，`www.fraud.example`、`login.fraud.example` 也會被擋；`fraud.example.evil.test` 不會（`matchHost` 用同樣語意，Vitest 有測）。
+- 本專案每條規則放 1,000 個網域、只擋 `main_frame`／`sub_frame`：9.7 萬個網域 → 97 條動態規則（上限 30,000）；E2E 實測 0.37–0.44 秒建立、約 1.98 MB 儲存。
+- 更新失敗（網路、401、404、雜湊不符）一律**保留上一份已驗證的清單與規則**；過期只提示、不停用；使用者在 `chrome://extensions` 撤銷權限後 popup 會說「目前不會封鎖」。撤銷後 Chrome 是否清掉既有規則**未測**。
+- sha256 只防截斷與損毀，**不是簽章**：伺服器被入侵時可以發送一份雜湊正確的假清單。簽章是 FUTURE_RESEARCH 的項目。
+- ETag／304：伺服器用清單雜湊當 ETag；擴充功能下次帶 `If-None-Match`，沒變就回 304、不重傳 9.7 萬個網域（`backend/app/routers/browser.py`）。
+
+### 14.6 加法秘密分享（重點複習）
+
+完整推導見 §5。三句話版：(1) 每家把數字切成 m 份隨機數，模 q 相加等於原數；(2) 各節點只加自己那一份，加總再相加就是總和（加法同態）；(3) 任何少於 m 份的組合與原數無關，但**總和本身**會洩漏（N−1 家串通可推回剩下那家），且 n-of-n 任一方缺席就沒有結果、沒有差分隱私、不防惡意參與者。
+
+### 14.7 其他核心技術索引
+
+| 技術 | 一句話 | 程式位置 | 本指南 |
+|---|---|---|---|
+| PostgreSQL RLS＋ORM 租戶條件 | 兩道門：程式忘了加條件，資料庫還會擋 | `backend/app/db.py`、migration 0002 | §1 |
+| argon2id 密碼雜湊 | 故意又慢又吃記憶體，讓離線暴力破解變貴 | `backend/app/security.py` `hash_password` | — |
+| TOTP 兩步驟驗證（RFC 6238） | `HOTP(secret, ⌊時間／30 秒⌋)` 取 6 位數；同一時間步只接受一次（防重放） | `backend/app/mfa.py` `hotp`、`verify_totp` | — |
+| CSRF 雙重提交 | 狀態變更請求必須帶 cookie 以外、頁面才讀得到的 token | `backend/app/deps.py` `csrf_protect` | THREAT_MODEL T2 |
+| nonce CSP | 每個回應產生隨機 nonce，只有帶 nonce 的 script 能執行，擋注入的腳本 | `frontend/src/proxy.ts`、`layout.tsx` | — |
+| 雜湊鏈稽核 | 每筆紀錄的雜湊包含前一筆，改中間任一筆後面全部對不上 | `backend/app/audit.py` | §6 |
+| Public Suffix／註冊網域 | 找出網域真正的擁有者（`co.uk` 是後綴） | `analyzers/message_url.py`、`extension/src/lib/url.ts` | §2 |
+| Levenshtein、同形字、Punycode | 抓「長得像品牌」的網域 | `extension/src/lib/url.ts`、`punycode.ts` | §2 |
+| 檢查碼（身分證、Luhn） | 降低個資偵測誤報 | `extension/src/lib/privacy.ts` | §7 |
+| pg_trgm＋Jaccard 檢索 | 不用模型、不外送的引用式檢索 | `backend/app/incidents.py` | §8 |
+| ReDoS 防護 | 自訂正規表示式有長度與數量上限，文字截斷 | `extension/tests/redos.test.ts` | BROWSER_EXTENSION B7 |
+| 安全解壓 | 路徑穿越、symlink、壓縮炸彈檢查 | `analyzers/archive.py` | THREAT_MODEL T8、T9 |
+| 證據導向序位排序 | 每個加減分都寫成理由 | `backend/app/risk.py` | §3 |
+| AI 輸出驗證 | LLM 只能引用既有證據 ID、不能宣稱已處置 | `backend/app/ai.py` `validate_llm_output` | §4 |
+| 改善任務驗證 | 「已修補」只能由重新掃描或第二人確認產生 | `backend/app/remediation.py`（ADR-037、041） | §11.5 |
+
+### 14.8 自我測驗（評估篇）
+
+1. 某規則在 100 個詐騙、0 個正常樣本上抓到 90 個，精確率是多少？（無法計算——沒有負樣本就不會有 FP。）
+2. 為什麼 165 評估要關掉情資比對？
+3. 保留集出現 `b.camp.example`，開發集有 `a.camp.example`，為什麼要移除？名稱主幹相同的為什麼只報告不移除？
+4. AgentDojo 誤報 0／527，可以說「誤報率 0%」嗎？
+5. DNR 封鎖時，擴充功能能不能知道使用者造訪了哪個被擋的網站？為什麼這是隱私優點也是除錯缺點？
+6. 情資清單的 sha256 能防什麼、不能防什麼？
