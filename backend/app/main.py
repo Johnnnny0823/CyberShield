@@ -29,6 +29,7 @@ def create_app() -> FastAPI:
         federation,
         findings,
         kb,
+        onboarding,
         users,
     )
     from app.routers import settings as settings_router
@@ -49,6 +50,7 @@ def create_app() -> FastAPI:
         settings_router,
         federation,
         tasks_router,
+        onboarding,
     ):
         app.include_router(r.router)
 
@@ -62,7 +64,7 @@ def create_app() -> FastAPI:
     async def browser_events_cors(request: Request, call_next):
         """CORS only for the write-only browser event endpoint (no cookies; bearer device token)."""
         origin = request.headers.get("origin", "")
-        if request.url.path != "/api/browser/events" or not _extension_origin_ok(origin):
+        if request.url.path not in ("/api/browser/events", "/api/browser/pair") or not _extension_origin_ok(origin):
             return await call_next(request)
         cors = {
             "Access-Control-Allow-Origin": origin,

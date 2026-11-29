@@ -301,6 +301,21 @@ class Event(TenantScoped, Base):
     __table_args__ = (UniqueConstraint("tenant_id", "fingerprint"),)
 
 
+class DevicePairingCode(TenantScoped, Base):
+    """One-time, 10-minute code the extension exchanges for a device token (K7): no long token is copied around."""
+
+    __tablename__ = "device_pairing_codes"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uid)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id", ondelete="CASCADE"))
+    code_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    device_name: Mapped[str] = mapped_column(String(200))
+    token_days: Mapped[int] = mapped_column(Integer)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class RemediationTask(TenantScoped, Base):
     """A finding turned into an assignable improvement task (ADR-037). "verified" is only ever set by a rescan that
     no longer observes the finding, or — for findings that cannot be rescanned — by a second person."""

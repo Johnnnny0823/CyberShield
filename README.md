@@ -94,27 +94,42 @@ flowchart LR
 - **忘記密碼／遺失手機**：管理者可產生 1 小時有效的重設連結，或重設成員的兩步驟驗證；擁有者自己也無法登入時，在伺服器執行 `docker compose exec -it api python -m app.cli reset-account --email <信箱> [--disable-mfa]`。
 - 需要在 `.env` 設定 `CS_MFA_ENCRYPTION_KEY`（產生方式見 `.env.example`），之後不要更換。
 
-## 快速開始（Docker，建議）
+## 快速開始（給第一次安裝的人）
 
-需求：Docker（含 Compose v2）。
+需要：一台 Windows、macOS 或 Linux 電腦，並安裝 [Docker Desktop](https://www.docker.com/products/docker-desktop/)（安裝後先開啟一次）。
 
-```powershell
-Copy-Item .env.example .env
-```
+**步驟 1：執行安裝指令**（會自動產生所有密碼、啟動系統，並顯示一組「設定碼」）
 
-編輯 `.env`，把所有 `change-me-*` 換成隨機值，並設定 `CS_DEMO_PASSWORD`。接著：
+Windows（在專案資料夾開啟 PowerShell）：
 
 ```powershell
-docker compose up -d --build
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
 ```
+
+macOS／Linux：
+
+```sh
+sh setup.sh
+```
+
+**步驟 2：建立公司與第一個帳號**——用瀏覽器開啟 <http://127.0.0.1:3000/setup>，輸入步驟 1 顯示的設定碼、公司名稱、你的名字、Email 與密碼（15 個字元以上即可，一句好記的話也行）。設定碼只在還沒有任何帳號時有效。
+
+**步驟 3：開始使用**——登入後建議依序：到「我的帳號」開啟兩步驟驗證 →「成員與邀請」邀請同事 →「企業資產」登錄要保護的系統 →「訊息／URL 檢查」貼上可疑訊息試用。
+
+**（選用）安裝瀏覽器擴充功能**：見下方「本機開發」的擴充功能段落；連線 Dashboard 時，由管理者在「設定 → 瀏覽器裝置權杖」按「產生綁定碼」，在擴充功能設定頁輸入 8 碼即可，不必複製長權杖。
+
+### 想先看示範資料
 
 ```powershell
 docker compose exec api python -m app.cli seed-demo
 ```
 
-`migrate` 服務會自動執行資料庫 migration 並匯入事件知識庫（`python -m app.cli kb-import`）。臺灣事件時間軸約每週更新：`cd backend && uv run python -m app.cli kb-refresh-incidents` 後再重啟 migrate（見 `docs/INCIDENT_INTELLIGENCE.md` §4.1）。
+會建立三家「示範企業」（`owner@demo-a.test` 等），密碼為 `.env` 中的 `CS_DEMO_PASSWORD`（留空則隨機產生並顯示一次）。示範資料都會標示「示範資料」。
 
-開啟 <http://127.0.0.1:3000>，以 `owner@demo-a.test`（或 `-b`、`-c`）和 `CS_DEMO_PASSWORD` 登入。示範租戶與資料都會標示為「示範資料」。
+### 其他說明
+
+- `migrate` 服務會自動執行資料庫 migration 並匯入事件知識庫。臺灣事件時間軸約每週更新：`cd backend && uv run python -m app.cli kb-refresh-incidents` 後再重啟 migrate（見 `docs/INCIDENT_INTELLIGENCE.md` §4.1）。
+- 不想用安裝腳本時，可複製 `.env.example` 為 `.env` 並把所有 `change-me-*` 換成隨機值；**API 啟動時若偵測到仍是範例值會拒絕啟動**。
 
 建立真實企業的擁有者帳號：
 

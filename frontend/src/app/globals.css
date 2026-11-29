@@ -233,3 +233,5 @@ table.audit .col-hash { width: 120px; }
   .topbar .user { flex-wrap: wrap; row-gap: 6px; }
   .topbar .user-link { flex: 1 1 140px; }
 }
+.pair-code { font-size: 1.8rem; font-weight: 700; letter-spacing: 0.15em; font-variant-numeric: tabular-nums; margin: 6px 0; }
+a.btn.block { display: block; text-align: center; }

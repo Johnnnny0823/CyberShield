@@ -25,6 +25,15 @@ test.beforeAll(async () => {
     req.on("data", (c) => (body += c));
     req.on("end", () => {
       received.push({ url: req.url ?? "", body });
+      if (req.url === "/api/browser/pair") {
+        const ok = JSON.parse(body || "{}").code === "ABCD-EFGH";
+        res.writeHead(ok ? 201 : 401, { "Content-Type": "application/json" });
+        return res.end(
+          ok
+            ? '{"token":"csdt_paired_token_for_test","expires_at":"2027-03-01T00:00:00+00:00","device_name":"E2E 筆電","company":"示範企業"}'
+            : '{"detail":"綁定碼無效或已過期，請在 Dashboard 重新產生"}',
+        );
+      }
       if (req.url === "/api/browser/events") {
         res.writeHead(201, { "Content-Type": "application/json" });
         return res.end('{"analysis_id":"mock","accepted":1}');
@@ -165,5 +174,22 @@ test("popup renders module controls", async () => {
   await expect(page.getByRole("button", { name: "ScamLens：分析此頁" })).toBeVisible();
   await page.goto(`chrome-extension://${id}/options.html`);
   await expect(page.getByText("AI Privacy Shield：在 AI 網站輸入時偵測金鑰與個資")).toBeVisible();
+  await page.close();
+});
+
+test("pairing code connects the extension without copying a long token (K7)", async () => {
+  const id = sw.url().split("/")[2];
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${id}/options.html`);
+  await page.getByLabel("API 網址").fill(`http://127.0.0.1:${port}`);
+  await page.getByLabel("綁定碼").fill("WRON-GCOD");
+  await page.getByRole("button", { name: "用綁定碼連線" }).click();
+  await expect(page.locator("#pair-msg")).toContainText("綁定碼無效");
+  await page.getByLabel("綁定碼").fill("ABCD-EFGH");
+  await page.getByRole("button", { name: "用綁定碼連線" }).click();
+  await expect(page.locator("#pair-msg")).toContainText("已連線到「示範企業」");
+  const stored = (await sw.evaluate(async () => (await chrome.storage.local.get("settings")).settings)) as { deviceToken: string };
+  expect(stored.deviceToken).toBe("csdt_paired_token_for_test");
+  expect(received.some((r) => r.url === "/api/browser/pair" && r.body.includes("ABCD-EFGH"))).toBe(true);
   await page.close();
 });

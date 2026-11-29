@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     password_min_length_with_mfa: int = 8  # same section: passwords used only as part of MFA
     mfa_encryption_key: str = ""  # 32 random bytes, base64url; empty = two-step verification unavailable
     invite_hours: int = 24
+    # First-run web setup (PRODUCT_USABILITY_REVIEW §9): one-time code printed by setup.ps1 / setup.sh.
+    # Only usable while no user exists; empty = web setup disabled (use the CLI).
+    setup_code: str = ""
     reset_hours: int = 1
 
     # Upload hard limits (ADR-015)

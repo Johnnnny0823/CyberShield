@@ -15,6 +15,12 @@ test("admin issues a device token; an extension event with it appears as a needs
   await login(page);
   await page.getByRole("link", { name: "設定", exact: true }).click();
   const box = page.getByTestId("device-tokens");
+  // pairing code is the default path (K7)
+  await box.getByLabel("這台電腦的名稱").fill("E2E 綁定");
+  await box.getByRole("button", { name: "產生綁定碼" }).click();
+  await expect(box.getByTestId("pairing-code")).toContainText(/[A-Z0-9]{4}-[A-Z0-9]{4}/);
+  // the long token remains available under "advanced"
+  await box.getByText("進階：直接建立權杖").click();
   await box.getByLabel("裝置名稱").fill("E2E Chrome");
   await box.getByRole("button", { name: "建立權杖" }).click();
   const token = (await page.getByTestId("new-token").locator("pre").textContent())!.trim();

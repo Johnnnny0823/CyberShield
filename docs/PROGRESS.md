@@ -2,6 +2,12 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-29 — 切片 5：部署與初始化簡化
+
+- `setup.ps1`／`setup.sh`、網頁初始化 `/setup`（`CS_SETUP_CODE`）、擴充功能綁定碼（migration 0010 `device_pairing_codes`、`/api/device-tokens/pairing-code`、`/api/browser/pair`）、README 快速開始改寫。
+- 發現並修正：Windows PowerShell 5.1 會把無 BOM 的 UTF-8 腳本當 Big5 讀取導致語法錯誤 → 腳本存為含 BOM 的 UTF-8；產生的 `.env` 則必須無 BOM（docker compose 會把 BOM 當成變數名稱的一部分），兩者都有測試。
+- **測試（實際執行）**：後端 **229 passed**；擴充功能 E2E **7 passed**（新增綁定）；前端 E2E **17 passed**。
+
 ## 2026-11-29 — 切片 4：評估協定與第一個外部真實資料集
 
 - `docs/EVALUATION_PROTOCOL.md`、`backend/experiments/holdout.py`、`fixtures/datasets/external_registry.json`（只存雜湊與筆數，資料放 repo 外）。

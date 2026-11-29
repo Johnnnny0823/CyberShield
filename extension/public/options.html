@@ -15,10 +15,15 @@
   </section>
   <section>
     <h2>企業 Dashboard 連線（選用）</h2>
-    <p class="hint">裝置權杖由企業管理者在 Dashboard「設定 → 瀏覽器裝置權杖」建立，只能回報事件、不能讀取任何資料。權杖存放在瀏覽器本機儲存區（未加密）。</p>
+    <p class="hint">請企業管理者在 Dashboard「設定 → 瀏覽器裝置權杖」按「產生綁定碼」，把 8 碼綁定碼填在下面。連線後取得的權杖只能回報事件、不能讀取任何資料，存放在瀏覽器本機儲存區（未加密）。</p>
     <label>API 網址 <input id="apiBase" type="url" placeholder="http://127.0.0.1:8000"></label>
     <label>Dashboard 網址 <input id="dashboardBase" type="url" placeholder="http://127.0.0.1:3000"></label>
-    <label>裝置權杖 <input id="deviceToken" type="password" autocomplete="off" placeholder="csdt_..."></label>
+    <label>綁定碼 <input id="pairCode" type="text" autocomplete="off" placeholder="XXXX-XXXX" maxlength="12"></label>
+    <button id="pair" type="button">用綁定碼連線</button> <span id="pair-msg" role="status"></span>
+    <details>
+      <summary>進階：直接貼上權杖</summary>
+      <label>裝置權杖 <input id="deviceToken" type="password" autocomplete="off" placeholder="csdt_..."></label>
+    </details>
     <label><input id="autoReport" type="checkbox"> AI Privacy Shield 事件自動回報（只送類別與次數）</label>
   </section>
   <section>

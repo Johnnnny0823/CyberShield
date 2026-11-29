@@ -31,3 +31,10 @@ test("CSP uses a per-request nonce and blocks injected inline scripts", async ({
   expect(await page.evaluate(() => (window as unknown as { __xss?: boolean }).__xss === true)).toBe(false);
   expect(violations.length).toBeGreaterThan(0);
 });
+
+test("first-run setup page is closed once an account exists", async ({ page }) => {
+  await page.goto("/setup");
+  await expect(page.getByText("系統已經初始化過了")).toBeVisible();
+  await page.goto("/login");
+  await expect(page.getByTestId("setup-hint")).toHaveCount(0);
+});

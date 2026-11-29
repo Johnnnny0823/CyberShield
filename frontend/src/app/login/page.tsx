@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useApi } from "@/components/ui";
 import { post } from "@/lib/api";
 
 interface LoginResp {
@@ -19,6 +21,7 @@ export default function LoginPage() {
   const [useRecovery, setUseRecovery] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const setup = useApi<{ setup_needed: boolean }>("/api/setup/status");
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -64,6 +67,11 @@ export default function LoginPage() {
         <form className="login-card" onSubmit={submit}>
           <h1>CyberShield AI</h1>
           <p className="muted">中小企業資安風險管理平台</p>
+          {setup.data?.setup_needed && (
+            <p className="callout" data-testid="setup-hint">
+              第一次使用？還沒有任何帳號。<Link href="/setup">建立公司與第一個帳號 →</Link>
+            </p>
+          )}
           <label htmlFor="email">電子郵件</label>
           <input id="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <label htmlFor="password">密碼</label>

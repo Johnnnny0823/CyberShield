@@ -98,6 +98,38 @@ async function init(): Promise<void> {
   $("stats").textContent = JSON.stringify((await chrome.storage.local.get("privacyStats")).privacyStats ?? {}, null, 1);
   await renderGuardian();
 
+  $("pair").addEventListener("click", async () => {
+    const apiBase = $<HTMLInputElement>("apiBase").value.trim().replace(/\/+$/, "");
+    const code = $<HTMLInputElement>("pairCode").value.trim();
+    const msg = $("pair-msg");
+    if (!originPattern(apiBase)) {
+      msg.textContent = "請先填寫 API 網址";
+      return;
+    }
+    msg.textContent = "連線中…";
+    try {
+      const r = await fetch(`${apiBase}/api/browser/pair`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+        credentials: "omit",
+      });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        msg.textContent = typeof body.detail === "string" ? body.detail : `連線失敗（${r.status}）`;
+        return;
+      }
+      $<HTMLInputElement>("deviceToken").value = body.token;
+      $<HTMLInputElement>("pairCode").value = "";
+      const current = await load();
+      await chrome.storage.local.set({ settings: { ...current, apiBase, deviceToken: body.token } });
+      await chrome.runtime.sendMessage({ type: "settings-changed" });
+      msg.textContent = `已連線到「${body.company}」（${body.device_name}），權杖到期日 ${String(body.expires_at).slice(0, 10)}`;
+    } catch {
+      msg.textContent = "無法連線到 API，請確認網址與伺服器是否啟動";
+    }
+  });
+
   $("save").addEventListener("click", async () => {
     // Permission requests must happen inside this click handler (user gesture).
     const modules = { ...s.modules };

@@ -38,7 +38,7 @@ const NAV = [
   { href: "/settings", label: "設定" },
   { href: "/account", label: "我的帳號" },
 ];
-const PUBLIC_PATHS = ["/login", "/account/accept"];
+const PUBLIC_PATHS = ["/login", "/account/accept", "/setup"];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
