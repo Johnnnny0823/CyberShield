@@ -1,0 +1,19 @@
+{
+ "datasets": {
+  "tw165": {
+   "title": "165反詐騙諮詢專線_遭停止解析涉詐網站",
+   "source": "https://data.gov.tw/dataset/176455",
+   "license": "政府資料開放授權條款第1版（與 CC BY 4.0 相容；需標示來源：內政部警政署）",
+   "dev_until": "11510",
+   "holdout_from": "11511",
+   "file": "tw165_2026-11-29.csv",
+   "sha256": "8d7378bf6aae87206d1692f22110e03298dd357547474d3d8552e5b93736a069",
+   "rows": 104541,
+   "rows_dev": 104541,
+   "rows_holdout": 0,
+   "latest_month": "11510",
+   "retrieved_at": "2026-11-29"
+  }
+ },
+ "holdout_runs": []
+}
