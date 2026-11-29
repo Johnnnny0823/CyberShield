@@ -147,7 +147,7 @@
 | 6 關閉 | 通過 | 規則 0；清單網域比對 `[]` |
 | 7A 啟用中重啟 | 通過 | `savedIntelBlock: true, rulesNow: 97`；截圖：設定頁勾選、popup「已啟用自動封鎖」 |
 | 7B 關閉後重啟 | 通過 | `savedIntelBlock: false, rulesNow: 0`（設定頁與 popup 畫面未另外截圖） |
-| 8 排程 | 部分 | `intel-sync` 存在，`periodInMinutes: 720`、`persistAcrossSessions: true`；關閉狀態下按「立即同步」後的規則數未回報（同一情境 E2E 已驗證） |
+| 8 排程與同步 | 通過 | `intel-sync` 存在，`periodInMinutes: 720`、`persistAcrossSessions: true`；關閉狀態下按「立即同步情資」後 `savedIntelBlock: false, rulesNow: 0`（同步沒有重新打開封鎖） |
 | 9 模擬更新 | 回報順利 | 無主控台輸出 |
 
 過程紀錄：
