@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     login_window_minutes: int = 15
     login_ip_max_failures: int = 20  # across all accounts from one client address (password spraying)
 
+    # Account security (ADR-033)
+    password_min_length: int = 15  # NIST SP 800-63B-4 §3.1.1.2 single-factor minimum
+    mfa_encryption_key: str = ""  # 32 random bytes, base64url; empty = two-step verification unavailable
+    invite_hours: int = 24
+    reset_hours: int = 1
+
     # Upload hard limits (ADR-015)
     max_text_bytes: int = 1_000_000
     max_archive_bytes: int = 10_000_000

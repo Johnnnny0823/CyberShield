@@ -13,7 +13,7 @@ async function login(page: Page) {
 
 test("admin issues a device token; an extension event with it appears as a needs-confirmation finding", async ({ page, request }) => {
   await login(page);
-  await page.getByRole("link", { name: "設定" }).click();
+  await page.getByRole("link", { name: "設定", exact: true }).click();
   const box = page.getByTestId("device-tokens");
   await box.getByLabel("裝置名稱").fill("E2E Chrome");
   await box.getByRole("button", { name: "建立權杖" }).click();

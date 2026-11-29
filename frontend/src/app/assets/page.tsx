@@ -110,11 +110,11 @@ export default function Assets() {
               <tr>
                 <th>名稱</th>
                 <th>類型</th>
-                <th>重要性</th>
+                <th className="num">重要性</th>
                 <th>暴露</th>
                 <th>掃描授權</th>
                 <th>資料來源</th>
-                <th></th>
+                <th>操作</th>
               </tr>
             </thead>
             <tbody>
@@ -125,7 +125,7 @@ export default function Assets() {
                     {a.workspace_path && <div className="hint mono">{a.workspace_path}</div>}
                   </td>
                   <td>{ASSET_TYPE_ZH[a.type]}</td>
-                  <td>{a.criticality}</td>
+                  <td className="num">{a.criticality}</td>
                   <td>{EXPOSURE_ZH[a.exposure]}</td>
                   <td>
                     {a.authorized ? (
@@ -147,9 +147,9 @@ export default function Assets() {
                     )}{" "}
                     {canWrite(me, "admin") && (
                       <button
-                        className="btn small danger"
+                        className="btn small ghost danger-text"
                         disabled={busy}
-                        onClick={() => confirm(`刪除資產「${a.name}」？`) && void run(() => del(`/api/assets/${a.id}`))}
+                        onClick={() => confirm(`刪除資產「${a.name}」？刪除後無法復原。`) && void run(() => del(`/api/assets/${a.id}`))}
                       >
                         刪除
                       </button>

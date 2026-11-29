@@ -14,6 +14,7 @@ def create_app() -> FastAPI:
     )
 
     from app.routers import (
+        account,
         analyses,
         assets,
         audit_logs,
@@ -30,6 +31,7 @@ def create_app() -> FastAPI:
 
     for r in (
         auth,
+        account,
         users,
         assets,
         browser,

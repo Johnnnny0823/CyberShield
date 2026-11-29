@@ -14,6 +14,7 @@ x-app-env: &app-env
   CS_ADMIN_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cs_admin}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-cybershield}
   CS_COOKIE_SECURE: ${CS_COOKIE_SECURE:-false}
   CS_DEMO_PASSWORD: ${CS_DEMO_PASSWORD:-}
+  CS_MFA_ENCRYPTION_KEY: ${CS_MFA_ENCRYPTION_KEY:-}
 
 services:
   db:

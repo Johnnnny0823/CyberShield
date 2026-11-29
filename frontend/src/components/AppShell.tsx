@@ -26,9 +26,12 @@ const NAV = [
   { href: "/events", label: "事件與關聯" },
   { href: "/knowledge", label: "事件知識庫" },
   { href: "/federation", label: "企業聯防（研究原型）" },
-  { href: "/audit-log", label: "稽核紀錄" },
+  { href: "/audit-log", label: "稽核紀錄", admin: true },
+  { href: "/members", label: "成員與邀請", admin: true },
   { href: "/settings", label: "設定" },
+  { href: "/account", label: "我的帳號" },
 ];
+const PUBLIC_PATHS = ["/login", "/account/accept"];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -36,7 +39,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [checked, setChecked] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false); // mobile only; desktop always shows the nav (CSS)
-  const isLogin = path.startsWith("/login");
+  const isLogin = PUBLIC_PATHS.some((p) => path.startsWith(p));
 
   useEffect(() => {
     if (isLogin) return;
@@ -56,7 +59,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   if (isLogin) return <>{children}</>;
   if (!checked || !me) return <Loading label="確認登入狀態…" />;
 
-  const current = NAV.find((n) => (n.href === "/" ? path === "/" : path.startsWith(n.href)));
+  const nav = NAV.filter((n) => !n.admin || canWrite(me, "admin"));
+  const current = [...nav]
+    .sort((a, b) => b.href.length - a.href.length)
+    .find((n) => (n.href === "/" ? path === "/" : path.startsWith(n.href)));
 
   async function logout() {
     await post("/api/auth/logout");
@@ -96,7 +102,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
           <nav id="main-nav" aria-label="主選單" className={menuOpen ? "open" : ""}>
-            {NAV.map((n) => (
+            {nav.map((n) => (
               <Link
                 key={n.href}
                 href={n.href}
@@ -133,14 +139,19 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               )}
             </div>
             <div className="user">
-              <span>
+              <Link href="/account" className="user-link" title="我的帳號">
                 {me.user.display_name}（{ROLE_ZH[me.role]}）
-              </span>
+              </Link>
               <button className="btn small ghost" onClick={() => void logout()}>
                 登出
               </button>
             </div>
           </div>
+          {canWrite(me, "admin") && !me.user.mfa_enabled && !path.startsWith("/account") && (
+            <div className="mfa-nudge" role="note" data-testid="mfa-nudge">
+              你的帳號是管理者，但尚未啟用兩步驟驗證。<Link href="/account">現在設定（約 1 分鐘）</Link>
+            </div>
+          )}
           <main className="content">{children}</main>
         </div>
       </div>

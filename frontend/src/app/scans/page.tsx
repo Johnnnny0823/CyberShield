@@ -1,5 +1,6 @@
 "use client";
 
+import FilePicker from "@/components/FilePicker";
 import Link from "next/link";
 import { useState } from "react";
 import { canWrite, useMe } from "@/components/AppShell";
@@ -111,8 +112,7 @@ export default function Scans() {
             <AssetSelect value={asset} onChange={setAsset} required filter={(a) => ["repository", "web_app", "other"].includes(a.type)} />
           </div>
           <div>
-            <label htmlFor="src-zip">原始碼 zip（未上傳則使用資產的授權工作區路徑）</label>
-            <input id="src-zip" type="file" accept=".zip" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <FilePicker label="原始碼 zip（選填）" accept=".zip" file={file} onChange={setFile} hint="未上傳時，使用資產登錄的授權工作區路徑。" />
           </div>
           <div>
             <label>資料來源標記</label>
@@ -127,17 +127,21 @@ export default function Scans() {
             </label>
           ))}
         </div>
-        <div className="row" style={{ marginTop: 12 }}>
-          <button className="btn" type="submit" disabled={busy || !asset || !canWrite(me)} style={{ flex: "0 0 auto" }}>
+        <div className="btn-row" style={{ marginTop: 16 }}>
+          <button className="btn" type="submit" disabled={busy || !asset || !canWrite(me)}>
             {busy ? "送出中…" : "開始掃描"}
           </button>
-          <div style={{ flex: "0 0 auto" }}>
-            <input aria-label="SARIF 檔案" type="file" accept=".sarif,.json" onChange={(e) => setSarif(e.target.files?.[0] ?? null)} />
+        </div>
+        <details className="subtle-section">
+          <summary>已經用其他工具掃描過？匯入 SARIF 結果</summary>
+          <div className="btn-row">
+            <FilePicker ariaLabel="SARIF 檔案" accept=".sarif,.json" file={sarif} onChange={setSarif} />
             <button type="button" className="btn ghost" disabled={busy || !asset || !sarif || !canWrite(me)} onClick={() => void importSarif()}>
               匯入 SARIF 結果
             </button>
           </div>
-        </div>
+          <p className="hint">需先在上方選擇資產。</p>
+        </details>
       </form>
       {error && <ErrorBox message={error} />}
       {result && result.status === "queued" && (

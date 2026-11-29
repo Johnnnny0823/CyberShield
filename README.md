@@ -86,6 +86,14 @@ flowchart LR
 | P5 | 跨系統整合：瀏覽器事件→決策引擎→知識庫→Dashboard→聯防；Security Lab（三家合成企業） | ✅ 模擬 |
 | — | Gmail/Outlook 整合、LINE Bot、真實威脅情資 feed、SSO、外部 LLM、向量檢索 | ❌ 未實作（見[未完成清單](#未完成清單)） |
 
+## 帳號與登入安全
+
+- **成員加入**：管理者在「成員與邀請」建立一次性邀請連結（24 小時、單次使用），以可信管道傳給對方，由對方自己設定密碼。管理者不會知道任何人的密碼。
+- **密碼**：依 NIST SP 800-63B-4，至少 15 字元即可，不要求大小寫或符號組合，**不會要求定期更換**。中文一個字算一個字元，一句好記的話就夠；也可以按「幫我產生一組」讓瀏覽器記住。
+- **兩步驟驗證**：在「我的帳號」用任何驗證器 App 掃描 QR code 啟用，並保存 10 組單次備用碼。管理者未啟用時，畫面上方會提醒。
+- **忘記密碼／遺失手機**：管理者可產生 1 小時有效的重設連結，或重設成員的兩步驟驗證；擁有者自己也無法登入時，在伺服器執行 `docker compose exec -it api python -m app.cli reset-account --email <信箱> [--disable-mfa]`。
+- 需要在 `.env` 設定 `CS_MFA_ENCRYPTION_KEY`（產生方式見 `.env.example`），之後不要更換。
+
 ## 快速開始（Docker，建議）
 
 需求：Docker（含 Compose v2）。
@@ -158,10 +166,10 @@ cd extension; npm ci; npm run build
 
 | 類型 | 指令 | 最近結果（2026-11-29） |
 |---|---|---|
-| 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 162 passed |
+| 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 188 passed |
 | Lint／型別 | `cd backend; uv run ruff check .; uv run ruff format --check .`；`cd frontend; npx eslint src e2e; npx tsc --noEmit`；`cd extension; npx tsc --noEmit` | 通過 |
-| E2E（獨立環境：自動建立 `cybershield_e2e` 資料庫、API＋worker、前端） | `cd frontend; npx playwright install chromium; npm run test:e2e` | 13 passed |
-| E2E（對執行中的 Docker 堆疊） | 設定 `CS_E2E_BASE_URL=http://127.0.0.1:3000`、`CS_E2E_API_URL=http://127.0.0.1:8000`、`CS_DEMO_PASSWORD`（必須與 `.env` 相同，否則登入失敗會觸發來源限流）後 `cd frontend; npx playwright test` | 13 passed |
+| E2E（獨立環境：自動建立 `cybershield_e2e` 資料庫、API＋worker、前端） | `cd frontend; npx playwright install chromium; npm run test:e2e` | 14 passed |
+| E2E（對執行中的 Docker 堆疊） | 設定 `CS_E2E_BASE_URL=http://127.0.0.1:3000`、`CS_E2E_API_URL=http://127.0.0.1:8000`、`CS_DEMO_PASSWORD`（必須與 `.env` 相同，否則登入失敗會觸發來源限流）後 `cd frontend; npx playwright test` | 14 passed |
 | 擴充功能單元（含與後端共用的 22 項測試向量、延遲） | `cd extension; npm test` | 38 passed |
 | 擴充功能 E2E（真實 Chromium 載入測試版） | `cd extension; npm run test:e2e` | 6 passed |
 | Docker 冒煙測試 | `cd backend; uv run python scripts/smoke_stack.py`（需 `CS_DEMO_PASSWORD`） | 通過，見 PROGRESS |
@@ -208,6 +216,6 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 4. H3 排序評估的獨立人工標註真值；H2/H4 的獨立保留測試集。
 5. 聯防：mTLS、每方獨立身分、掉線容錯（門檻式分享）、範圍證明、跨主機部署量測。
 6. 文獻：R2、R4、R5、R12 全文需由作者以可存取的管道閱讀核對（其餘已完成，見 LITERATURE_VERIFICATION 第四輪）。
-7. SSO、密碼重設、帳號停用 UI、稽核紀錄匯出。
+7. SSO、passkey、強制所有管理者啟用兩步驟驗證的企業政策、帳號停用 UI、稽核紀錄匯出。
 8. 第二階段尚未做的：時間軸每週自動更新只在作者電腦的 Windows 工作排程執行（快照變動需人工審閱後 commit）；擴充功能維持本機載入、暫不送審 Chrome Web Store（作者決定）；知識庫擴充（資安署月報、KEV、ATT&CK）、向量檢索（量測證明需要時）、生成式應變建議、後端自動抓取 GitHub repo（需專用下載器）、Extension Guardian 以外的企業允許／限制清單。
 9. 需要真人、真實企業或跨組織部署的驗證（H1、H3、H7、真實聯防）：列於 [FUTURE_RESEARCH](docs/FUTURE_RESEARCH.md)，不屬於本階段工程驗收。

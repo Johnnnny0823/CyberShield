@@ -66,6 +66,9 @@ export default function DeviceTokens() {
           <pre>{created}</pre>
         </div>
       )}
+      {data && data.length === 0 ? (
+        <p className="muted" style={{ marginTop: 12 }}>目前沒有裝置權杖。安裝瀏覽器擴充功能後，在這裡建立一個權杖並貼到擴充功能的設定頁。</p>
+      ) : (
       <table style={{ marginTop: 12 }}>
         <thead>
           <tr>
@@ -73,7 +76,7 @@ export default function DeviceTokens() {
             <th>到期</th>
             <th>最後使用</th>
             <th>狀態</th>
-            <th></th>
+            <th>操作</th>
           </tr>
         </thead>
         <tbody>
@@ -86,7 +89,7 @@ export default function DeviceTokens() {
               <td>
                 {!t.revoked && (
                   <button
-                    className="btn small danger"
+                    className="btn small ghost danger-text"
                     onClick={async () => {
                       if (!confirm(`撤銷權杖「${t.name}」？擴充功能將無法再回報。`)) return;
                       await del(`/api/device-tokens/${t.id}`);
@@ -101,6 +104,7 @@ export default function DeviceTokens() {
           ))}
         </tbody>
       </table>
+      )}
     </section>
   );
 }

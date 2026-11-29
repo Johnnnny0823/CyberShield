@@ -89,7 +89,7 @@ export default function Federation() {
       {data?.rounds.map((r) => (
         <section className="card" key={r.id} data-testid="round">
           <h3>
-            {r.label} · {STATUS_ZH[r.status] ?? r.status}
+            {r.label === "UI round" ? "從介面執行的回合" : r.label} · {STATUS_ZH[r.status] ?? r.status}
           </h3>
           <p className="hint">
             {fmtTime(r.created_at)} · 參與 {r.participant_count} 家（k_min {r.k_min}）· 模數 q = {r.modulus} · 每方上界 B = {r.bound.toLocaleString()} ·

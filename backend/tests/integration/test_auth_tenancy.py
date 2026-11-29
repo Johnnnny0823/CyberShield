@@ -81,10 +81,7 @@ def test_viewer_cannot_create_and_analyst_cannot_delete(tenant_a, admin_engine):
 
 def test_admin_cannot_grant_owner(tenant_a, admin_engine):
     add_member(admin_engine, tenant_a["tenant_id"], "admin", "admin@alpha.test")
-    r = login("admin@alpha.test").post(
-        "/api/users",
-        json={"email": "x@alpha.test", "display_name": "x", "password": "a-long-password!", "role": "owner"},
-    )
+    r = login("admin@alpha.test").post("/api/users/invitations", json={"email": "x@alpha.test", "role": "owner"})
     assert r.status_code == 422  # owner is not an allowed role in the schema
 
 

@@ -5,12 +5,15 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import audit
+from app import audit, mfa
 from app.config import get_settings
 from app.db import bind_tenant, get_db
 from app.deps import CSRF_COOKIE, SESSION_COOKIE, Ctx, csrf_protect, current_ctx
-from app.models import AuthSession, LoginAttempt, Membership, Tenant, User, now
+from app.models import AuthSession, LoginAttempt, Membership, MfaChallenge, Tenant, User, now
 from app.security import burn_password_check, new_token, sha256_hex, verify_password
+
+MFA_CHALLENGE_MINUTES = 5
+MFA_CHALLENGE_ATTEMPTS = 5
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -33,7 +36,12 @@ def _me(db: Session, ctx: Ctx) -> dict:
     ).all()
     current = next(t for t in tenants if t.id == ctx.tenant_id)
     return {
-        "user": {"id": str(ctx.user.id), "email": ctx.user.email, "display_name": ctx.user.display_name},
+        "user": {
+            "id": str(ctx.user.id),
+            "email": ctx.user.email,
+            "display_name": ctx.user.display_name,
+            "mfa_enabled": bool(ctx.user.mfa_enabled),
+        },
         "tenant": {"id": str(current.id), "name": current.name, "data_origin": current.data_origin},
         "role": ctx.role,
         "tenants": [{"id": str(t.id), "name": t.name, "role": t.role} for t in tenants],
@@ -62,29 +70,33 @@ def _issue_session(db: Session, response: Response, user: User, tenant_id) -> No
     )
 
 
-@router.post("/login")
-def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
+def _throttled(db: Session, email_hash: str, ip_hash: str) -> bool:
     s = get_settings()
-    email = body.email.strip().lower()
-    email_hash = sha256_hex(email)
     window_start = now() - timedelta(minutes=s.login_window_minutes)
-    failures = db.scalar(
-        select(func.count())
-        .select_from(LoginAttempt)
-        .where(LoginAttempt.email_hash == email_hash, LoginAttempt.success.is_(False), LoginAttempt.ts >= window_start)
-    )
-    ip = request.client.host if request.client else None
-    ip_hash = sha256_hex(ip) if ip else ""
-    ip_failures = (
-        db.scalar(
+
+    def failures(cond) -> int:
+        return db.scalar(
             select(func.count())
             .select_from(LoginAttempt)
-            .where(LoginAttempt.ip_hash == ip_hash, LoginAttempt.success.is_(False), LoginAttempt.ts >= window_start)
+            .where(cond, LoginAttempt.success.is_(False), LoginAttempt.ts >= window_start)
         )
-        if ip_hash
-        else 0
-    )
-    if failures >= s.login_max_failures or ip_failures >= s.login_ip_max_failures:
+
+    if failures(LoginAttempt.email_hash == email_hash) >= s.login_max_failures:
+        return True
+    return bool(ip_hash) and failures(LoginAttempt.ip_hash == ip_hash) >= s.login_ip_max_failures
+
+
+def _client(request: Request) -> tuple[str | None, str]:
+    ip = request.client.host if request.client else None
+    return ip, (sha256_hex(ip) if ip else "")
+
+
+@router.post("/login")
+def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
+    email = body.email.strip().lower()
+    email_hash = sha256_hex(email)
+    ip, ip_hash = _client(request)
+    if _throttled(db, email_hash, ip_hash):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "登入失敗次數過多，請稍後再試")
 
     user = db.scalar(select(User).where(User.email == email))
@@ -98,19 +110,82 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
         if ok and user
         else None
     )
-    db.add(LoginAttempt(email_hash=email_hash, ip_hash=ip_hash, success=bool(ok and membership)))
     if not ok or membership is None:
+        db.add(LoginAttempt(email_hash=email_hash, ip_hash=ip_hash, success=False))
         audit.record(
             db, "auth.login_failed", tenant_id=None, actor_user_id=None, details={"email_sha256": email_hash}, ip=ip
         )
         db.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "帳號或密碼錯誤")
 
+    if user.mfa_enabled:
+        # Password is right; a session is only issued after the second step (ADR-033).
+        if not mfa.configured():
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "兩步驟驗證尚未在伺服器設定，請聯絡系統管理者")
+        token = new_token()
+        db.add(
+            MfaChallenge(
+                token_hash=sha256_hex(token),
+                user_id=user.id,
+                tenant_id=membership.tenant_id,
+                expires_at=now() + timedelta(minutes=MFA_CHALLENGE_MINUTES),
+            )
+        )
+        db.commit()
+        return {"ok": False, "mfa_required": True, "challenge": token}
+
+    db.add(LoginAttempt(email_hash=email_hash, ip_hash=ip_hash, success=True))
     bind_tenant(db, membership.tenant_id)
     _issue_session(db, response, user, membership.tenant_id)
     audit.record(db, "auth.login", tenant_id=membership.tenant_id, actor_user_id=user.id, ip=ip)
     db.commit()
     return {"ok": True}
+
+
+class MfaLoginIn(BaseModel):
+    challenge: str = Field(min_length=20, max_length=100)
+    code: str = Field(min_length=6, max_length=20)
+
+
+@router.post("/mfa/verify")
+def mfa_login(body: MfaLoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
+    """Second login step: a 6-digit authenticator code or a one-time recovery code."""
+    ip, ip_hash = _client(request)
+    ch = db.scalar(select(MfaChallenge).where(MfaChallenge.token_hash == sha256_hex(body.challenge)))
+    if ch is None or ch.expires_at <= now() or ch.attempts >= MFA_CHALLENGE_ATTEMPTS:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "驗證已逾時或失敗次數過多，請重新登入")
+    bind_tenant(db, ch.tenant_id)  # audit entries for this attempt belong to the challenge's tenant (RLS)
+    user = db.get(User, ch.user_id)
+    email_hash = sha256_hex(user.email)
+    if _throttled(db, email_hash, ip_hash):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "登入失敗次數過多，請稍後再試")
+
+    method = None
+    secret = mfa.decrypt_secret(user.mfa_secret_enc, str(user.id))
+    step = mfa.verify_totp(secret, body.code, user.mfa_last_step)
+    if step is not None:
+        user.mfa_last_step, method = step, "totp"
+    else:
+        remaining = mfa.use_recovery(list(user.mfa_recovery_hashes or []), body.code)
+        if remaining is not None:
+            user.mfa_recovery_hashes, method = remaining, "recovery_code"
+    if method is None:
+        ch.attempts += 1
+        db.add(LoginAttempt(email_hash=email_hash, ip_hash=ip_hash, success=False))
+        audit.record(db, "auth.mfa_failed", tenant_id=ch.tenant_id, actor_user_id=user.id, ip=ip)
+        db.commit()
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "驗證碼錯誤")
+
+    db.delete(ch)
+    db.add(LoginAttempt(email_hash=email_hash, ip_hash=ip_hash, success=True))
+    bind_tenant(db, ch.tenant_id)
+    _issue_session(db, response, user, ch.tenant_id)
+    details = {"mfa": method}
+    if method == "recovery_code":
+        details["recovery_codes_left"] = len(user.mfa_recovery_hashes)
+    audit.record(db, "auth.login", tenant_id=ch.tenant_id, actor_user_id=user.id, details=details, ip=ip)
+    db.commit()
+    return {"ok": True, "recovery_codes_left": len(user.mfa_recovery_hashes or [])}
 
 
 @router.post("/logout")

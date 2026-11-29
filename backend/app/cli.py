@@ -16,6 +16,7 @@ from datetime import timedelta
 
 from sqlalchemy import select
 
+from app import passwords
 from app.analyzers import mcp_audit, skill_audit
 from app.analyzers.archive import single_text
 from app.analyzers.message_url import analyze_message
@@ -42,9 +43,10 @@ def _password(env: str) -> tuple[str, bool]:
 
 
 def create_tenant(name: str, email: str, data_origin: str = "authorized_real") -> None:
-    pw = os.environ.get("CS_NEW_PASSWORD") or getpass.getpass("Owner password (min 12 chars): ")
-    if len(pw) < 12:
-        sys.exit("password must be at least 12 characters")
+    pw = os.environ.get("CS_NEW_PASSWORD") or getpass.getpass("Owner password (15+ characters; a sentence is fine): ")
+    errors = passwords.check(pw, context=(email,))
+    if errors:
+        sys.exit(" ".join(errors))
     with session_scope() as db:
         if db.scalar(select(User).where(User.email == email.lower())):
             sys.exit("user already exists")
@@ -56,6 +58,34 @@ def create_tenant(name: str, email: str, data_origin: str = "authorized_real") -
         bind_tenant(db, t.id)
         record(db, "tenant.create", tenant_id=t.id, actor_user_id=u.id, details={"via": "cli"})
     print(f"created tenant '{name}' with owner {email}")
+
+
+def reset_account(email: str, disable_mfa: bool) -> None:
+    """Owner recovery when nobody in the company can issue a reset link (ADR-033). Needs shell access to the server."""
+    from sqlalchemy import update
+
+    from app.models import AuthSession
+
+    pw = os.environ.get("CS_NEW_PASSWORD") or getpass.getpass("New password (15+ characters): ")
+    errors = passwords.check(pw, context=(email,))
+    if errors:
+        sys.exit(" ".join(errors))
+    with session_scope() as db:
+        u = db.scalar(select(User).where(User.email == email.lower()))
+        if u is None:
+            sys.exit("no such user")
+        u.password_hash, u.password_changed_at = hash_password(pw), now()
+        if disable_mfa:
+            u.mfa_enabled, u.mfa_secret_enc, u.mfa_last_step, u.mfa_recovery_hashes = False, None, None, []
+        db.execute(update(AuthSession).where(AuthSession.user_id == u.id).values(revoked_at=now()))
+        for m in db.scalars(select(Membership).where(Membership.user_id == u.id)):
+            bind_tenant(db, m.tenant_id)
+            record(db, "account.reset_via_cli", tenant_id=m.tenant_id, actor_user_id=u.id,
+                   details={"mfa_disabled": disable_mfa})  # fmt: skip
+    print(
+        f"password reset for {email}; all sessions signed out"
+        + ("; two-step verification disabled" if disable_mfa else "")
+    )
 
 
 def seed_demo() -> None:
@@ -275,6 +305,9 @@ def main() -> None:
     c.add_argument("--name", required=True)
     c.add_argument("--email", required=True)
     sub.add_parser("seed-demo")
+    ra = sub.add_parser("reset-account", help="owner recovery: set a new password (and optionally disable 2FA)")
+    ra.add_argument("--email", required=True)
+    ra.add_argument("--disable-mfa", action="store_true")
     f = sub.add_parser("federation-round")
     f.add_argument("--days", type=int, default=7)
     f.add_argument("--k-min", type=int, default=3)
@@ -321,6 +354,8 @@ def main() -> None:
         create_tenant(a.name, a.email)
     elif a.cmd == "seed-demo":
         seed_demo()
+    elif a.cmd == "reset-account":
+        reset_account(a.email, a.disable_mfa)
     else:
         federation_round(a.days, a.k_min)
 

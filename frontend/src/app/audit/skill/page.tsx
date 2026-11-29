@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import FilePicker from "@/components/FilePicker";
 import { canWrite, useMe } from "@/components/AppShell";
 import { AnalysisResult, AssetSelect, OriginSelect } from "@/components/findings";
 import { ErrorBox, PageHeader } from "@/components/ui";
@@ -66,8 +67,7 @@ export default function SkillAudit() {
         </div>
       )}
       <form className="card" onSubmit={submit}>
-        <label htmlFor="skill-file">上傳檔案（.md 或 .zip，上限 10 MB）</label>
-        <input id="skill-file" type="file" accept=".md,.zip,.txt" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+        <FilePicker label="上傳檔案（.md 或 .zip，上限 10 MB）" accept=".md,.zip,.txt" file={file} onChange={setFile} />
         <label htmlFor="skill-text">或直接貼上 SKILL.md 內容</label>
         <textarea id="skill-text" className="code" value={text} onChange={(e) => setText(e.target.value)} disabled={!!file} placeholder={"---\nname: my-skill\ndescription: ...\n---\n"} />
         <div className="row">

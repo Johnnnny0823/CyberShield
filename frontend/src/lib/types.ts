@@ -2,7 +2,7 @@ export type Severity = "critical" | "high" | "medium" | "low" | "info";
 export type Origin = "authorized_real" | "synthetic" | "fixture" | "demo";
 
 export interface Me {
-  user: { id: string; email: string; display_name: string };
+  user: { id: string; email: string; display_name: string; mfa_enabled: boolean };
   tenant: { id: string; name: string; data_origin: Origin };
   role: "owner" | "admin" | "analyst" | "viewer";
   tenants: { id: string; name: string; role: string }[];

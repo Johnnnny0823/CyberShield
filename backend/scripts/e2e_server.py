@@ -36,6 +36,8 @@ def main() -> None:
             "CS_COOKIE_SECURE": "false",
             "CS_SCAN_TIMEOUT_SECONDS": "60",
             "CS_FEDERATION_NODE_URLS": "",
+            # E2E-only key so two-step verification can be exercised (never used outside cybershield_e2e)
+            "CS_MFA_ENCRYPTION_KEY": "ZTJlLW9ubHkta2V5LTMyLWJ5dGVzLWxvbmctLS0tLS0",
         }
     )
     os.environ.setdefault("CS_DEMO_PASSWORD", "e2e-demo-password-not-secret")

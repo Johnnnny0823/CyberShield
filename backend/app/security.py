@@ -4,6 +4,7 @@ import hashlib
 import logging
 import re
 import secrets
+import unicodedata
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
@@ -11,13 +12,18 @@ from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatc
 _hasher = PasswordHasher()  # argon2id with library defaults (RFC 9106 low-memory profile)
 
 
+def _nfc(password: str) -> str:
+    # NIST SP 800-63B-4: normalise Unicode (NFC) before hashing. ASCII passwords are unchanged.
+    return unicodedata.normalize("NFC", password)
+
+
 def hash_password(password: str) -> str:
-    return _hasher.hash(password)
+    return _hasher.hash(_nfc(password))
 
 
 def verify_password(stored_hash: str, password: str) -> bool:
     try:
-        return _hasher.verify(stored_hash, password)
+        return _hasher.verify(stored_hash, _nfc(password))
     except (VerifyMismatchError, VerificationError, InvalidHashError):
         return False
 
