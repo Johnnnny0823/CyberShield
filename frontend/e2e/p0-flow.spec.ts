@@ -25,11 +25,23 @@ test("unauthenticated visit redirects to login; wrong password is rejected", asy
   await expect(page.getByText("帳號或密碼錯誤")).toBeVisible();
 });
 
-test("dashboard shows seeded demo data clearly labelled", async ({ page }) => {
+test("dashboard shows seeded demo data clearly labelled, in simple and expert mode", async ({ page }) => {
   await login(page);
   await expect(page.getByText("示範資料租戶")).toBeVisible();
+  // simple mode (default for owners): plain-language groups answering the four questions, no rule codes
+  await expect(page.getByTestId("simple-summary")).toContainText("項待處理的風險");
+  const group = page.getByTestId("risk-group").first();
+  for (const q of ["為什麼重要", "該怎麼做", "怎麼確認改善成功"]) await expect(group).toContainText(q);
+  await expect(page.getByTestId("risk-group").filter({ hasText: "示範／合成資料" }).first()).toBeVisible();
+  expect(await page.getByTestId("risk-group").allTextContents()).not.toContainEqual(expect.stringMatching(/MSG-|SKILL-|MCP-/));
+  // expert mode keeps the technical view; the choice is remembered
+  await page.getByRole("button", { name: "專業", exact: true }).click();
   await expect(page.getByText(/資料來源提示/)).toBeVisible();
   expect(Number(await page.getByTestId("stat-active").textContent())).toBeGreaterThan(0);
+  await page.reload();
+  await expect(page.getByTestId("stat-active")).toBeVisible();
+  await page.getByRole("button", { name: "簡易", exact: true }).click();
+  await expect(page.getByTestId("simple-summary")).toBeVisible();
 });
 
 test("create asset, analyse a synthetic phishing message, inspect evidence, record a decision", async ({ page }) => {

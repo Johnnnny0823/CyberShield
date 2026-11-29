@@ -2,6 +2,11 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-29 — 切片 3：Dashboard 簡易／專業模式
+
+- `app/plain.py`（白話分類範本）、`GET /api/dashboard/simple`；前端 `SimpleDashboard`、右上角模式切換（localStorage）。
+- **測試（實際執行）**：後端全套 **220 passed**（新增 3）；前端 E2E 獨立環境 **16 passed**；Docker 截圖檢查桌機與手機版，修正手機版切換鈕換行。
+
 ## 2026-11-29 — 切片 2：改善任務（ADR-037）
 
 - 後端：migration 0009 `remediation_tasks`（RLS）、`app/remediation.py`、`/api/tasks*`、`/api/findings/{id}/task`、`/api/users/assignable`；重新掃描鉤子（驗證通過／未通過）；Skill／MCP 重新掃描比對；禁止手動「已修補」。

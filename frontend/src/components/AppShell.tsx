@@ -10,6 +10,12 @@ import { Loading } from "./ui";
 
 const MeContext = createContext<Me | null>(null);
 export const useMe = () => useContext(MeContext);
+
+// Simple / expert view (PRODUCT_USABILITY_REVIEW §2). Stored per browser; default: analysts get the expert view,
+// everyone else the simple one. Both views read the same data.
+export type ViewMode = "simple" | "expert";
+const ModeContext = createContext<{ mode: ViewMode; setMode: (m: ViewMode) => void }>({ mode: "simple", setMode: () => {} });
+export const useViewMode = () => useContext(ModeContext);
 export const canWrite = (me: Me | null, role: "analyst" | "admin" | "owner" = "analyst") => {
   const rank = { viewer: 0, analyst: 1, admin: 2, owner: 3 };
   return !!me && rank[me.role] >= rank[role];
@@ -39,7 +45,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
   const [checked, setChecked] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false); // mobile only; desktop always shows the nav (CSS)
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [modePref, setModePref] = useState<ViewMode | null>(null);
+  useEffect(() => {
+    const v = localStorage.getItem("cs_view_mode");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (v === "simple" || v === "expert") setModePref(v);
+  }, []); // mobile only; desktop always shows the nav (CSS)
   const isLogin = PUBLIC_PATHS.some((p) => path.startsWith(p));
 
   useEffect(() => {
@@ -58,6 +70,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [menuOpen]);
 
   if (isLogin) return <>{children}</>;
+  const mode: ViewMode = modePref ?? (me?.role === "analyst" ? "expert" : "simple");
+  const setMode = (m: ViewMode) => {
+    localStorage.setItem("cs_view_mode", m);
+    setModePref(m);
+  };
   if (!checked || !me) return <Loading label="確認登入狀態…" />;
 
   const nav = NAV.filter((n) => !n.admin || canWrite(me, "admin"));
@@ -79,6 +96,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <MeContext.Provider value={me}>
+     <ModeContext.Provider value={{ mode, setMode }}>
       <div className="shell">
         <aside className="sidebar">
           <div className="brand-row">
@@ -140,6 +158,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               )}
             </div>
             <div className="user">
+              <div className="mode-switch" role="group" aria-label="顯示模式">
+                <button type="button" className={mode === "simple" ? "active" : ""} aria-pressed={mode === "simple"} onClick={() => setMode("simple")}>
+                  簡易
+                </button>
+                <button type="button" className={mode === "expert" ? "active" : ""} aria-pressed={mode === "expert"} onClick={() => setMode("expert")}>
+                  專業
+                </button>
+              </div>
               <Link href="/account" className="user-link" title="我的帳號">
                 {me.user.display_name}（{ROLE_ZH[me.role]}）
               </Link>
@@ -156,6 +182,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <main className="content">{children}</main>
         </div>
       </div>
+     </ModeContext.Provider>
     </MeContext.Provider>
   );
 }

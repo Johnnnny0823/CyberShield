@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useViewMode } from "@/components/AppShell";
 import { FindingTable } from "@/components/findings";
+import SimpleDashboard from "@/components/SimpleDashboard";
 import { ErrorBox, Loading, PageHeader, useApi } from "@/components/ui";
 import { KIND_ZH, MODULE_ZH, ORIGIN_ZH, OUTCOME_ZH, SEVERITY_ZH, fmtTime } from "@/lib/labels";
 import type { FindingBrief } from "@/lib/types";
@@ -23,6 +25,11 @@ interface Dash {
 const SEVS = ["critical", "high", "medium", "low", "info"];
 
 export default function Dashboard() {
+  const { mode } = useViewMode();
+  return mode === "simple" ? <SimpleDashboard /> : <ExpertDashboard />;
+}
+
+function ExpertDashboard() {
   const { data, error, loading, reload } = useApi<Dash>("/api/dashboard");
   if (loading && !data) return <Loading />;
   if (error) return <ErrorBox message={error} onRetry={reload} />;

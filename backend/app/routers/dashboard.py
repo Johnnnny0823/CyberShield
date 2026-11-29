@@ -65,3 +65,11 @@ def dashboard(ctx: Ctx = Depends(current_ctx), db: Session = Depends(get_db)):
             select(func.count()).select_from(Event).where(Event.tenant_id == t, Event.status == "open")
         ),
     }
+
+
+@router.get("/simple")
+def dashboard_simple(ctx: Ctx = Depends(current_ctx), db: Session = Depends(get_db)):
+    """Simple mode: risks grouped and explained in plain Traditional Chinese (PRODUCT_USABILITY_REVIEW §2)."""
+    from app.plain import simple_summary
+
+    return simple_summary(db, ctx.tenant_id)
