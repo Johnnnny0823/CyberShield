@@ -1,31 +1,181 @@
 {
- "_meta": {"description": "Shared vectors: both backend (pytest) and extension (vitest) must produce these rule IDs (ADR-024, H8). Inputs use reserved domains.", "version": "2026-11-29.1"},
+ "_meta": {
+  "description": "Shared vectors: both backend (pytest) and extension (vitest) must produce these rule IDs (ADR-024, H8). Inputs use reserved domains.",
+  "version": "2026-11-29.1"
+ },
  "url": [
-  {"input": "http://192.168.10.5/login", "expect": ["URL-IP-HOST", "URL-NO-TLS"]},
-  {"input": "http://3232235777/login", "expect": ["URL-IP-HOST"]},
-  {"input": "https://www.microsoft.com@evil.example/x", "expect": ["URL-USERINFO"]},
-  {"input": "https://xn--pple-43d.example/", "expect": ["URL-IDN-HOMOGRAPH"]},
-  {"input": "https://example.com:8443/", "expect": ["URL-NONSTD-PORT"]},
-  {"input": "https://bit.ly/3abc", "expect": ["URL-SHORTENER"]},
-  {"input": "https://a.b.c.d.e.example.com/", "expect": ["URL-MANY-SUBDOMAINS"]},
-  {"input": "https://rnicrosoft.example/login", "expect": ["URL-LOOKALIKE"]},
-  {"input": "https://paypa1.example/", "expect": ["URL-LOOKALIKE"]},
-  {"input": "https://microsoft.account-verify.example/", "expect": ["URL-BRAND-IN-SUBDOMAIN"]},
-  {"input": "https://secure-login-microsoft.example/", "expect": ["INTEL-DOMAIN-MATCH"]},
-  {"input": "https://www.microsoft.com/zh-tw", "expect": [], "absent_severity": ["high", "critical"]},
-  {"input": "https://accounts.google.com/", "expect": [], "absent_severity": ["high", "critical"]},
-  {"input": "https://www.post.gov.tw/post/internet/", "expect": [], "absent_severity": ["high", "critical"]}
+  {
+   "input": "http://192.168.10.5/login",
+   "expect": [
+    "URL-IP-HOST",
+    "URL-NO-TLS"
+   ]
+  },
+  {
+   "input": "http://3232235777/login",
+   "expect": [
+    "URL-IP-HOST"
+   ]
+  },
+  {
+   "input": "https://www.microsoft.com@evil.example/x",
+   "expect": [
+    "URL-USERINFO"
+   ]
+  },
+  {
+   "input": "https://xn--pple-43d.example/",
+   "expect": [
+    "URL-IDN-HOMOGRAPH"
+   ]
+  },
+  {
+   "input": "https://example.com:8443/",
+   "expect": [
+    "URL-NONSTD-PORT"
+   ]
+  },
+  {
+   "input": "https://bit.ly/3abc",
+   "expect": [
+    "URL-SHORTENER"
+   ]
+  },
+  {
+   "input": "https://a.b.c.d.e.example.com/",
+   "expect": [
+    "URL-MANY-SUBDOMAINS"
+   ]
+  },
+  {
+   "input": "https://rnicrosoft.example/login",
+   "expect": [
+    "URL-LOOKALIKE"
+   ]
+  },
+  {
+   "input": "https://paypa1.example/",
+   "expect": [
+    "URL-LOOKALIKE"
+   ]
+  },
+  {
+   "input": "https://microsoft.account-verify.example/",
+   "expect": [
+    "URL-BRAND-IN-SUBDOMAIN"
+   ]
+  },
+  {
+   "input": "https://secure-login-microsoft.example/",
+   "expect": [
+    "INTEL-DOMAIN-MATCH"
+   ]
+  },
+  {
+   "input": "https://www.microsoft.com/zh-tw",
+   "expect": [],
+   "absent_severity": [
+    "high",
+    "critical"
+   ]
+  },
+  {
+   "input": "https://accounts.google.com/",
+   "expect": [],
+   "absent_severity": [
+    "high",
+    "critical"
+   ]
+  },
+  {
+   "input": "https://www.post.gov.tw/post/internet/",
+   "expect": [],
+   "absent_severity": [
+    "high",
+    "critical"
+   ]
+  }
  ],
  "registered_domain": [
-  {"input": "https://a.b.example.co.uk/", "expect": "example.co.uk"},
-  {"input": "https://www.post.gov.tw/", "expect": "post.gov.tw"},
-  {"input": "https://shop.example.com.tw/x", "expect": "example.com.tw"},
-  {"input": "https://login.secure-login-microsoft.example/", "expect": "secure-login-microsoft.example"}
+  {
+   "input": "https://a.b.example.co.uk/",
+   "expect": "example.co.uk"
+  },
+  {
+   "input": "https://www.post.gov.tw/",
+   "expect": "post.gov.tw"
+  },
+  {
+   "input": "https://shop.example.com.tw/x",
+   "expect": "example.com.tw"
+  },
+  {
+   "input": "https://login.secure-login-microsoft.example/",
+   "expect": "secure-login-microsoft.example"
+  }
  ],
  "message": [
-  {"input": "【中華郵政】您的包裹地址不完整，請於24小時內點擊 https://post-gov-tw-parcel.test/pay 補繳運費並輸入信用卡卡號", "expect": ["MSG-URGENCY", "MSG-CREDENTIAL-REQUEST", "MSG-PAYMENT-PRESSURE", "MSG-BRAND-MISMATCH", "INTEL-DOMAIN-MATCH"]},
-  {"input": "明天下午兩點開會，會議資料已放在共用資料夾，有問題再跟我說。", "expect": [], "exact": true},
-  {"input": "Microsoft 365 更新說明請見 https://www.microsoft.com/zh-tw/microsoft-365", "expect": [], "absent": ["MSG-BRAND-MISMATCH"]},
-  {"input": "老師帶單保證獲利，加LINE進投資群組 https://line.me/ti/p/xxxx", "expect": ["MSG-INVEST-SCAM", "MSG-LINE-ADD-FRIEND"]}
+  {
+   "input": "【中華郵政】您的包裹地址不完整，請於24小時內點擊 https://post-gov-tw-parcel.test/pay 補繳運費並輸入信用卡卡號",
+   "expect": [
+    "MSG-URGENCY",
+    "MSG-CREDENTIAL-REQUEST",
+    "MSG-PAYMENT-PRESSURE",
+    "MSG-BRAND-MISMATCH",
+    "INTEL-DOMAIN-MATCH"
+   ]
+  },
+  {
+   "input": "明天下午兩點開會，會議資料已放在共用資料夾，有問題再跟我說。",
+   "expect": [],
+   "exact": true
+  },
+  {
+   "input": "Microsoft 365 更新說明請見 https://www.microsoft.com/zh-tw/microsoft-365",
+   "expect": [],
+   "absent": [
+    "MSG-BRAND-MISMATCH"
+   ]
+  },
+  {
+   "input": "老師帶單保證獲利，加LINE進投資群組 https://line.me/ti/p/xxxx",
+   "expect": [
+    "MSG-INVEST-SCAM",
+    "MSG-LINE-ADD-FRIEND"
+   ]
+  },
+  {
+   "input": "【某某書局】您的帳戶有重複訂購紀錄，此服務設有自動續期，後續將進行費用結算。若需調整請聯繫客服：@ab12cd34",
+   "expect": [
+    "MSG-BILLING-PRETEXT",
+    "MSG-OFFPLATFORM-CONTACT",
+    "MSG-REFUND-SCAM-PATTERN"
+   ],
+   "note": "ADR-035 synthetic, modelled on a real scam e-mail (no real data)"
+  },
+  {
+   "input": "解除重複扣款請依客服指示至 ATM 操作",
+   "expect": [
+    "MSG-BILLING-PRETEXT",
+    "MSG-REFUND-SCAM-PATTERN"
+   ]
+  },
+  {
+   "input": "您的訂閱將於每月自動續訂，可於官網會員中心管理。",
+   "expect": [
+    "MSG-BILLING-PRETEXT"
+   ],
+   "absent": [
+    "MSG-REFUND-SCAM-PATTERN",
+    "MSG-OFFPLATFORM-CONTACT"
+   ]
+  },
+  {
+   "input": "有問題請寄信至 service@example.com 或聯繫客服 @shop.example.com",
+   "expect": [],
+   "absent": [
+    "MSG-OFFPLATFORM-CONTACT"
+   ]
+  }
  ]
 }

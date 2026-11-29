@@ -1,7 +1,7 @@
 {
  "_meta": {
   "description": "Keyword lists shared by the backend message analyzer and the browser extension (ADR-024). Edit here only.",
-  "version": "2026-11-29.1"
+  "version": "2026-11-29.2"
  },
  "urgency": [
   "立即",
@@ -111,5 +111,41 @@
   "加 line",
   "加入line",
   "加賴"
- ]
+ ],
+ "billing_pretext": [
+  "重複訂購",
+  "重複下單",
+  "重複訂單",
+  "重複扣款",
+  "重複付款",
+  "相同訂購紀錄",
+  "訂單異常",
+  "自動續期",
+  "自動續訂",
+  "自動扣款",
+  "定期購",
+  "定期扣款",
+  "費用結算",
+  "設定錯誤",
+  "誤設",
+  "升級為vip",
+  "升級成vip",
+  "duplicate order",
+  "auto-renewal",
+  "auto renewal"
+ ],
+ "contact_context": [
+  "客服",
+  "聯繫",
+  "聯絡",
+  "洽詢",
+  "加入",
+  "好友",
+  "私訊",
+  "line",
+  "賴",
+  "telegram",
+  "whatsapp"
+ ],
+ "contact_handle_pattern": "(?<![A-Za-z0-9._%+-])@[A-Za-z0-9][A-Za-z0-9_-]{3,19}(?![A-Za-z0-9_-]*\\.[A-Za-z]{2,})"
 }

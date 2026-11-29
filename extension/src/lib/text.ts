@@ -10,6 +10,18 @@ function containsAny(text: string, words: string[]): string[] {
   return words.filter((w) => low.includes(w.toLowerCase()));
 }
 
+const CONTACT_HANDLE = new RegExp(KW.contact_handle_pattern, "g");
+
+/** Messaging-app handles ("@634ctofk") with a contact word just before them — same logic as the backend. */
+export function contactHandles(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(CONTACT_HANDLE)) {
+    const before = text.slice(Math.max(0, (m.index ?? 0) - 20), m.index).toLowerCase();
+    if (KW.contact_context.some((c) => before.includes(c.toLowerCase()))) out.push(m[0]);
+  }
+  return out;
+}
+
 export function extractUrls(text: string): string[] {
   return [...text.matchAll(URL_RE)].map((m) => m[1]).slice(0, 50);
 }
@@ -37,7 +49,15 @@ export function analyzeMessage(text: string): Finding[] {
   if ((w = containsAny(text, KW.payment)).length) hit("MSG-PAYMENT-PRESSURE", w);
   if ((w = containsAny(text, KW.invest)).length) hit("MSG-INVEST-SCAM", w);
   // MSG-ATTACHMENT-LURE is a backend-only (email) rule: on a web page, file links are normal.
-  if ((w = containsAny(text, KW.line_add)).length) hit("MSG-LINE-ADD-FRIEND", w);
+  const lineAdd = containsAny(text, KW.line_add);
+  if (lineAdd.length) hit("MSG-LINE-ADD-FRIEND", lineAdd);
+  // ADR-035: fake duplicate order / auto-renewal + private "customer service" contact or payment instructions.
+  const handles = contactHandles(text);
+  if (handles.length) hit("MSG-OFFPLATFORM-CONTACT", handles);
+  const pretext = containsAny(text, KW.billing_pretext);
+  if (pretext.length) hit("MSG-BILLING-PRETEXT", pretext);
+  const lure = handles.length ? handles : lineAdd.length ? lineAdd : containsAny(text, KW.payment);
+  if (pretext.length && lure.length) hit("MSG-REFUND-SCAM-PATTERN", [...pretext, ...lure]);
   const low = text.toLowerCase();
   for (const brand of BRANDS) {
     const kw = brand.keywords.find((k) => low.includes(k.toLowerCase()));

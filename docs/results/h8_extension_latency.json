@@ -3,14 +3,14 @@
   "status": "laboratory",
   "runs": 200,
   "page_ms": {
-    "median": 1.039,
-    "max": 6.487
+    "median": 0.852,
+    "max": 4.509
   },
   "privacy_ms": {
-    "median": 0.097,
-    "max": 1.253
+    "median": 0.055,
+    "max": 0.681
   },
   "text_chars": 10800,
   "node": "v22.12.0",
-  "run_at": "2026-11-28T18:57:04.640Z"
+  "run_at": "2026-11-29T08:25:17.321Z"
 }

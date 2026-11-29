@@ -2,7 +2,7 @@
   "_meta": {
     "data_origin": "fixture",
     "description": "Brand keyword -> official registered domains, used only to detect brand/domain mismatch. Manually curated; verify before production use. Not a reputation feed.",
-    "version": "2026-11-28.1"
+    "version": "2026-11-29.1"
   },
   "brands": [
     {"name": "Microsoft", "keywords": ["microsoft", "微軟", "office365", "outlook", "onedrive"], "domains": ["microsoft.com", "office.com", "live.com", "outlook.com", "microsoftonline.com", "sharepoint.com"]},
@@ -12,6 +12,7 @@
     {"name": "PayPal", "keywords": ["paypal"], "domains": ["paypal.com"]},
     {"name": "Amazon", "keywords": ["amazon", "亞馬遜"], "domains": ["amazon.com"]},
     {"name": "中華郵政", "keywords": ["中華郵政", "郵局", "chunghwa post"], "domains": ["post.gov.tw"]},
-    {"name": "Facebook", "keywords": ["facebook", "臉書", "meta"], "domains": ["facebook.com", "meta.com"]}
+    {"name": "Facebook", "keywords": ["facebook", "臉書", "meta"], "domains": ["facebook.com", "meta.com"]},
+    {"name": "臺灣知識庫", "keywords": ["臺灣知識庫", "台灣知識庫", "taiwan knowledge bank", "tkb購課"], "domains": ["tkb.com.tw", "tkbgo.com.tw", "tkbtv.com.tw"]}
   ]
 }

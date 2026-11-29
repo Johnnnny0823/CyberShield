@@ -100,13 +100,13 @@
         ],
         "messages": {
           "n": 20,
-          "tp": 7,
+          "tp": 8,
           "fp": 2,
-          "fn": 3,
+          "fn": 2,
           "tn": 8,
-          "precision": 0.7778,
-          "recall": 0.7,
-          "f1": 0.7368
+          "precision": 0.8,
+          "recall": 0.8,
+          "f1": 0.8
         },
         "top5_priorities": [
           "P2",
@@ -120,43 +120,43 @@
     "latency_ms": {
       "message": {
         "n": 40,
-        "median": 124.0
+        "median": 99.2
       },
       "skill": {
         "n": 20,
-        "median": 90.8
+        "median": 67.7
       },
       "mcp": {
         "n": 20,
-        "median": 116.3
+        "median": 105.0
       },
       "code_scan": {
         "n": 2,
-        "median": 446.7
+        "median": 491.1
       }
     },
     "tenant_isolation": {
-      "cross_tenant_probes": 240,
+      "cross_tenant_probes": 246,
       "violations": 0
     },
     "federation": {
       "status": "published",
-      "phishing_total": 54,
-      "plaintext_truth": 54,
+      "phishing_total": 57,
+      "plaintext_truth": 57,
       "equal": true,
       "timings_ms": {
-        "open": 4.396699980134144,
-        "share_and_submit": 36.882200016407296,
-        "aggregate_reconstruct": 0.12879999121651053
+        "open": 13.020900019910187,
+        "share_and_submit": 18.5852000140585,
+        "aggregate_reconstruct": 0.061700004152953625
       },
-      "bytes_sent": 3219
+      "bytes_sent": 3229
     },
     "cost": {
       "llm_calls": 0,
       "llm_cost": 0,
       "note": "No LLM is integrated (ADR-020); AI explanations are templates.",
-      "findings_rows": 120,
-      "wall_seconds": 36.3
+      "findings_rows": 123,
+      "wall_seconds": 24.1
     }
   },
   "env": {
@@ -164,7 +164,7 @@
     "platform": "Windows-11-10.0.26300-SP0",
     "machine": "AMD64",
     "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
-    "commit": "d0c9d59",
-    "run_at": "2026-11-28T18:25:42+00:00"
+    "commit": "ca106b6",
+    "run_at": "2026-11-29T08:26:59+00:00"
   }
 }

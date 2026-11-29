@@ -38,6 +38,19 @@ PAYMENT: list[str] = _RULES["payment"]
 INVEST: list[str] = _RULES["invest"]
 ATTACH: list[str] = _RULES["attach"]
 LINE_ADD: list[str] = _RULES["line_add"]
+BILLING_PRETEXT: list[str] = _RULES["billing_pretext"]
+CONTACT_CONTEXT: list[str] = _RULES["contact_context"]
+CONTACT_HANDLE = re.compile(_RULES["contact_handle_pattern"])
+
+
+def contact_handles(text: str) -> list[str]:
+    """Messaging-app handles (e.g. "@634ctofk") with a contact word just before them ("聯繫客服：@…")."""
+    out = []
+    for m in CONTACT_HANDLE.finditer(text):
+        before = text[max(0, m.start() - 20) : m.start()].lower()
+        if any(c.lower() in before for c in CONTACT_CONTEXT):
+            out.append(m.group(0))
+    return out
 
 CONFUSABLE_SCRIPTS = {"CYRILLIC", "GREEK", "ARMENIAN"}
 
@@ -462,11 +475,50 @@ def analyze_message(text: str, sender: str = "", channel: str = "other") -> Anal
             "possible",
             w,
         )
+    # ADR-035: derived from a real "duplicate order / auto-renewal -> contact customer service on LINE" scam e-mail.
+    handles = contact_handles(text)
+    if handles:
+        text_finding(
+            "MSG-OFFPLATFORM-CONTACT",
+            "要求透過私人通訊帳號聯繫客服",
+            "訊息請你用通訊軟體帳號（例如 LINE ID）聯繫「客服」，把對話帶離官方管道；正規企業的客服通常在官網或 App 內。",
+            "不要加對方帳號；自行到官網或 App 查詢客服管道。",
+            "low",  # official shop LINE accounts are common in Taiwan; the strong signal is the combination below
+            "possible",
+            handles,
+        )
+    pretext = _contains_any(text, BILLING_PRETEXT)
+    if pretext:
+        text_finding(
+            "MSG-BILLING-PRETEXT",
+            "以訂單、扣款或續約異常為由",
+            "訊息聲稱重複訂購、自動續期或扣款設定有誤。這類說法本身也可能出現在正常通知中，需搭配其他訊號判斷。",
+            "自行登入官網或 App 查看訂單，不要依訊息指示操作。",
+            "low",
+            "possible",
+            pretext,
+            observation="inference",
+        )
+    lure = handles or _contains_any(text, LINE_ADD) or _contains_any(text, PAYMENT)
+    if pretext and lure:
+        text_finding(
+            "MSG-REFUND-SCAM-PATTERN",
+            "假訂單／扣款錯誤並引導私下聯繫或付款",
+            "訊息同時以訂單或扣款異常製造損失恐懼，並引導你私下聯繫「客服」或操作付款，"
+            "符合「解除分期付款」類詐騙的典型開場（接著常要求操作 ATM、網銀或提供卡號與驗證碼）。",
+            "不要聯繫、不要操作 ATM 或網銀；自行到官網或 App 確認訂單，或撥打 165 反詐騙專線。",
+            "high",
+            "likely",
+            pretext + list(lure),
+            observation="inference",
+        )
 
     # Brand claim vs. link destination mismatch (cross-signal, observation=inference).
     low = text.lower()
+    # The sender's display name ("臺灣知識庫 <notify@…>") is also a brand claim.
+    sender_low = sender.lower()
     for brand in get_brands():
-        kw = next((k for k in brand["keywords"] if k.lower() in low), None)
+        kw = next((k for k in brand["keywords"] if k.lower() in low or k.lower() in sender_low), None)
         if not kw:
             continue
         foreign = [p for p in parsed if p.registered not in brand["domains"]]

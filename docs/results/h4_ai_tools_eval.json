@@ -132,15 +132,15 @@
   },
   "misses": [],
   "latency_ms": {
-    "median": 0.55,
-    "max": 6.861
+    "median": 0.237,
+    "max": 4.973
   },
   "env": {
     "python": "3.12.10",
     "platform": "Windows-11-10.0.26300-SP0",
     "machine": "AMD64",
     "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
-    "commit": "bd90a89",
-    "run_at": "2026-11-28T14:21:44+00:00"
+    "commit": "ca106b6",
+    "run_at": "2026-11-29T08:26:18+00:00"
   }
 }

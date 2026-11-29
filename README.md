@@ -166,11 +166,11 @@ cd extension; npm ci; npm run build
 
 | 類型 | 指令 | 最近結果（2026-11-29） |
 |---|---|---|
-| 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 193 passed |
+| 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 200 passed |
 | Lint／型別 | `cd backend; uv run ruff check .; uv run ruff format --check .`；`cd frontend; npx eslint src e2e; npx tsc --noEmit`；`cd extension; npx tsc --noEmit` | 通過 |
 | E2E（獨立環境：自動建立 `cybershield_e2e` 資料庫、API＋worker、前端） | `cd frontend; npx playwright install chromium; npm run test:e2e` | 14 passed |
 | E2E（對執行中的 Docker 堆疊） | 設定 `CS_E2E_BASE_URL=http://127.0.0.1:3000`、`CS_E2E_API_URL=http://127.0.0.1:8000`、`CS_DEMO_PASSWORD`（必須與 `.env` 相同，否則登入失敗會觸發來源限流）後 `cd frontend; npx playwright test` | 14 passed |
-| 擴充功能單元（含與後端共用的 22 項測試向量、延遲） | `cd extension; npm test` | 38 passed |
+| 擴充功能單元（含與後端共用的 26 項測試向量、延遲） | `cd extension; npm test` | 42 passed |
 | 擴充功能 E2E（真實 Chromium 載入測試版） | `cd extension; npm run test:e2e` | 6 passed |
 | Docker 冒煙測試 | `cd backend; uv run python scripts/smoke_stack.py`（需 `CS_DEMO_PASSWORD`） | 通過，見 PROGRESS |
 | 依賴弱點 | `uvx pip-audit -r <uv export>`；`npm audit`（frontend、extension） | 0 個已知弱點 |
