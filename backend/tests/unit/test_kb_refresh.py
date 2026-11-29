@@ -93,9 +93,9 @@ def test_weekly_job_imports_even_when_refresh_is_refused_or_fails():
     def boom():
         raise ConnectionError("offline")
 
-    r = job.run(refresh=refused, import_kb=lambda: calls.append(1) or {"incidents": 1})
+    r = job.run(refresh=refused, import_kb=lambda: calls.append(1) or {"incidents": 1}, refresh_intel=lambda: {})
     assert r["ok"] and "refused" in r["refresh"] and calls == [1]
-    r = job.run(refresh=boom, import_kb=lambda: calls.append(1) or {"incidents": 1})
+    r = job.run(refresh=boom, import_kb=lambda: calls.append(1) or {"incidents": 1}, refresh_intel=lambda: {})
     assert not r["ok"] and "offline" in r["refresh"]["error"] and calls == [1, 1]
 
 
@@ -103,5 +103,5 @@ def test_weekly_job_reports_database_failure():
     def db_down():
         raise OSError("connection refused")
 
-    r = _job().run(refresh=lambda: {"written": False}, import_kb=db_down)
+    r = _job().run(refresh=lambda: {"written": False}, import_kb=db_down, refresh_intel=lambda: {})
     assert not r["ok"] and "connection refused" in r["import"]["error"]

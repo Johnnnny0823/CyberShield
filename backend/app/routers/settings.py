@@ -21,6 +21,23 @@ class TenantSettingsIn(BaseModel):
     llm_opt_in: bool | None = None
 
 
+def _real_intel(db: Session) -> dict:
+    from app.intel_feeds import feed_status
+
+    feeds = feed_status(db)
+    if not feeds:
+        return {
+            "status": "未匯入",
+            "note": "臺灣 165 涉詐網域情資尚未匯入（管理者執行 python -m app.cli intel-refresh）。網址沒有命中不代表安全。",
+        }
+    f = feeds[0]
+    state = "已過期" if f["stale"] else "正常"
+    return {
+        "status": f"{state}：{f['rows']:,} 個網域，資料至民國 {f['latest_period']}，{f['age_days']} 天前匯入",
+        "note": f"{f['title']}｜{f['license']}｜{f['source_url']}",
+    }
+
+
 @router.get("")
 def read_settings(ctx: Ctx = Depends(current_ctx), db: Session = Depends(get_db)):
     s = get_settings()
@@ -43,8 +60,9 @@ def read_settings(ctx: Ctx = Depends(current_ctx), db: Session = Depends(get_db)
                 "adapter": intel.name,
                 "version": intel.version,
                 "data_origin": "fixture",
-                "note": "本地測試情資，非真實 feed。",
+                "note": "本地測試情資（保留網域、假套件），非真實 feed；與下方真實情資並存。",
             },
+            "real_intel": _real_intel(db),
             "email": {"status": "未整合", "note": "Gmail/Outlook 需 OAuth 最小權限授權，尚未實作。"},
             "line": {"status": "僅支援手動轉傳貼上", "note": "系統無法讀取私人聊天。"},
         },

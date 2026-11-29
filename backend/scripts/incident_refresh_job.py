@@ -40,7 +40,28 @@ def _import_kb() -> dict:
         eng.dispose()
 
 
-def run(refresh=None, import_kb=None) -> dict:
+def _refresh_intel(min_age_days: int = 28) -> dict:
+    """Monthly 165 fraud-domain feed (ADR-038): re-download when older than ~4 weeks."""
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from app.config import get_settings
+    from app.intel_feeds import feed_status, import_tw165
+
+    eng = create_engine(get_settings().admin_database_url, connect_args={"connect_timeout": 10})
+    try:
+        with Session(eng) as db:
+            current = {f["name"]: f for f in feed_status(db)}.get("tw165")
+            if current and current["age_days"] < min_age_days:
+                return {"skipped": f"tw165 imported {current['age_days']} day(s) ago"}
+            r = import_tw165(db)
+            db.commit()
+            return r
+    finally:
+        eng.dispose()
+
+
+def run(refresh=None, import_kb=None, refresh_intel=None) -> dict:
     from app.kb_refresh import RefreshRefused
     from app.kb_refresh import refresh as default_refresh
 
@@ -54,6 +75,11 @@ def run(refresh=None, import_kb=None) -> dict:
     except Exception as e:  # noqa: BLE001 - a failed fetch must not stop the import step
         rec["ok"] = False
         rec["refresh"] = {"error": f"{type(e).__name__}: {e}"}
+    try:
+        rec["intel"] = refresh_intel() if refresh_intel else _refresh_intel()
+    except Exception as e:  # noqa: BLE001 - intel failure must not stop the KB import
+        rec["ok"] = False
+        rec["intel"] = {"error": f"{type(e).__name__}: {e}"}
     try:
         rec["import"] = import_kb()
     except Exception as e:  # noqa: BLE001

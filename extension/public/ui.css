@@ -14,3 +14,7 @@ input[type=url],input[type=password],textarea{width:100%;box-sizing:border-box;p
 .f{border-left:3px solid #c9d1dc;padding:4px 8px;margin:6px 0}.f.high,.f.critical{border-color:#c0392b}.f.medium{border-color:#b9770e}
 .f small{display:block;color:#5b6676}
 table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #e1e6ee;padding:4px;text-align:left;font-size:12px}
+.shield { padding: 6px 8px; border-radius: 6px; font-size: 12px; margin: 4px 0; }
+.shield.protected { background: #e6f4ea; color: #1e6b3a; }
+.shield.warning { background: #fff4e0; color: #8a5a00; }
+.shield.off { background: #eef1f5; color: #5b6676; }

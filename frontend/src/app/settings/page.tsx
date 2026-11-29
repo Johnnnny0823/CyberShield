@@ -15,7 +15,7 @@ interface SettingsResp {
   outbound_network: string;
 }
 
-const INTEG_ZH: Record<string, string> = { llm: "外部 AI 模型", threat_intel: "威脅情資", email: "電子郵件整合", line: "LINE" };
+const INTEG_ZH: Record<string, string> = { llm: "外部 AI 模型", threat_intel: "測試情資（fixture）", real_intel: "臺灣 165 涉詐網域情資", email: "電子郵件整合", line: "LINE" };
 
 export default function Settings() {
   const me = useMe();
@@ -97,7 +97,7 @@ export default function Settings() {
           <li>本系統為降低日常資安維運負擔的輔助工具，不保證安全，亦不取代資安專家或 24 小時監控（SOC/MDR）。</li>
           <li>所有分析為靜態分析；未偵測到風險不代表安全。</li>
           <li>AI 說明僅依結構化證據產生，不會自動封鎖、修改程式、寄信或外送資料；所有處置需人工核准。</li>
-          <li>威脅情資目前為本地測試資料（fixture），並非真實情資來源。</li>
+          <li>真實情資目前只有臺灣 165 涉詐網域（每月更新，需管理者匯入）；其餘情資仍為本地測試資料（fixture）。情資沒有命中不代表安全。</li>
           <li>企業聯防為研究原型：節點在同一主機模擬，總計數仍可能洩漏資訊，不具差分隱私。</li>
         </ul>
         <h3>上傳限制</h3>

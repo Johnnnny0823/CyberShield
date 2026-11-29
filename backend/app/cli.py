@@ -347,6 +347,7 @@ def main() -> None:
     c.add_argument("--name", required=True)
     c.add_argument("--email", required=True)
     sub.add_parser("seed-demo")
+    sub.add_parser("intel-refresh", help="download and import real threat intel (165 fraud domains), admin role")
     aa = sub.add_parser("audit-anchor", help="append audit-chain heads to a file outside the database (K6)")
     aa.add_argument("--out", required=True)
     av = sub.add_parser("audit-verify", help="verify the audit log against an anchor file")
@@ -400,6 +401,18 @@ def main() -> None:
         create_tenant(a.name, a.email)
     elif a.cmd == "seed-demo":
         seed_demo()
+    elif a.cmd == "intel-refresh":
+        from sqlalchemy import create_engine
+        from sqlalchemy.orm import Session as _S
+
+        from app.config import get_settings
+        from app.intel_feeds import import_tw165
+
+        eng = create_engine(get_settings().admin_database_url)
+        with _S(eng) as db:
+            print(json.dumps(import_tw165(db), ensure_ascii=False))
+            db.commit()
+        eng.dispose()
     elif a.cmd == "audit-anchor":
         audit_anchor(a.out)
     elif a.cmd == "audit-verify":

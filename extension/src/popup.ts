@@ -1,5 +1,6 @@
 import type { TabResult } from "./background";
-import { DEFAULT_SETTINGS, type Settings } from "./settings";
+import { NOT_COVERED, matchesPattern, shieldStatus } from "./lib/shieldstatus";
+import { AI_SITES, DEFAULT_SETTINGS, type Settings } from "./settings";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const LEVEL: Record<string, string> = {
@@ -35,6 +36,31 @@ function render(r: TabResult | { error: string }): void {
   box.innerHTML = `<div class="level ${r.level}">${esc(r.site || r.url)}：${LEVEL[r.level]}</div>${items}`;
 }
 
+async function renderShield(enabled: boolean, tab: chrome.tabs.Tab | undefined): Promise<void> {
+  const site = AI_SITES.find((p) => tab?.url && matchesPattern(tab.url, p));
+  const permitted = site ? await chrome.permissions.contains({ origins: [site] }) : false;
+  let probe: { active: boolean; inputs: number } | null = null;
+  if (enabled && site && permitted && tab?.id !== undefined) {
+    try {
+      const [r] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: () => ({
+          active: document.documentElement.getAttribute("data-cybershield-privacy") === "active",
+          inputs: document.querySelectorAll("textarea, [contenteditable='true'], [contenteditable='']").length,
+        }),
+      });
+      probe = (r?.result as { active: boolean; inputs: number }) ?? null;
+    } catch {
+      probe = null;
+    }
+  }
+  const st = shieldStatus({ moduleEnabled: enabled, url: tab?.url, supportedPatterns: AI_SITES, permitted, probe });
+  const el = $("privacy-status");
+  el.textContent = st.message;
+  el.className = `shield ${st.level}`;
+  $("not-covered").replaceChildren(...NOT_COVERED.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
+}
+
 async function init(): Promise<void> {
   const s = await settings();
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -61,6 +87,7 @@ async function init(): Promise<void> {
     const r = await chrome.runtime.sendMessage({ type: "report-tab", tabId: tab?.id });
     $("report-msg").textContent = r.message ?? r.error ?? "";
   });
+  await renderShield(s.modules.privacy_shield, tab);
   const gh = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)/.exec(tab?.url ?? "");
   if (gh && s.modules.supply_chain) {
     $("supply").hidden = false;

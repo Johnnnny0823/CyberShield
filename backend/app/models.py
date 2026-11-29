@@ -301,6 +301,29 @@ class Event(TenantScoped, Base):
     __table_args__ = (UniqueConstraint("tenant_id", "fingerprint"),)
 
 
+class IntelFeed(Base):
+    """A real threat-intelligence feed (ADR-038): provenance, licence, freshness. Read-only for the app role."""
+
+    __tablename__ = "intel_feeds"
+    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    title: Mapped[str] = mapped_column(Text)
+    source_url: Mapped[str] = mapped_column(Text)
+    license: Mapped[str] = mapped_column(Text)
+    retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    latest_period: Mapped[str] = mapped_column(String(20))
+    sha256: Mapped[str] = mapped_column(String(64))
+    rows: Mapped[int] = mapped_column(Integer)
+    max_age_days: Mapped[int] = mapped_column(Integer)
+
+
+class IntelDomain(Base):
+    __tablename__ = "intel_domains"
+    domain: Mapped[str] = mapped_column(String(253), primary_key=True)
+    feed: Mapped[str] = mapped_column(ForeignKey("intel_feeds.name", ondelete="CASCADE"), primary_key=True)
+    category: Mapped[str] = mapped_column(String(40))
+    period: Mapped[str] = mapped_column(String(20))
+
+
 class DevicePairingCode(TenantScoped, Base):
     """One-time, 10-minute code the extension exchanges for a device token (K7): no long token is copied around."""
 

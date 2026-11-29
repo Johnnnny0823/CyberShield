@@ -19,6 +19,7 @@ from app.config import get_settings
 from app.db import get_db
 from app.deps import Ctx, current_ctx, not_found, writer
 from app.findings_service import persist
+from app.intel_feeds import enrich
 from app.models import Analysis, Finding, ScanJob
 from app.routers.assets import get_asset
 from app.routers.findings import finding_brief
@@ -96,7 +97,7 @@ def read_analysis(analysis_id: uuid.UUID, ctx: Ctx = Depends(current_ctx), db: S
 @router.post("/message", status_code=201)
 def submit_message(body: MessageIn, ctx: Ctx = Depends(writer("analyst")), db: Session = Depends(get_db)):
     asset = _asset(db, ctx, body.asset_id)
-    result = analyze_message(body.text, body.sender, body.channel)
+    result = enrich(db, analyze_message(body.text, body.sender, body.channel))  # + real intel (ADR-038)
     a = persist(
         db,
         tenant_id=ctx.tenant_id,
