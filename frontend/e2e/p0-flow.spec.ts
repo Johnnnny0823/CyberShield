@@ -157,5 +157,24 @@ test("tenant isolation in the UI: company B cannot open company A's finding", as
 test("responsive layout renders on a phone viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page);
-  await expect(page.getByRole("navigation", { name: "主選單" })).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "主選單" });
+  const toggle = page.getByRole("button", { name: "展開選單" });
+  // collapsed by default so the page content is the first thing on screen
+  await expect(nav).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toContainText("總覽");
+  await expect(page.getByRole("heading", { name: "資安總覽" })).toBeInViewport();
+  await toggle.click();
+  await expect(nav).toBeVisible();
+  await nav.getByRole("link", { name: "事件知識庫" }).click();
+  await expect(page).toHaveURL(/\/knowledge$/);
+  await expect(nav).toBeHidden();
+  await expect(page.getByRole("button", { name: "展開選單" })).toContainText("事件知識庫");
+  await page.getByRole("button", { name: "展開選單" }).click();
+  await page.keyboard.press("Escape");
+  await expect(nav).toBeHidden();
+  // desktop: always expanded, no toggle
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(nav).toBeVisible();
+  await expect(page.getByRole("button", { name: /展開選單|收合選單/ })).toBeHidden();
 });

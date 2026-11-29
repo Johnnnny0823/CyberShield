@@ -35,6 +35,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
   const [checked, setChecked] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false); // mobile only; desktop always shows the nav (CSS)
   const isLogin = path.startsWith("/login");
 
   useEffect(() => {
@@ -45,8 +46,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       .finally(() => setChecked(true));
   }, [isLogin, router, path]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
   if (isLogin) return <>{children}</>;
   if (!checked || !me) return <Loading label="確認登入狀態…" />;
+
+  const current = NAV.find((n) => (n.href === "/" ? path === "/" : path.startsWith(n.href)));
 
   async function logout() {
     await post("/api/auth/logout");
@@ -64,18 +74,35 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <MeContext.Provider value={me}>
       <div className="shell">
         <aside className="sidebar">
-          <div className="brand">
-            <span className="logo" aria-hidden>
-              ◆
-            </span>
-            CyberShield AI
+          <div className="brand-row">
+            <div className="brand">
+              <span className="logo" aria-hidden>
+                ◆
+              </span>
+              CyberShield AI
+            </div>
+            <button
+              type="button"
+              className="menu-toggle"
+              aria-expanded={menuOpen}
+              aria-controls="main-nav"
+              aria-label={menuOpen ? "收合選單" : "展開選單"}
+              onClick={() => setMenuOpen(!menuOpen)}
+            >
+              <span>{current?.label ?? "選單"}</span>
+              <span className="menu-icon" aria-hidden>
+                {menuOpen ? "✕" : "☰"}
+              </span>
+            </button>
           </div>
-          <nav aria-label="主選單">
+          <nav id="main-nav" aria-label="主選單" className={menuOpen ? "open" : ""}>
             {NAV.map((n) => (
               <Link
                 key={n.href}
                 href={n.href}
-                className={(n.href === "/" ? path === "/" : path.startsWith(n.href)) ? "active" : ""}
+                className={n === current ? "active" : ""}
+                aria-current={n === current ? "page" : undefined}
+                onClick={() => setMenuOpen(false)}
               >
                 {n.label}
               </Link>

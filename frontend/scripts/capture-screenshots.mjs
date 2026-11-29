@@ -75,5 +75,7 @@ await ctx.close();
 const m = await session({ width: 390, height: 844 }, true);
 await shot(m.page, "09-mobile-dashboard", "/", { wait: (p) => p.getByRole("heading", { name: "資安總覽" }).waitFor() });
 await shot(m.page, "10-mobile-knowledge", "/knowledge", { wait: (p) => p.getByTestId("tw-row").first().waitFor({ timeout: 15000 }) });
+await m.page.getByRole("button", { name: "展開選單" }).click();
+await shot(m.page, "11-mobile-menu-open", null, { wait: (p) => p.getByRole("navigation", { name: "主選單" }).waitFor() });
 await m.ctx.close();
 await browser.close();

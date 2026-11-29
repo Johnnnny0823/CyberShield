@@ -31,7 +31,11 @@ pre { white-space: pre-wrap; word-break: break-all; background: #f0f3f7; padding
 
 .shell { display: flex; min-height: 100vh; }
 .sidebar { width: 236px; background: var(--side); color: var(--side-ink); padding: 18px 12px; flex-shrink: 0; display: flex; flex-direction: column; }
+.brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .brand { font-weight: 700; font-size: 1.1rem; color: #fff; padding: 4px 10px 18px; }
+.menu-toggle { display: none; align-items: center; gap: 8px; background: transparent; color: var(--side-ink); border: 1px solid #2c4270; border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 0.9rem; cursor: pointer; }
+.menu-toggle:focus-visible { outline: 2px solid #5aa0ff; outline-offset: 2px; }
+.menu-icon { font-size: 1.1rem; line-height: 1; }
 .logo { color: #5aa0ff; margin-right: 6px; }
 .sidebar nav { display: flex; flex-direction: column; gap: 2px; }
 .sidebar nav a { color: var(--side-ink); padding: 8px 10px; border-radius: 6px; }
@@ -41,6 +45,7 @@ pre { white-space: pre-wrap; word-break: break-all; background: #f0f3f7; padding
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .topbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 24px; background: var(--panel); border-bottom: 1px solid var(--line); gap: 12px; flex-wrap: wrap; }
 .topbar .tenant, .topbar .user { display: flex; align-items: center; gap: 10px; }
+.topbar .btn { white-space: nowrap; flex-shrink: 0; }
 .content { padding: 22px 24px 48px; max-width: 1280px; width: 100%; }
 
 .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
@@ -115,8 +120,12 @@ textarea.code { font-family: ui-monospace, Consolas, monospace; font-size: 0.85r
 
 @media (max-width: 900px) {
   .shell { flex-direction: column; }
-  .sidebar { width: 100%; }
-  .sidebar nav { flex-direction: row; flex-wrap: wrap; }
+  .sidebar { width: 100%; padding: 8px 12px; position: sticky; top: 0; z-index: 20; }
+  .brand { padding: 4px 4px; }
+  .menu-toggle { display: inline-flex; }
+  .sidebar nav { display: none; padding: 6px 0 4px; }
+  .sidebar nav.open { display: flex; }
+  .sidebar nav a { padding: 11px 10px; }
   .sidebar-note { display: none; }
   .grid.cols-4, .grid.cols-3, .grid.cols-2 { grid-template-columns: 1fr 1fr; }
   .content { padding: 16px; }

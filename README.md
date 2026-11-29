@@ -18,11 +18,12 @@
 | **事件與關聯圖** | **企業聯防（研究原型）** |
 | ![事件與關聯](docs/screenshots/07-events-graph.png) | ![企業聯防](docs/screenshots/08-federation.png) |
 
-手機版（響應式網頁，非 PWA，見下方說明）：
+手機版（響應式網頁，非 PWA，見下方說明；導覽列預設收合，按右上角按鈕展開）：
 
 <p>
 <img src="docs/screenshots/09-mobile-dashboard.png" alt="手機版總覽" width="260">
 <img src="docs/screenshots/10-mobile-knowledge.png" alt="手機版知識庫" width="260">
+<img src="docs/screenshots/11-mobile-menu-open.png" alt="手機版選單展開" width="260">
 </p>
 
 ## 系統架構
@@ -196,7 +197,6 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 - 稽核雜湊鏈：並行分叉已修正（advisory lock），但擁有資料庫管理者權限者仍可重寫整條鏈。
 - 瀏覽器擴充功能：ScamLens 只在使用者按下時分析；AI Privacy Shield 依賴各 AI 網站的 DOM；未經 Chrome Web Store 審查。
 - 事件知識庫的原文段落很小（21 段、6 案）；臺灣案例以新聞全文為準，未直接查閱公開資訊觀測站原文。1,550 起時間軸事件為第三方彙整（ipas-quiz，經營者同意），本專案未逐筆查證，統計只反映公開報導。
-- 手機版導覽列目前直接展開、佔掉第一個畫面，尚未做收合選單。
 - Security Lab 與 H2／H4 共用作者自寫資料，不是獨立驗證。
 - 其餘系統自身弱點見 [SELF_SECURITY_AUDIT](docs/SELF_SECURITY_AUDIT.md)（K1–K10）。
 
