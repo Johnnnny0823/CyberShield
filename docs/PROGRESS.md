@@ -2,6 +2,24 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-30 — v0.1.1-alpha 標記與 Future Roadmap 文件整理
+
+**標記**
+- 確認工作區乾淨、`HEAD` 等於 `origin/main` 等於 `dc26513`；`590787d..HEAD` 期間 `backend/` 與 `docs/HOLDOUT_FREEZE.md` 沒有變更（凍結規則未動）。
+- 建立 annotated tag `v0.1.1-alpha` → `dc26513` 並推送。
+- `git ls-remote --tags origin` 確認：`v0.1.1-alpha^{}` = `dc26513`、`v0.1.0-alpha^{}` = `590787d`（未移動）。
+- 本階段功能開發結束。
+
+**文件（只改文件）**
+- ROADMAP 改版：願景、狀態標籤、近／中／長期、A–H 逐項狀態；校正歷史切片的過時未完成項。
+- FUTURE_RESEARCH：四條候選碩士研究方向、A–H 主題研究規格。
+- README：開發初衷、Future Roadmap、Potential Research Directions。
+- 寫標籤前先查證：
+  - **沒有實作**：ATT&CK 對應、SBOM、CI、property-based 測試框架、SECURITY.md、稽核報告匯出；
+  - **有實作**：稽核紀錄外部錨定（K6）；
+  - 知識庫檢索為 pg_trgm＋全文檢索（ADR-027）。
+- 沒有新增實驗數據或文獻引用。
+
 ## 2026-11-30 — v0.1.0-alpha 發行前驗收（Final Release Acceptance）
 
 - 範圍：不新增大型功能、不調整凍結規則（`HOLDOUT_FREEZE.md` 未動）。

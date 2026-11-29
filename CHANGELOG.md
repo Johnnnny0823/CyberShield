@@ -2,9 +2,20 @@
 
 格式參考 [Keep a Changelog](https://keepachangelog.com/)；版本號依語意化版本（alpha 期間不保證相容）。
 
-## [Unreleased] — 2026-11-30 — v0.1.0-alpha 發行前驗收
+## [Unreleased]
 
-既有的 `v0.1.0-alpha` tag 指向 `590787d`，**不含**以下修正；依專案擁有者決定保留為歷史版本、不移動。以下修正預定在真實 Chrome 手動驗收（`docs/CHROME_MANUAL_ACCEPTANCE.md`）通過並經擁有者確認後，標記為 **v0.1.1-alpha**。
+### 文件
+
+- Future Roadmap 與研究方向整理：
+  - `docs/ROADMAP.md` 改版，加入長期願景與狀態標籤（Implemented／Experimental／Planned／Future Research／Pending External Validation）、近／中／長期時程、A–H 主題逐項狀態；
+  - 校正歷史切片的過時未完成項（S2、S10），並更新「不做」清單；
+  - `docs/FUTURE_RESEARCH.md` 新增四條候選碩士研究方向（研究問題、現有基礎、未解決限制、評估方法）與 A–H 主題研究規格；
+  - README 新增開發初衷、Future Roadmap 與 Potential Research Directions。
+- 只更新文件，沒有修改程式碼或凍結的保留集規則；研究構想未宣稱為成果或具原創性。
+
+## [v0.1.1-alpha] — 2026-11-30 — v0.1.0-alpha 發行前驗收
+
+Tag `v0.1.1-alpha` 指向 `dc26513`。既有 `v0.1.0-alpha`（`590787d`）**不含**以下修正，依專案擁有者決定保留為歷史版本、不移動。真實 Chrome 手動驗收第 1–8 步通過（`docs/CHROME_MANUAL_ACCEPTANCE.md`）。
 
 ### 修正：正式版權限設定錯誤（發行阻斷，已修）
 
