@@ -4,6 +4,8 @@ import { analyzePage, overall, type PageSnapshot } from "./lib/page";
 import { parseUrl } from "./lib/url";
 import type { Finding } from "./lib/rules";
 import { DEFAULT_SETTINGS, AI_SITES, type Settings } from "./settings";
+import { RULE_ID_BASE, buildBlockRules, matchHost, verifyBundle, type IntelBundle, type IntelMeta } from "./lib/intel";
+import { finding as mkFinding } from "./lib/rules";
 
 declare const __TEST__: boolean;
 const VERSION = chrome.runtime.getManifest().version;
@@ -56,12 +58,72 @@ async function analyzeTab(tabId: number): Promise<TabResult> {
   } catch {
     /* non-http pages */
   }
+  // On-demand 165 match (ADR-040): local copy only, no network request, no new permission.
+  try {
+    const hit = matchHost(await intelSet(), new URL(snap.url).hostname);
+    if (hit) findings.unshift(mkFinding("INTEL-TW165-DOMAIN", `165 停止解析清單：${hit}`));
+  } catch {
+    /* non-http pages */
+  }
   const out: TabResult = { url: snap.url, site, level: overall(findings), findings, analyzedAt: new Date().toISOString() };
   await chrome.storage.session.set({ [`tab:${tabId}`]: out });
   await chrome.action.setBadgeText({ tabId, text: out.level === "high" ? "!" : out.level === "medium" ? "?" : "" });
   await chrome.action.setBadgeBackgroundColor({ tabId, color: out.level === "high" ? "#c0392b" : "#b9770e" });
   return out;
 }
+
+// ----------------------------------------------------------------------------- 165 intel sync (ADR-040)
+let intelCache: { sha: string; set: Set<string> } | null = null;
+
+async function intelSet(): Promise<Set<string>> {
+  const { intelMeta, intelDomains } = await chrome.storage.local.get(["intelMeta", "intelDomains"]);
+  const sha = (intelMeta as IntelMeta | undefined)?.sha256 ?? "";
+  if (!intelCache || intelCache.sha !== sha) intelCache = { sha, set: new Set((intelDomains as string[] | undefined) ?? []) };
+  return intelCache.set;
+}
+
+async function applyBlocking(enabled: boolean): Promise<number> {
+  if (!chrome.declarativeNetRequest) return 0; // optional permission not granted
+  const existing = (await chrome.declarativeNetRequest.getDynamicRules()).filter((r) => r.id >= RULE_ID_BASE).map((r) => r.id);
+  const domains = ((await chrome.storage.local.get("intelDomains")).intelDomains as string[] | undefined) ?? [];
+  const { rules } = enabled ? buildBlockRules(domains) : { rules: [] };
+  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: existing, addRules: rules });
+  return rules.length;
+}
+
+export async function syncIntel(): Promise<{ ok: boolean; message: string }> {
+  const s = await getSettings();
+  if (!s.apiBase || !s.deviceToken) return { ok: false, message: "尚未連線 Dashboard（請先用綁定碼連線）" };
+  const prev = (await chrome.storage.local.get("intelMeta")).intelMeta as IntelMeta | undefined;
+  const r = await fetch(`${s.apiBase.replace(/\/+$/, "")}/api/browser/intel-bundle`, {
+    headers: { Authorization: `Bearer ${s.deviceToken}`, ...(prev?.etag ? { "If-None-Match": prev.etag } : {}) },
+    credentials: "omit",
+  });
+  if (r.status === 304 && prev) {
+    await chrome.storage.local.set({ intelMeta: { ...prev, synced_at: new Date().toISOString() } });
+    await applyBlocking(s.intelBlock);
+    return { ok: true, message: "情資已是最新" };
+  }
+  if (!r.ok) return { ok: false, message: r.status === 404 ? "伺服器尚未匯入 165 情資" : `同步失敗（${r.status}）` };
+  const b = (await r.json()) as IntelBundle;
+  const problem = await verifyBundle(b);
+  if (problem) return { ok: false, message: `已拒絕下載的情資：${problem}` }; // keep the previous copy
+  const { rules, skipped } = buildBlockRules(b.domains);
+  const meta: IntelMeta = {
+    title: b.title, source_url: b.source_url, license: b.license, retrieved_at: b.retrieved_at,
+    latest_period: b.latest_period, max_age_days: b.max_age_days, count: b.count, sha256: b.sha256,
+    etag: r.headers.get("ETag") ?? "", synced_at: new Date().toISOString(), rules: rules.length, skipped_non_ascii: skipped,
+  };
+  await chrome.storage.local.set({ intelDomains: b.domains, intelMeta: meta });
+  intelCache = null;
+  await applyBlocking(s.intelBlock);
+  return { ok: true, message: `已同步 ${b.count.toLocaleString()} 個網域` };
+}
+
+chrome.alarms?.create("intel-sync", { periodInMinutes: 12 * 60 });
+chrome.alarms?.onAlarm.addListener((a) => {
+  if (a.name === "intel-sync") void syncIntel().catch(() => undefined);
+});
 
 /** Minimal event: module, registered domain, rule IDs, short redacted hints or counts. Never page text or prompts. */
 export function buildEvent(module: string, site: string, findings: { rule_id: string; detail?: string }[], counts: Record<string, number> = {}) {
@@ -129,9 +191,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         }
         return { ok: true };
       }
-      case "settings-changed":
+      case "settings-changed": {
         await registerPrivacyScripts();
+        const st = await getSettings();
+        await applyBlocking(st.intelBlock);
         return { ok: true };
+      }
+      case "intel-sync":
+        return await syncIntel();
       default:
         return { error: "unknown message" };
     }
@@ -145,4 +212,5 @@ if (__TEST__) {
   (globalThis as unknown as Record<string, unknown>).__csReport = report;
   (globalThis as unknown as Record<string, unknown>).__csBuildEvent = buildEvent;
   (globalThis as unknown as Record<string, unknown>).__csRegister = registerPrivacyScripts;
+  (globalThis as unknown as Record<string, unknown>).__csSyncIntel = syncIntel;
 }

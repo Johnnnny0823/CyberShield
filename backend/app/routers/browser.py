@@ -6,6 +6,7 @@ already-redacted evidence; the server takes title/severity/recommendation from f
 accepted: the schema forbids extra fields and bounds every string.
 """
 
+import hashlib
 import json
 import re
 import uuid
@@ -229,3 +230,44 @@ def report_event(body: BrowserEventIn, authorization: str | None = Header(None),
     )
     db.commit()
     return {"analysis_id": str(a.id), "accepted": len(drafts)}
+
+
+# ----------------------------------------------------------------------------- intel bundle for the extension (ADR-040)
+@router.get("/api/browser/intel-bundle")
+def intel_bundle(
+    authorization: str | None = Header(default=None),
+    if_none_match: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    """Public government open data (165 fraud domains) for the extension's local matching / opt-in blocking.
+
+    Authenticated by a device token only to limit abuse; it contains NO tenant data. The extension never sends
+    browsing history: matching happens inside the browser. `sha256` lets the extension detect a truncated or
+    corrupted download (it is not a signature; authenticity relies on TLS to the company's own server).
+    """
+    from fastapi.responses import JSONResponse, Response
+
+    from app.models import IntelDomain, IntelFeed
+
+    _resolve(db, authorization)
+    feed = db.get(IntelFeed, "tw165")
+    if feed is None:
+        raise HTTPException(404, "伺服器尚未匯入 165 情資")
+    domains = sorted(db.scalars(select(IntelDomain.domain).where(IntelDomain.feed == "tw165")))
+    digest = hashlib.sha256("\n".join(domains).encode()).hexdigest()
+    etag = f'"{digest}"'
+    if if_none_match == etag:
+        return Response(status_code=304, headers={"ETag": etag})
+    body = {
+        "feed": "tw165",
+        "title": feed.title,
+        "source_url": feed.source_url,
+        "license": feed.license,
+        "retrieved_at": feed.retrieved_at.isoformat(),
+        "latest_period": feed.latest_period,
+        "max_age_days": feed.max_age_days,
+        "count": len(domains),
+        "sha256": digest,
+        "domains": domains,
+    }
+    return JSONResponse(body, headers={"ETag": etag, "Cache-Control": "no-cache"})

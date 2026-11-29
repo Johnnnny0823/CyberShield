@@ -20,6 +20,7 @@
   "URL-LOOKALIKE": {"module": "scamlens", "severity": "high", "title": "疑似仿冒品牌網域", "recommendation": "不要輸入帳密；改用書籤或自行輸入官方網址。"},
   "URL-BRAND-IN-SUBDOMAIN": {"module": "scamlens", "severity": "high", "title": "非官方網域中出現品牌字樣", "recommendation": "以註冊網域判斷真偽；不要輸入帳密。"},
   "INTEL-DOMAIN-MATCH": {"module": "scamlens", "severity": "high", "title": "網域命中本地威脅情資（fixture）", "recommendation": "離開此頁並通知資安窗口。"},
+  "INTEL-TW165-DOMAIN": {"module": "scamlens", "severity": "high", "title": "此網站列在 165 反詐騙「遭停止解析涉詐網站」", "recommendation": "立即離開，不要輸入任何資料；必要時撥打 165 諮詢。"},
   "MSG-URGENCY": {"module": "scamlens", "severity": "medium", "title": "頁面製造急迫感", "recommendation": "先暫停，透過官方管道確認。"},
   "MSG-CREDENTIAL-REQUEST": {"module": "scamlens", "severity": "high", "title": "頁面要求提供帳密或敏感資料", "recommendation": "不要提供；正規機構不會以此方式索取。"},
   "MSG-PAYMENT-PRESSURE": {"module": "scamlens", "severity": "medium", "title": "頁面涉及匯款或付款要求", "recommendation": "以已知聯絡方式向對方確認。"},

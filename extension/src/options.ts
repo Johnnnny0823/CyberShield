@@ -130,6 +130,13 @@ async function init(): Promise<void> {
     }
   });
 
+  $<HTMLInputElement>("intelBlock").checked = s.intelBlock;
+  $("intel-sync").addEventListener("click", async () => {
+    $("intel-msg").textContent = "同步中…";
+    const r = await chrome.runtime.sendMessage({ type: "intel-sync" });
+    $("intel-msg").textContent = r.message ?? r.error ?? "";
+  });
+
   $("save").addEventListener("click", async () => {
     // Permission requests must happen inside this click handler (user gesture).
     const modules = { ...s.modules };
@@ -152,6 +159,16 @@ async function init(): Promise<void> {
     const apiBase = $<HTMLInputElement>("apiBase").value.trim();
     if (apiBase && !originPattern(apiBase)) $("saved").textContent = "API 網址格式錯誤";
     if (modules.extension_guardian) perms.push("management");
+    let intelBlock = $<HTMLInputElement>("intelBlock").checked;
+    if (intelBlock && !s.intelBlock) {
+      const ok = confirm(
+        "啟用後，瀏覽器會直接擋下 165「遭停止解析涉詐網站」清單上的網站（顯示「已封鎖」頁面）。\n\n" +
+          "比對完全在瀏覽器內完成，CyberShield 看不到你造訪了哪些網站，也不會傳送瀏覽紀錄。\n" +
+          "Chrome 會要求你授權「封鎖網頁內容」。是否同意？",
+      );
+      if (ok) perms.push("declarativeNetRequest");
+      else intelBlock = false;
+    }
     $("saved").textContent = "";
     if (origins.length || perms.length) {
       const ok = await chrome.permissions.request({ origins, permissions: perms });
@@ -159,6 +176,7 @@ async function init(): Promise<void> {
         $("saved").textContent = "未取得所需權限，相關模組維持關閉。";
         modules.privacy_shield = false;
         modules.extension_guardian = false;
+        intelBlock = false;
       }
     }
     if (!modules.extension_guardian && (await chrome.permissions.contains({ permissions: ["management"] }))) {
@@ -173,6 +191,7 @@ async function init(): Promise<void> {
       deviceToken: $<HTMLInputElement>("deviceToken").value.trim(),
       autoReport: $<HTMLInputElement>("autoReport").checked,
       customRules: rules,
+      intelBlock,
     };
     await chrome.storage.local.set({ settings: next });
     await chrome.runtime.sendMessage({ type: "settings-changed" });

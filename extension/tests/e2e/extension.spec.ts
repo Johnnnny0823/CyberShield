@@ -1,6 +1,7 @@
 // Extension E2E: loads the TEST build (dist-test) into Chromium. A local server provides fixture pages and a mock
 // CyberShield API that records exactly what the extension sends, so we can assert what never leaves the browser.
 import { chromium, expect, test, type BrowserContext, type Worker } from "@playwright/test";
+import { createHash } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,6 +19,7 @@ let port = 0;
 const received: { url: string; body: string }[] = [];
 let context: BrowserContext;
 let sw: Worker;
+let bigBundle = false;
 
 test.beforeAll(async () => {
   server = createServer((req, res) => {
@@ -25,6 +27,23 @@ test.beforeAll(async () => {
     req.on("data", (c) => (body += c));
     req.on("end", () => {
       received.push({ url: req.url ?? "", body });
+      if (req.url === "/api/browser/intel-bundle") {
+        if (req.headers.authorization !== "Bearer csdt_intel_test") {
+          res.writeHead(401).end();
+          return;
+        }
+        const domains = bigBundle
+          ? Array.from({ length: 96_707 }, (_, i) => `fraud-${i.toString(36)}.example`).concat(["blocked-site.example", "listed-only.example"]).sort()
+          : ["blocked-site.example", "listed-only.example"];
+        const sha256 = createHash("sha256").update(domains.join("\n")).digest("hex");
+        if (req.headers["if-none-match"] === `"${sha256}"`) {
+          res.writeHead(304).end();
+          return;
+        }
+        res.writeHead(200, { "Content-Type": "application/json", ETag: `"${sha256}"` });
+        return res.end(JSON.stringify({ feed: "tw165", title: "t", source_url: "s", license: "l", retrieved_at: new Date().toISOString(),
+          latest_period: "11510", max_age_days: 45, count: domains.length, sha256, domains }));
+      }
       if (req.url === "/api/browser/pair") {
         const ok = JSON.parse(body || "{}").code === "ABCD-EFGH";
         res.writeHead(ok ? 201 : 401, { "Content-Type": "application/json" });
@@ -82,8 +101,9 @@ const MODULES = { scamlens: true, privacy_shield: true, web_agent_shield: true, 
 test("manifest requests no host permissions by default (production build)", async () => {
   const prod = JSON.parse(readFileSync(path.resolve(__dirname, "../../dist/manifest.json"), "utf8"));
   expect(prod.host_permissions).toBeUndefined();
-  expect(prod.permissions.sort()).toEqual(["activeTab", "scripting", "storage"]);
-  expect(prod.optional_permissions).toEqual(["management"]);
+  expect(prod.permissions.sort()).toEqual(["activeTab", "alarms", "scripting", "storage"]);
+  // blocking known fraud sites is opt-in: declarativeNetRequest is only an optional permission (ADR-040)
+  expect(prod.optional_permissions.sort()).toEqual(["declarativeNetRequest", "management"]);
   expect(prod.content_scripts).toBeUndefined();
   // Chrome Web Store: least privilege applies to optional permissions too -> no broad host patterns at all
   for (const p of prod.optional_host_permissions) expect(p).not.toMatch(/^(\*|https?):\/\/\*\//);
@@ -192,4 +212,70 @@ test("pairing code connects the extension without copying a long token (K7)", as
   expect(stored.deviceToken).toBe("csdt_paired_token_for_test");
   expect(received.some((r) => r.url === "/api/browser/pair" && r.body.includes("ABCD-EFGH"))).toBe(true);
   await page.close();
+});
+
+test("165 intel: local match on demand, opt-in blocking inside the browser, no browsing data sent (ADR-040)", async () => {
+  await configure({ modules: MODULES, apiBase: `http://127.0.0.1:${port}`, deviceToken: "csdt_intel_test", intelBlock: false });
+  const before = received.length;
+  const sync = await sw.evaluate(() => (globalThis as unknown as { __csSyncIntel: () => Promise<{ ok: boolean; message: string }> }).__csSyncIntel());
+  expect(sync.ok).toBe(true);
+  const again = await sw.evaluate(() => (globalThis as unknown as { __csSyncIntel: () => Promise<{ message: string }> }).__csSyncIntel());
+  expect(again.message).toContain("最新"); // ETag → 304, nothing re-downloaded
+  // what left the browser: only bundle requests, never a visited URL
+  for (const r of received.slice(before)) expect(r.url).toBe("/api/browser/intel-bundle");
+
+  // 1) on demand (blocking off): ScamLens reports the listed site
+  const page = await context.newPage();
+  await page.goto(`http://listed-only.example:${port}/benign.html`);
+  const result = await sw.evaluate(async (url) => {
+    const [tab] = await chrome.tabs.query({ url: url + "*" });
+    return (globalThis as unknown as { __csAnalyzeTab: (id: number) => Promise<{ level: string; findings: { rule_id: string }[] }> }).__csAnalyzeTab(tab.id!);
+  }, `http://listed-only.example:${port}/benign.html`);
+  expect(result.findings.map((f) => f.rule_id)).toContain("INTEL-TW165-DOMAIN");
+  expect(result.level).toBe("high");
+
+  // 2) opt-in blocking: declarativeNetRequest rules block the listed site (and its sub-domains)
+  await configure({ modules: MODULES, apiBase: `http://127.0.0.1:${port}`, deviceToken: "csdt_intel_test", intelBlock: true });
+  await sw.evaluate(() => chrome.runtime.sendMessage({ type: "settings-changed" }).catch(() => undefined));
+  await sw.evaluate(() => (globalThis as unknown as { __csSyncIntel: () => Promise<unknown> }).__csSyncIntel());
+  const rules = await sw.evaluate(() => chrome.declarativeNetRequest.getDynamicRules());
+  expect(rules.length).toBe(1);
+  await expect(page.goto(`http://www.blocked-site.example:${port}/benign.html`)).rejects.toThrow(/ERR_BLOCKED_BY_CLIENT/);
+  const other = await context.newPage();
+  expect((await other.goto(`http://not-listed.example:${port}/benign.html`))?.ok()).toBe(true); // unrelated sites still load
+  await other.close();
+
+  // 3) turning it off removes the rules
+  await configure({ modules: MODULES, apiBase: `http://127.0.0.1:${port}`, deviceToken: "csdt_intel_test", intelBlock: false });
+  await sw.evaluate(() => (globalThis as unknown as { __csSyncIntel: () => Promise<unknown> }).__csSyncIntel());
+  expect(await sw.evaluate(() => chrome.declarativeNetRequest.getDynamicRules())).toEqual([]);
+  await page.close();
+});
+
+test("165 intel at real scale (96,707 domains): sync + rule install time and blocking still works", async () => {
+  bigBundle = true;
+  await sw.evaluate(() => chrome.storage.local.remove(["intelMeta", "intelDomains"]));
+  await configure({ modules: MODULES, apiBase: `http://127.0.0.1:${port}`, deviceToken: "csdt_intel_test", intelBlock: true });
+  const t = await sw.evaluate(async () => {
+    const t0 = performance.now();
+    const r = await (globalThis as unknown as { __csSyncIntel: () => Promise<{ ok: boolean }> }).__csSyncIntel();
+    const ms = performance.now() - t0;
+    const rules = (await chrome.declarativeNetRequest.getDynamicRules()).length;
+    const bytes = await chrome.storage.local.getBytesInUse(["intelDomains", "intelMeta"]);
+    return { ok: r.ok, ms, rules, bytes };
+  });
+  bigBundle = false;
+  console.log(`INTEL_SCALE ${JSON.stringify(t)}`);
+  expect(t.ok).toBe(true);
+  expect(t.rules).toBe(Math.ceil(96_709 / 1000));
+  const page = await context.newPage();
+  await expect(page.goto(`http://blocked-site.example:${port}/benign.html`)).rejects.toThrow(/ERR_BLOCKED_BY_CLIENT/);
+  const other = await context.newPage();
+  const t0 = Date.now();
+  expect((await other.goto(`http://not-listed.example:${port}/benign.html`))?.ok()).toBe(true);
+  console.log(`INTEL_NAV_MS ${Date.now() - t0}`);
+  await configure({ modules: MODULES, intelBlock: false });
+  await sw.evaluate(() => chrome.runtime.sendMessage({ type: "settings-changed" }).catch(() => undefined));
+  await page.close();
+  await other.close();
 });

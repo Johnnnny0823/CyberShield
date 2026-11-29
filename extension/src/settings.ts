@@ -9,6 +9,7 @@ export interface Settings {
   dashboardBase: string; // e.g. http://127.0.0.1:3000, for "send to Scanner"
   autoReport: boolean; // privacy events: report counts automatically
   customRules: CustomRule[];
+  intelBlock: boolean; // opt-in: block known 165 fraud domains with declarativeNetRequest (ADR-040)
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -18,6 +19,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dashboardBase: "",
   autoReport: false,
   customRules: [],
+  intelBlock: false,
 };
 
 /** AI chat sites where Privacy Shield runs, after the user grants this optional host permission. */

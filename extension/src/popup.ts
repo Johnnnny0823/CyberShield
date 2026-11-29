@@ -1,4 +1,5 @@
 import type { TabResult } from "./background";
+import { describe as describeIntel, type IntelMeta } from "./lib/intel";
 import { NOT_COVERED, matchesPattern, shieldStatus } from "./lib/shieldstatus";
 import { AI_SITES, DEFAULT_SETTINGS, type Settings } from "./settings";
 
@@ -88,6 +89,11 @@ async function init(): Promise<void> {
     $("report-msg").textContent = r.message ?? r.error ?? "";
   });
   await renderShield(s.modules.privacy_shield, tab);
+  const { intelMeta } = await chrome.storage.local.get("intelMeta");
+  const st = describeIntel((intelMeta as IntelMeta | undefined) ?? null, s.intelBlock);
+  const el = $("intel-status");
+  el.textContent = st.message;
+  el.className = `shield ${st.level === "ok" ? "protected" : st.level}`;
   const gh = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)/.exec(tab?.url ?? "");
   if (gh && s.modules.supply_chain) {
     $("supply").hidden = false;

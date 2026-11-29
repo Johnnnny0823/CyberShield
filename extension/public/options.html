@@ -20,6 +20,10 @@
     <label>Dashboard 網址 <input id="dashboardBase" type="url" placeholder="http://127.0.0.1:3000"></label>
     <label>綁定碼 <input id="pairCode" type="text" autocomplete="off" placeholder="XXXX-XXXX" maxlength="12"></label>
     <button id="pair" type="button">用綁定碼連線</button> <span id="pair-msg" role="status"></span>
+    <h3>165 涉詐網域情資</h3>
+    <p class="hint">連線後會從你公司的 CyberShield 伺服器下載警政署公開的「遭停止解析涉詐網站」清單（政府開放資料），存在本機。按「分析此頁」時會比對；你的瀏覽紀錄不會被送出。</p>
+    <label><input id="intelBlock" type="checkbox"> 自動封鎖清單上的網站（需要額外授權「封鎖網頁內容」；比對在瀏覽器內完成，擴充功能看不到你造訪了哪些網站）</label>
+    <button id="intel-sync" type="button">立即同步情資</button> <span id="intel-msg" role="status"></span>
     <details>
       <summary>進階：直接貼上權杖</summary>
       <label>裝置權杖 <input id="deviceToken" type="password" autocomplete="off" placeholder="csdt_..."></label>

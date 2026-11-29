@@ -5,6 +5,8 @@ from app import __version__
 from app.config import get_settings
 from app.security import configure_logging
 
+BROWSER_CORS_PATHS = ("/api/browser/events", "/api/browser/pair", "/api/browser/intel-bundle")
+
 
 def create_app() -> FastAPI:
     settings = get_settings()
@@ -64,12 +66,13 @@ def create_app() -> FastAPI:
     async def browser_events_cors(request: Request, call_next):
         """CORS only for the write-only browser event endpoint (no cookies; bearer device token)."""
         origin = request.headers.get("origin", "")
-        if request.url.path not in ("/api/browser/events", "/api/browser/pair") or not _extension_origin_ok(origin):
+        if request.url.path not in BROWSER_CORS_PATHS or not _extension_origin_ok(origin):
             return await call_next(request)
         cors = {
             "Access-Control-Allow-Origin": origin,
-            "Access-Control-Allow-Methods": "POST",
-            "Access-Control-Allow-Headers": "Authorization, Content-Type",
+            "Access-Control-Allow-Methods": "GET, POST",
+            "Access-Control-Allow-Headers": "Authorization, Content-Type, If-None-Match",
+            "Access-Control-Expose-Headers": "ETag",
             "Access-Control-Max-Age": "600",
             "Vary": "Origin",
         }

@@ -31,8 +31,10 @@ const manifest = {
   description: "釣魚與詐騙網頁分析、AI 輸入敏感資料提醒。分析在本機進行。研究原型，不保證安全。",
   minimum_chrome_version: "116",
   // Least privilege (ADR-024): no host permissions by default. activeTab = only the tab the user clicked on.
-  permissions: ["activeTab", "scripting", "storage"],
-  optional_permissions: ["management"],
+  // alarms: periodic 165 intel sync (no install warning). declarativeNetRequest is OPTIONAL: requested only when the
+  // user enables "block known fraud sites" (ADR-040); the test build grants it up front so Playwright needs no prompt.
+  permissions: ["activeTab", "scripting", "storage", "alarms", ...(test ? ["declarativeNetRequest"] : [])],
+  optional_permissions: ["management", ...(test ? [] : ["declarativeNetRequest"])],
   // Requested only when the user enables AI Privacy Shield. Reporting to the Dashboard needs NO host permission:
   // the API allows CORS for its write-only event endpoint (Chrome Web Store least-privilege policy also applies
   // to optional permissions, so no broad "https://*/*" pattern is declared).
