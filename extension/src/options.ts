@@ -1,6 +1,7 @@
 import { assess, diff, type ExtInfo } from "./lib/extguard";
 import { customRuleProblem, type CustomRule } from "./lib/privacy";
 import { AI_SITES, DEFAULT_SETTINGS, type Settings } from "./settings";
+import { apiBaseProblem, apiUrl } from "./lib/apibase";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 type ModuleKey = keyof Settings["modules"];
@@ -23,14 +24,6 @@ function parseRules(text: string): { rules: CustomRule[]; bad: string[] } {
   return { rules, bad };
 }
 
-function originPattern(url: string): string | null {
-  try {
-    const u = new URL(url);
-    return `${u.protocol}//${u.hostname}/*`;
-  } catch {
-    return null;
-  }
-}
 
 async function renderGuardian(): Promise<void> {
   const box = $("ext-guardian");
@@ -102,17 +95,23 @@ async function init(): Promise<void> {
     const apiBase = $<HTMLInputElement>("apiBase").value.trim().replace(/\/+$/, "");
     const code = $<HTMLInputElement>("pairCode").value.trim();
     const msg = $("pair-msg");
-    if (!originPattern(apiBase)) {
+    if (!apiBase) {
       msg.textContent = "請先填寫 API 網址";
+      return;
+    }
+    const bad = apiBaseProblem(apiBase); // SF-3: the pairing code and returned token must not travel over plain http
+    if (bad) {
+      msg.textContent = `API 網址不安全，未連線：${bad}`;
       return;
     }
     msg.textContent = "連線中…";
     try {
-      const r = await fetch(`${apiBase}/api/browser/pair`, {
+      const r = await fetch(apiUrl(apiBase, "/api/browser/pair"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code }),
         credentials: "omit",
+        redirect: "error",
       });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -139,6 +138,12 @@ async function init(): Promise<void> {
 
   $("save").addEventListener("click", async () => {
     // Permission requests must happen inside this click handler (user gesture).
+    const apiBase = $<HTMLInputElement>("apiBase").value.trim();
+    const badApi = apiBase ? apiBaseProblem(apiBase) : null;
+    if (badApi) {
+      $("saved").textContent = `未儲存：API 網址不安全（${badApi}）`; // SF-3: never persist an unsafe API URL
+      return;
+    }
     const modules = { ...s.modules };
     document.querySelectorAll<HTMLInputElement>("input[data-module]").forEach((cb) => {
       modules[cb.dataset.module as ModuleKey] = cb.checked;
@@ -156,8 +161,6 @@ async function init(): Promise<void> {
       if (!ok) modules.privacy_shield = false;
     }
     if (modules.privacy_shield) origins.push(...AI_SITES);
-    const apiBase = $<HTMLInputElement>("apiBase").value.trim();
-    if (apiBase && !originPattern(apiBase)) $("saved").textContent = "API 網址格式錯誤";
     if (modules.extension_guardian) perms.push("management");
     let intelBlock = $<HTMLInputElement>("intelBlock").checked;
     if (intelBlock && !s.intelBlock) {

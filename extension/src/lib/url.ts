@@ -172,6 +172,15 @@ export function skeleton(s: string): string {
     .replaceAll("-", "");
 }
 
+// SF-4: Finding.detail is reported to the Dashboard. A percent-encoded host decodes to whatever text the page chose
+// (spaces, instructions), so only a host that looks like a hostname/IP is echoed; anything else becomes a fixed label.
+// Detection is unchanged: this only affects the detail text.
+const HOST_ASCII_SAFE = /^[a-z0-9._:\[\]-]{1,253}$/i;
+const HOST_UNICODE_SAFE = /^[\p{L}\p{M}\p{N}.-]{1,253}$/u;
+function hostLabel(h: string, unicode = false): string {
+  return (unicode ? HOST_UNICODE_SAFE : HOST_ASCII_SAFE).test(h) ? h : "（非標準主機名稱，已省略）";
+}
+
 export function analyzeUrl(raw: string): Finding[] {
   let p: ParsedURL;
   try {
@@ -181,12 +190,12 @@ export function analyzeUrl(raw: string): Finding[] {
   }
   const out: Finding[] = [];
   const add = (rule: string, detail = "") => out.push(finding(rule, detail, p.registered));
-  if (p.isIp) add("URL-IP-HOST", `host=${p.asciiHost}`);
-  if (p.userinfo) add("URL-USERINFO", `實際主機：${p.asciiHost}`);
+  if (p.isIp) add("URL-IP-HOST", `host=${hostLabel(p.asciiHost)}`);
+  if (p.userinfo) add("URL-USERINFO", `實際主機：${hostLabel(p.asciiHost)}`);
   if (p.idn) {
     const sc = scripts(p.unicodeHost.replaceAll(".", ""));
     const mixed = sc.has("LATIN") && (sc.has("CYRILLIC") || sc.has("GREEK") || sc.has("ARMENIAN"));
-    add(mixed ? "URL-IDN-HOMOGRAPH" : "URL-IDN", `顯示：${p.unicodeHost}；編碼：${p.asciiHost}`);
+    add(mixed ? "URL-IDN-HOMOGRAPH" : "URL-IDN", `顯示：${hostLabel(p.unicodeHost, true)}；編碼：${hostLabel(p.asciiHost)}`);
   }
   if (p.percentEncodedHost) add("URL-ENCODED-HOST");
   if (p.scheme === "http") add("URL-NO-TLS");

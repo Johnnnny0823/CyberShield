@@ -66,6 +66,17 @@ flowchart LR
 - 網頁內容、網址路徑、使用者輸入的文字**從不離開瀏覽器**；伺服器的事件 schema 禁止多餘欄位、`site` 必須是網域，E2E 測試以實際網路請求驗證輸入的秘密沒有出現在任何請求中。
 - 裝置權杖存於 `chrome.storage.local`（未加密）；權杖只有 `browser:report` 權限，外洩的最壞情況是被注入「待確認」事件。
 
+**信任邊界（v0.1.2-alpha，SECURITY_FINDINGS SF-1～SF-6）**
+
+- **Storage 存取**：`storage.local` 設為 `TRUSTED_CONTEXTS`，只有擴充功能頁與 service worker 能讀寫。內容腳本讀不到權杖與 API 網址，只能透過 `privacy-config` 拿到 `{enabled, customRules}`。
+- **訊息授權**：以 `sender.url` 是否為擴充功能頁來判斷。內容腳本只能送 `privacy-config` 和 `privacy-event`。
+  - `privacy-event` 必須符合固定格式：`PRIV-*` 規則加上整數次數。
+  - `site` 由 sender 推導，訊息本身不帶。
+  - 每個分頁每 10 分鐘最多 10 筆。
+  - Privacy Shield 停用時一律拒絕。
+- **警示框**：點擊與輸入都要求 `isTrusted`。Shadow root 是 open 的，**不是**隔離邊界。
+- **API 網址**：必須是 https；http 只允許 loopback。所有帶憑證的請求都用 `redirect:"error"`，並在送出前重新檢查網址。
+
 ### 165 涉詐網域情資（ADR-040）
 
 | 層次 | 做法 | 需要的權限 | 送出的資料 |

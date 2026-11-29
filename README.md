@@ -2,7 +2,7 @@
 
 面向中小企業的主動式資安風險管理與決策支援平台，定位為**個人長期研究原型與作品集**（非商業產品）。核心理念是**資安普及化（Cybersecurity Democratization）**。
 
-> **版本：Research Prototype v0.1.1-alpha**（2026-11-30，發行前驗收修正與真實 Chrome 驗收；v0.1.0-alpha 保留為歷史版本）｜[CHANGELOG](CHANGELOG.md)｜[發布檢查清單](RELEASE_CHECKLIST.md)｜[展示流程](docs/DEMO.md)｜[路線圖](docs/ROADMAP.md)｜本階段功能開發已結束，之後以研究規劃與驗證為主。
+> **版本：Research Prototype v0.1.2-alpha**（2026-11-30，擴充功能信任邊界的安全維護版，見 [SECURITY_FINDINGS](docs/SECURITY_FINDINGS.md)；tag 待真實 Chrome 安全回歸驗收通過後才建立。v0.1.0-alpha 與 v0.1.1-alpha 保留為歷史版本）｜[CHANGELOG](CHANGELOG.md)｜[發布檢查清單](RELEASE_CHECKLIST.md)｜[展示流程](docs/DEMO.md)｜[路線圖](docs/ROADMAP.md)｜本階段功能開發已結束，之後以研究規劃與驗證為主。
 
 系統整合釣魚訊息／URL 靜態分析、AI Skill 與 MCP 設定稽核、授權原始碼與依賴掃描，將**可驗證的證據**轉為依資產脈絡排序的處置建議，並保留人工審核與完整稽核紀錄。另含一個以加法秘密分享實作、**在單機模擬**的跨企業威脅統計原型。
 
@@ -201,8 +201,8 @@ cd extension; npm ci; npm run build
 | Lint／型別 | `cd backend; uv run ruff check .; uv run ruff format --check .`；`cd frontend; npx eslint src e2e; npx tsc --noEmit`；`cd extension; npx tsc --noEmit` | 通過 |
 | E2E（獨立環境：自動建立 `cybershield_e2e` 資料庫、API＋worker、前端） | `cd frontend; npx playwright install chromium; npm run test:e2e` | 18 passed |
 | E2E（對執行中的 Docker 堆疊） | 設定 `CS_E2E_BASE_URL=http://127.0.0.1:3000`、`CS_E2E_API_URL=http://127.0.0.1:8000`、`CS_DEMO_PASSWORD`（必須與 `.env` 相同，否則登入失敗會觸發來源限流）後 `cd frontend; npx playwright test` | 本版未重跑此模式（上次 14 passed，測試數較少時） |
-| 擴充功能單元（含與後端共用的 31 項測試向量、延遲） | `cd extension; npm test` | 77 passed |
-| 擴充功能 E2E（真實 Chromium；正式版／測試版 manifest 權限一致性＋測試版功能與封鎖生命週期） | `cd extension; npm run test:e2e` | 22 passed |
+| 擴充功能單元（含與後端共用的 31 項測試向量、延遲、安全回歸） | `cd extension; npm test` | 93 passed（v0.1.2-alpha） |
+| 擴充功能 E2E（真實 Chromium；正式版／測試版 manifest 權限一致性＋測試版功能、封鎖生命週期、信任邊界 SF-1～SF-6） | `cd extension; npm run test:e2e` | 29 passed（v0.1.2-alpha） |
 | Docker 冒煙測試 | `docker compose up -d --build`；`alembic current`；`cd backend; uv run python scripts/smoke_stack.py`（需 `CS_DEMO_PASSWORD`） | `0012 (head)`；通過，見 PROGRESS |
 | 依賴弱點 | `uvx pip-audit -r <uv export>`；`npm audit`（frontend、extension） | 0 個已知弱點 |
 | 研究實驗與 Security Lab | `cd backend/experiments; uv run --project .. python <h2_phishing_eval｜h4_ai_tools_eval｜h5_secure_aggregation｜h6_federated_detection｜h9_kb_retrieval_eval｜security_lab>.py` | 見 [RESULTS](docs/RESULTS.md) |
@@ -240,7 +240,7 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 - 瀏覽器擴充功能：(a) ScamLens 的頁面內容（DOM）分析只在使用者按下時執行（`activeTab`），沒分析的頁面不會被檢查內容；(b) 使用者明確啟用後的自動封鎖只涵蓋 165 清單上已知的網域（ADR-040），清單**沒有數位簽章**、過期時只提示不停用封鎖；AI Privacy Shield 依賴各 AI 網站的 DOM；未經 Chrome Web Store 審查。真實 Chrome 手動驗收 2026-11-30 通過（本機載入，[紀錄](docs/CHROME_MANUAL_ACCEPTANCE.md)），但商店安裝時的權限對話框與商店更新未測。
 - 事件知識庫的原文段落很小（21 段、6 案）；臺灣案例以新聞全文為準，未直接查閱公開資訊觀測站原文。1,550 起時間軸事件為第三方彙整（ipas-quiz，經營者同意），本專案未逐筆查證，統計只反映公開報導。
 - Security Lab 與 H2／H4 共用作者自寫資料，不是獨立驗證。
-- 其餘系統自身弱點見 [SELF_SECURITY_AUDIT](docs/SELF_SECURITY_AUDIT.md)（K1–K10）。
+- 其餘系統自身弱點見 [SELF_SECURITY_AUDIT](docs/SELF_SECURITY_AUDIT.md)（K1–K10）。擴充功能信任邊界的六項修補與剩餘風險，見 [SECURITY_FINDINGS](docs/SECURITY_FINDINGS.md)。
 
 ## 未完成清單
 

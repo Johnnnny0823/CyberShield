@@ -13,6 +13,51 @@
   - README 新增開發初衷、Future Roadmap 與 Potential Research Directions。
 - 只更新文件，沒有修改程式碼或凍結的保留集規則；研究構想未宣稱為成果或具原創性。
 
+## [v0.1.2-alpha] — 2026-11-30 — Security Maintenance（擴充功能信任邊界）
+
+本版只做安全維護，沒有新增功能。
+- Tag 要等真實 Chrome 安全回歸驗收（`docs/CHROME_SECURITY_REGRESSION.md`）通過後才建立。
+- 既有的 `v0.1.0-alpha`、`v0.1.1-alpha` 都不移動。
+- 擴充功能 manifest 版本仍是 `0.1.0`，與 v0.1.1-alpha 的做法相同。
+- 完整證據見 `docs/SECURITY_FINDINGS.md` 與 `docs/SELF_SECURITY_AUDIT.md` 第七輪。
+
+### 安全修正
+
+六項都先在本機重現，再修正。
+- **SF-1**：內容腳本只能送 `privacy-config` 和 `privacy-event`。分析、回報、同步、設定變更只接受擴充功能頁的請求（以 `sender.url` 判斷）。
+- **SF-2**：`chrome.storage.local` 改為只限受信任的 context（`setAccessLevel`）。內容腳本讀不到 device token 和 API 網址。
+- **SF-3**：API 網址必須是 https；http 只允許 loopback（`127.0.0.1`、`localhost`、`[::1]`）。
+  - 配對、同步、回報三種請求送出前都會檢查，並且拒絕跟隨轉址。
+  - 設定頁不會儲存不安全的網址。
+- **SF-4**：`Finding.detail` 不再帶出網頁可控制的解碼主機文字，偵測結果不變。
+- **SF-5**：Privacy Shield 的修正：
+  - 只接受真實的使用者點擊與輸入（`isTrusted`）；
+  - service worker 驗證事件格式，`site` 改由 sender 推導；
+  - 每個分頁每 10 分鐘最多 10 筆事件；
+  - 模組停用時拒絕所有事件。
+- **SF-6**：修正 304 競態。同步進行中關閉自動封鎖時，舊設定不會再把規則裝回去；`applyBlocking` 改為依序執行，並在執行時讀取最新設定。
+
+### 行為改變
+
+- 已經存了遠端 `http://` API 網址的安裝，會停止同步和回報，直到改成 https。
+- 本機開發用的 `http://127.0.0.1:8000` 不受影響。
+
+### 測試
+
+- 新增 `extension/tests/security.test.ts`（16 項）和 `extension/tests/e2e/security.spec.ts`（7 項）。
+- 修正前：新測試失敗 9 項（Vitest）＋ 7 項（E2E）。
+- 修正後：擴充功能 Vitest 93 passed，E2E 29 passed，`tsc` 通過。
+- 凍結規則 `rules_version` 仍為 `70b2c99eeeb931ef`；`backend/`、`fixtures/`、`HOLDOUT_FREEZE.md` 自 v0.1.1-alpha 起都沒有變更。
+
+### 剩餘風險（未完全防護）
+
+- 已被控制的 renderer 仍可以在限流範圍內送出格式合法的假 privacy 事件。限流存在記憶體，service worker 重啟就會歸零。
+- 警示框不是隔離邊界。
+- 情資清單沒有數位簽章。
+- 其他 `detail` 來源沒有逐一重審。
+- Dashboard 怎麼呈現 `detail` 沒有驗證。
+- 設定頁 UI 的 https 限制沒有 E2E，只有函式測試與手動驗收。
+
 ## [v0.1.1-alpha] — 2026-11-30 — v0.1.0-alpha 發行前驗收
 
 Tag `v0.1.1-alpha` 指向 `dc26513`。既有 `v0.1.0-alpha`（`590787d`）**不含**以下修正，依專案擁有者決定保留為歷史版本、不移動。真實 Chrome 手動驗收第 1–8 步通過（`docs/CHROME_MANUAL_ACCEPTANCE.md`）。

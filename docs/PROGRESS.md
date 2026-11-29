@@ -2,6 +2,36 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-30 — v0.1.2-alpha Security Maintenance（擴充功能信任邊界）
+
+**範圍**
+- 驗證外部稽核留下的 5 項 `needs_validation` 線索，加上 1 項自查（304 競態）。
+- 沒有新增功能、沒有修改凍結規則、沒有移動既有 tag。
+- 完整紀錄見 `docs/SECURITY_FINDINGS.md`、`docs/SELF_SECURITY_AUDIT.md` 第七輪。
+
+**結果**
+- SF-1～SF-6 都先寫最小重現測試，修正前全部重現。
+  - SF-3 的轉址部分屬 Design Weakness：Chrome 已移除 `Authorization`。
+  - SF-4 的 Dashboard 呈現仍為 Unverified。
+- 修改的檔案：`extension/src/background.ts`、`content/privacy.ts`、`lib/url.ts`、`options.ts`，新增 `lib/apibase.ts`。
+
+**測試**
+
+| 指令 | 修正前 | 修正後 |
+|---|---|---|
+| `cd extension; npx vitest run` | 新測試 9 failed | 93 passed |
+| `npx playwright test`（`extension.spec`＋`lifecycle.spec`＋`security.spec`） | `security.spec` 7 failed | 29 passed |
+| `npx tsc --noEmit` | — | 通過 |
+| `node build.mjs`（正式版） | — | 成功；`__cs*` 測試掛鉤只出現在 `if (false)` 區塊內 |
+
+**凍結檢查**
+- 重新計算 `rules_version` = `70b2c99eeeb931ef`，與 `HOLDOUT_FREEZE.md` 和 registry 一致。
+- `git diff v0.1.1-alpha -- backend fixtures docs/HOLDOUT_FREEZE.md` 沒有輸出。
+
+**待辦**
+- 擁有者依 `docs/CHROME_SECURITY_REGRESSION.md` 在正式版 Chrome 上驗收。
+- 驗收通過後再建立並推送 `v0.1.2-alpha`。
+
 ## 2026-11-30 — v0.1.1-alpha 標記與 Future Roadmap 文件整理
 
 **標記**

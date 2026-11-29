@@ -16,8 +16,8 @@
 | 2.2 | `cd backend; uv run ruff check .; uv run ruff format --check .` | 見 PROGRESS |
 | 2.3 | `cd frontend; npx tsc --noEmit; npx eslint src e2e` | 見 PROGRESS |
 | 2.4 | `cd frontend; npx playwright test`（獨立模式：自建 `cybershield_e2e` 資料庫與 API／worker，約 3–4 分鐘） | 見 PROGRESS |
-| 2.5 | `cd extension; npx tsc --noEmit; npx vitest run` | 2026-11-30：tsc 通過、77 passed |
-| 2.6 | `cd extension; npm run test:e2e`（先建置正式版 `dist` 與測試版 `dist-test`，再以真實 Chromium 載入；含 manifest 權限一致性與封鎖生命週期） | 2026-11-30：22 passed |
+| 2.5 | `cd extension; npx tsc --noEmit; npx vitest run` | 2026-11-30：tsc 通過、77 passed；v0.1.2-alpha：93 passed |
+| 2.6 | `cd extension; npm run test:e2e`（先建置正式版 `dist` 與測試版 `dist-test`，再以真實 Chromium 載入；含 manifest 權限一致性與封鎖生命週期） | 2026-11-30：22 passed；v0.1.2-alpha：29 passed（含 `security.spec.ts`） |
 | 2.7 | `docker compose up -d --build`；`docker compose exec api alembic current` 應為 `0012 (head)` | 見 PROGRESS |
 | 2.8 | `cd backend; uv run python scripts/smoke_stack.py`（需 `CS_DEMO_PASSWORD` 與 `.env` 相同） | 見 PROGRESS |
 
@@ -30,6 +30,12 @@
 - [ ] 正式版與測試版的 `permissions`、`optional_permissions`、`optional_host_permissions` 完全相同；測試版只多 `host_permissions`（本機 fixture）。E2E `test build declares exactly the production permissions` 會檢查。
 - [ ] `declarativeNetRequest` 在 `permissions`（Chrome 不允許它當選用權限）；不得出現 `<all_urls>`、`history`、`webRequest`、`cookies`、`declarativeNetRequestFeedback`。
 - [ ] 真實 Chrome 手動驗收（`docs/CHROME_MANUAL_ACCEPTANCE.md`，填寫紀錄表）：記錄 Chrome 版本、安裝時權限警告實際文字、啟用／關閉／重啟結果。**E2E 不能取代這一步。** 2026-11-30：擁有者已執行，第 1–8 步通過，第 9 步口頭回報（結果表見 `docs/CHROME_MANUAL_ACCEPTANCE.md` 文末）。
+
+### 2.9.1 擴充功能信任邊界（v0.1.2-alpha 起，每次修改 background／內容腳本／設定頁都要做）
+
+- [ ] `extension/tests/e2e/security.spec.ts` 的 7 項 E2E 與 `extension/tests/security.test.ts` 全部通過。
+- [ ] 真實 Chrome 安全回歸驗收（`docs/CHROME_SECURITY_REGRESSION.md`）。**E2E 不能取代這一步。**
+- [ ] `docs/SECURITY_FINDINGS.md` 的剩餘風險與實際狀況相符。
 
 ### 2.10 全新安裝（拋棄式環境，不得碰開發環境）
 
@@ -63,3 +69,7 @@
 - [ ] `git -c safe.directory=D:/CyberSC tag -a v0.1.0-alpha -m "Research Prototype v0.1.0-alpha"`（只在上面全部完成後）。**專案擁有者決定（2026-11-30）**：既有 `v0.1.0-alpha` 保留在 `590787d` 作為歷史版本，**不移動、不覆寫**。發行前驗收的修正在真實 Chrome 手動驗收通過、擁有者確認後，另建 `v0.1.1-alpha`（`git -c safe.directory=D:/CyberSC tag -a v0.1.1-alpha -m "Research Prototype v0.1.1-alpha"`，再 `push origin v0.1.1-alpha`）。
 - [ ] `git -c safe.directory=D:/CyberSC push origin main`；`git -c safe.directory=D:/CyberSC push origin v0.1.0-alpha`。
 - [ ] 在 PROGRESS 記下最後的 commit hash。
+- [ ] **v0.1.2-alpha（安全維護版）**：
+  - 先通過 `docs/CHROME_SECURITY_REGRESSION.md` 的手動驗收，且工作區乾淨，才在最終 commit 上執行 `git -c safe.directory=D:/CyberSC tag -a v0.1.2-alpha -m "Research Prototype v0.1.2-alpha (security maintenance)"`，再執行 `push origin v0.1.2-alpha`。
+  - `v0.1.0-alpha`、`v0.1.1-alpha` 不移動。
+  - 用 `git ls-remote --tags origin` 確認三個 tag 各自指向原本的 commit。

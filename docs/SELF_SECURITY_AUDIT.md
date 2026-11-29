@@ -90,6 +90,39 @@
 | 管理者重設成員的兩步驟驗證 | 短密碼成員立即登出並產生重設連結；之前以短密碼登入一律拒絕 | `test_admin_mfa_reset_of_short_password_forces_reset_link` |
 | 重設連結 | 依帳號目前是否有兩步驟驗證決定 8 或 15 | `test_reset_link_for_mfa_user_allows_8` |
 
+## 第七輪：2026-11-30（v0.1.1-alpha 定點安全維護：擴充功能信任邊界）
+
+- 依據：外部稽核工具給出的 5 項 `needs_validation` 線索，加上 1 項自查（304 競態）。
+- 每項都先寫最小重現測試，確認重現後才修。完整紀錄（威脅模型、修正前後證據、剩餘限制）見 [SECURITY_FINDINGS.md](SECURITY_FINDINGS.md)。
+- 攻擊者模型分三種：一般網頁 JS、已入侵的 renderer、已遭控制的內容腳本。一般網頁 JS 無法對本擴充功能送訊息（沒有 `externally_connectable`）。
+
+| # | 項目 | 狀態 | 修正 | 證據（修正前 → 修正後） |
+|---|---|---|---|---|
+| SF-1 | 內容腳本可以送出 popup／options 專用的訊息 | Confirmed（前提：renderer 或內容腳本已被控制） | 依 `sender.url` 判斷是否為擴充功能頁；內容腳本只能送 `privacy-config` 和 `privacy-event` | `report-tab` 回傳 `ok:true` → 被拒，沒有送出任何請求 |
+| SF-2 | 內容腳本可以讀寫含 token 的 `storage.local` | Confirmed | 用 `setAccessLevel(TRUSTED_CONTEXTS)` 限制存取；內容腳本只透過訊息取得 `{enabled, customRules}` | 讀到 `deviceToken` → `Access to storage is not allowed from this context.` |
+| SF-3 | 可以設定並使用非 loopback 的 HTTP `apiBase`；請求會跟隨轉址 | HTTP 部分 Confirmed；轉址屬 Design Weakness（Chrome 已移除 `Authorization`） | 新增 `lib/apibase.ts`：只允許 https，http 只限 loopback；每個請求送出前都檢查，並加上 `redirect:"error"`；options 頁不儲存不安全的網址 | 同步與回報 `ok:true`、`/stolen` 收到 2 次請求 → `ok:false`、0 次請求 |
+| SF-4 | 解碼後的 host 自由文字被放進 `Finding.detail` | 擴充功能端 Confirmed；Dashboard 如何呈現 Unverified | 新增 `hostLabel()`：不像主機名稱的字串，一律換成固定字樣；偵測結果不變 | detail 含 `ignore analyst` → 被省略 |
+| SF-5 | 網頁可以偽造 Privacy Shield 的點擊和事件 | Confirmed | 檢查 `isTrusted`；SW 驗證 schema；`site` 改由 sender 推導；每個分頁 10 分鐘最多 10 筆；停用時拒絕 | 合成點擊產生 1 筆帶 token 的事件 → 0 筆 |
+| SF-6 | 304 分支用到舊的 `intelBlock`，可能重新裝回封鎖規則 | Confirmed | `applyBlocking` 改為序列化，並在佇列內讀取目前設定 | 規則數 1 → 0 |
+
+### 測試結果
+
+- Vitest：93/93 通過（修正前有 9 項新測試失敗）。
+- Playwright：29/29 通過，包含 `extension.spec`、`lifecycle.spec`、`security.spec`（修正前 `security.spec` 的 7 項全部失敗）。
+- `tsc --noEmit` 通過；正式版 build 成功。
+
+### 刻意的行為改變
+
+- 已經存了遠端 `http://` 網址的舊安裝，會停止同步和回報，直到改成 https。
+
+### 剩餘風險
+
+- 已被控制的 renderer 仍可在限流內送出格式合法的假 privacy 事件。限流資料存在記憶體，service worker 重啟就會歸零。
+- 警示框不是隔離邊界。Shadow DOM 不論 open 或 closed 都一樣。
+- 情資清單仍然沒有數位簽章。
+- 其他 `detail` 來源沒有逐一重審。
+- options 頁的 UI 路徑沒有寫 E2E 測試。
+
 ## 第六輪：2026-11-30（v0.1.0-alpha 發行前驗收）
 
 ### 發現：正式版權限設定錯誤，被測試版掩蓋（已修正）

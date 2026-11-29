@@ -1,8 +1,10 @@
 // AI Privacy Shield content script. Runs only on AI sites the user granted (optional host permission).
 // Detection and masking happen here, in the page; the only thing sent to the service worker is rule IDs and
 // per-type counts. It warns and offers masking — it never blocks the site's own send button (ADR / PHASE2_REVIEW X4).
+// SF-5 note: the banner's shadow root is OPEN and lives in the page's DOM, so page script can read and restyle it.
+// It is not an isolation boundary (a closed root would not be one either). What stops forged clicks is the
+// isTrusted check below plus the service worker's own validation, rate limit and sender-derived site.
 import { compileCustom, detectSensitive, mask, ruleFor, type Span } from "../lib/privacy";
-import { DEFAULT_SETTINGS, type Settings } from "../settings";
 
 const LABEL: Record<string, string> = {
   private_key: "私鑰",
@@ -41,10 +43,6 @@ function writeText(el: Editable, value: string): void {
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-function site(): string {
-  return location.hostname.split(".").slice(-2).join(".");
-}
-
 function banner(): HTMLElement {
   if (host) return host;
   host = document.createElement("cybershield-privacy");
@@ -63,8 +61,9 @@ function banner(): HTMLElement {
       <div class="r"><button class="m" type="button">遮罩敏感資料</button><button class="i" type="button">忽略</button></div>
       <div class="n">偵測在本機進行，內容不會傳送給 CyberShield。</div>
     </div>`;
-  root.querySelector(".m")!.addEventListener("click", () => act("mask"));
-  root.querySelector(".i")!.addEventListener("click", () => act("ignore"));
+  // Only a real user click counts; page script can dispatch synthetic clicks into an open shadow root.
+  root.querySelector(".m")!.addEventListener("click", (e) => e.isTrusted && act("mask"));
+  root.querySelector(".i")!.addEventListener("click", (e) => e.isTrusted && act("ignore"));
   (host as HTMLElement & { _root?: ShadowRoot })._root = root;
   document.documentElement.appendChild(host);
   return host;
@@ -89,13 +88,15 @@ function act(kind: "mask" | "ignore"): void {
   const { el, spans, counts } = current;
   if (kind === "mask") writeText(el, mask(readText(el), spans));
   else dismissed.set(el, readText(el));
-  void chrome.runtime.sendMessage({ type: "privacy-event", action: "masked-or-ignored", site: site(), rules: ruleFor(spans), counts });
+  // No site field: the service worker derives it from sender.url.
+  void chrome.runtime.sendMessage({ type: "privacy-event", action: "masked-or-ignored", rules: ruleFor(spans), counts });
   current = null;
   hide();
 }
 
 let timer: number | undefined;
 function onInput(e: Event): void {
+  if (!e.isTrusted) return; // page-scripted input (and our own masking write) never raises the banner
   const el = e.target as Editable;
   if (!(el instanceof HTMLTextAreaElement) && !(el instanceof HTMLElement && el.isContentEditable)) return;
   clearTimeout(timer);
@@ -113,10 +114,10 @@ function onInput(e: Event): void {
   }, 300);
 }
 
-void chrome.storage.local.get("settings").then((s) => {
-  const settings: Settings = { ...DEFAULT_SETTINGS, ...(s.settings ?? {}) };
-  if (!settings.modules.privacy_shield) return;
-  custom = compileCustom(settings.customRules);
+// SF-2: ask the service worker for the two things this script needs; it no longer reads settings (token, API URL).
+void chrome.runtime.sendMessage({ type: "privacy-config" }).then((cfg?: { enabled?: boolean; customRules?: unknown }) => {
+  if (!cfg?.enabled) return;
+  custom = compileCustom((cfg.customRules ?? []) as Parameters<typeof compileCustom>[0]);
   document.addEventListener("input", onInput, true);
   document.documentElement.setAttribute("data-cybershield-privacy", "active");
 });

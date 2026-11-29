@@ -6,9 +6,24 @@ import type { Finding } from "./lib/rules";
 import { DEFAULT_SETTINGS, AI_SITES, type Settings } from "./settings";
 import { RULE_ID_BASE, buildBlockRules, matchHost, verifyBundle, type IntelBundle, type IntelMeta } from "./lib/intel";
 import { finding as mkFinding } from "./lib/rules";
+import { apiBaseProblem, apiUrl } from "./lib/apibase";
 
 declare const __TEST__: boolean;
 const VERSION = chrome.runtime.getManifest().version;
+
+// SF-2: settings (device token, API URL) live in storage.local, which Chrome exposes to content scripts by default.
+// Restrict it to extension pages + this worker; the content script gets only what it needs via "privacy-config".
+type AccessLevelArea = { setAccessLevel?: (o: { accessLevel: string }) => Promise<void> };
+const storageLocked: Promise<boolean> = (async () => {
+  try {
+    const area = chrome.storage.local as unknown as AccessLevelArea;
+    if (!area.setAccessLevel) return false;
+    await area.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
+    return true;
+  } catch {
+    return false;
+  }
+})();
 
 export async function getSettings(): Promise<Settings> {
   const s = await chrome.storage.local.get("settings");
@@ -94,7 +109,16 @@ export interface BlockingState {
  * (ids >= RULE_ID_BASE); it never just flips a flag. Failures are reported, not thrown, so the caller can show the
  * real state instead of "enabled".
  */
-export async function applyBlocking(enabled: boolean): Promise<BlockingState> {
+let blockingQueue: Promise<unknown> = Promise.resolve();
+
+/** SF-6: serialized, so a slow sync can never interleave with a disable; no argument = read the CURRENT setting. */
+export function applyBlocking(enabled?: boolean): Promise<BlockingState> {
+  const run = blockingQueue.then(async () => applyBlockingNow(enabled ?? (await getSettings()).intelBlock));
+  blockingQueue = run.catch(() => undefined);
+  return run;
+}
+
+async function applyBlockingNow(enabled: boolean): Promise<BlockingState> {
   let error: string | undefined;
   try {
     const existing = (await chrome.declarativeNetRequest.getDynamicRules()).filter((r) => r.id >= RULE_ID_BASE).map((r) => r.id);
@@ -124,19 +148,22 @@ export async function applyBlocking(enabled: boolean): Promise<BlockingState> {
 export async function syncIntel(): Promise<{ ok: boolean; message: string }> {
   const s = await getSettings();
   if (!s.apiBase || !s.deviceToken) return { ok: false, message: "尚未連線 Dashboard（請先用綁定碼連線）" };
+  const bad = apiBaseProblem(s.apiBase); // SF-3: checked before every credentialed request
+  if (bad) return { ok: false, message: `API 網址不安全，未送出請求：${bad}` };
   const prev = (await chrome.storage.local.get("intelMeta")).intelMeta as IntelMeta | undefined;
   let r: Response;
   try {
-    r = await fetch(`${s.apiBase.replace(/\/+$/, "")}/api/browser/intel-bundle`, {
+    r = await fetch(apiUrl(s.apiBase, "/api/browser/intel-bundle"), {
       headers: { Authorization: `Bearer ${s.deviceToken}`, ...(prev?.etag ? { "If-None-Match": prev.etag } : {}) },
       credentials: "omit",
+      redirect: "error", // SF-3: a credentialed request never follows a redirect
     });
   } catch {
     return { ok: false, message: "無法連線伺服器，沿用先前的情資" }; // keep the previous copy and rules
   }
   if (r.status === 304 && prev) {
     await chrome.storage.local.set({ intelMeta: { ...prev, synced_at: new Date().toISOString() } });
-    const st = await applyBlocking(s.intelBlock); // re-reads the CURRENT setting: a sync never re-enables blocking
+    const st = await applyBlocking(); // SF-6: the setting as it is NOW (inside the queue), not when the sync started
     return st.error ? { ok: false, message: `情資已是最新；${st.message}` } : { ok: true, message: "情資已是最新" };
   }
   if (!r.ok) {
@@ -159,7 +186,7 @@ export async function syncIntel(): Promise<{ ok: boolean; message: string }> {
   };
   await chrome.storage.local.set({ intelDomains: b.domains, intelMeta: meta });
   intelCache = null;
-  const st = await applyBlocking((await getSettings()).intelBlock); // current setting, read after the download
+  const st = await applyBlocking(); // current setting, read inside the serialized queue
   if (st.error) return { ok: false, message: `已同步 ${b.count.toLocaleString()} 個網域；${st.message}` };
   return { ok: true, message: `已同步 ${b.count.toLocaleString()} 個網域` };
 }
@@ -178,8 +205,8 @@ export async function ensureIntelAlarm(): Promise<void> {
 
 void ensureIntelAlarm();
 // Install, extension update, browser start: rules persist on their own; re-align them with the setting anyway.
-chrome.runtime.onInstalled.addListener(() => void getSettings().then((st) => applyBlocking(st.intelBlock)));
-chrome.runtime.onStartup.addListener(() => void getSettings().then((st) => applyBlocking(st.intelBlock)));
+chrome.runtime.onInstalled.addListener(() => void applyBlocking());
+chrome.runtime.onStartup.addListener(() => void applyBlocking());
 chrome.alarms?.onAlarm.addListener((a) => {
   if (a.name === "intel-sync") void syncIntel().catch(() => undefined);
 });
@@ -198,11 +225,20 @@ export function buildEvent(module: string, site: string, findings: { rule_id: st
 async function report(event: ReturnType<typeof buildEvent>): Promise<{ ok: boolean; message: string }> {
   const s = await getSettings();
   if (!s.apiBase || !s.deviceToken) return { ok: false, message: "尚未設定 Dashboard 網址與裝置權杖" };
-  const r = await fetch(`${s.apiBase.replace(/\/$/, "")}/api/browser/events`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.deviceToken}` },
-    body: JSON.stringify(event),
-  });
+  const bad = apiBaseProblem(s.apiBase);
+  if (bad) return { ok: false, message: `API 網址不安全，未送出回報：${bad}` };
+  let r: Response;
+  try {
+    r = await fetch(apiUrl(s.apiBase, "/api/browser/events"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.deviceToken}` },
+      body: JSON.stringify(event),
+      credentials: "omit",
+      redirect: "error",
+    });
+  } catch {
+    return { ok: false, message: "無法連線伺服器（或伺服器要求轉址，已拒絕）" };
+  }
   if (!r.ok) return { ok: false, message: `回報失敗（${r.status}）` };
   return { ok: true, message: "已回報至企業 Dashboard（待人工確認）" };
 }
@@ -224,43 +260,89 @@ chrome.runtime.onStartup.addListener(() => void registerPrivacyScripts());
 chrome.permissions.onAdded.addListener(() => void registerPrivacyScripts());
 chrome.permissions.onRemoved.addListener(() => void registerPrivacyScripts());
 
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  // Only accept messages from our own extension pages and content scripts.
-  if (sender.id !== chrome.runtime.id) return false;
-  (async () => {
-    switch (msg?.type) {
-      case "analyze-active-tab": {
-        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-        if (!tab?.id || !/^https?:/.test(tab.url ?? "")) return { error: "此頁面無法分析（只支援 http/https 網頁）" };
-        return await analyzeTab(tab.id);
-      }
-      case "report-tab": {
-        const r = (await chrome.storage.session.get(`tab:${msg.tabId}`))[`tab:${msg.tabId}`] as TabResult | undefined;
-        if (!r || !r.findings.length) return { ok: false, message: "沒有可回報的發現" };
-        return await report(buildEvent("scamlens", r.site, r.findings));
-      }
-      case "privacy-event": {
-        // From the content script: only rule IDs and per-type counts, never text.
-        const s = await getSettings();
-        const stats = ((await chrome.storage.local.get("privacyStats")).privacyStats ?? {}) as Record<string, number>;
-        for (const [k, v] of Object.entries(msg.counts as Record<string, number>)) stats[k] = (stats[k] ?? 0) + v;
-        await chrome.storage.local.set({ privacyStats: stats });
-        if (s.autoReport && msg.action === "masked-or-ignored") {
-          return await report(buildEvent("privacy_shield", msg.site, (msg.rules as string[]).map((r) => ({ rule_id: r })), msg.counts));
-        }
-        return { ok: true };
-      }
-      case "settings-changed": {
-        await registerPrivacyScripts();
-        const st = await getSettings();
-        return { ok: true, blocking: await applyBlocking(st.intelBlock) };
-      }
-      case "intel-sync":
-        return await syncIntel();
-      default:
-        return { error: "unknown message" };
+// ----------------------------------------------------------------------------- messages
+const PRIV_RULES = new Set(["PRIV-SECRET", "PRIV-PII", "PRIV-CUSTOM"]);
+const COUNT_KEY = /^[a-z0-9_]{1,40}$/;
+
+/** SF-1/SF-5: strict shape for the only event a content script may send; anything else is dropped. */
+function validPrivacyEvent(msg: Record<string, unknown>): { rules: string[]; counts: Record<string, number> } | null {
+  if (msg.action !== "masked-or-ignored" || !Array.isArray(msg.rules) || !msg.rules.length || msg.rules.length > 3) return null;
+  if (!msg.rules.every((r) => typeof r === "string" && PRIV_RULES.has(r))) return null;
+  if (!msg.counts || typeof msg.counts !== "object" || Array.isArray(msg.counts)) return null;
+  const entries = Object.entries(msg.counts as Record<string, unknown>);
+  if (!entries.length || entries.length > 20) return null;
+  const okCount = (v: unknown) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 10000; // backend cap
+  if (!entries.every(([k, v]) => COUNT_KEY.test(k) && okCount(v))) return null;
+  return { rules: [...new Set(msg.rules as string[])], counts: Object.fromEntries(entries) as Record<string, number> };
+}
+
+/** Same notion of "site" the content script used, but from Chrome's view of the sender, never from the message. */
+function senderSite(url: string): string {
+  return new URL(url).hostname.split(".").slice(-2).join(".");
+}
+
+// SF-5: at most 10 privacy events per tab per 10 minutes. In memory only (resets when the worker restarts);
+// the server's per-token hourly cap is the durable limit.
+const privacyEventTimes = new Map<number, number[]>();
+function allowPrivacyEvent(tabId: number): boolean {
+  const now = Date.now();
+  const recent = (privacyEventTimes.get(tabId) ?? []).filter((t) => now - t < 10 * 60_000);
+  if (recent.length >= 10) return false;
+  recent.push(now);
+  privacyEventTimes.set(tabId, recent);
+  return true;
+}
+
+async function handleContentScript(msg: Record<string, unknown>, sender: chrome.runtime.MessageSender): Promise<unknown> {
+  const s = await getSettings();
+  if (!s.modules.privacy_shield) return { error: "privacy shield is off" }; // disabled: an injected script is inert
+  if (msg.type === "privacy-config") return { enabled: true, customRules: s.customRules };
+  if (msg.type !== "privacy-event" || !sender.tab?.id || !/^https?:/.test(sender.url ?? "")) return { error: "not allowed" };
+  const ev = validPrivacyEvent(msg);
+  if (!ev) return { error: "invalid event" };
+  if (!allowPrivacyEvent(sender.tab.id)) return { error: "rate limited" };
+  const stats = ((await chrome.storage.local.get("privacyStats")).privacyStats ?? {}) as Record<string, number>;
+  for (const [k, v] of Object.entries(ev.counts)) stats[k] = (Number.isFinite(stats[k]) ? stats[k] : 0) + v;
+  await chrome.storage.local.set({ privacyStats: stats });
+  if (s.autoReport) {
+    const site = senderSite(sender.url as string);
+    return await report(buildEvent("privacy_shield", site, ev.rules.map((r) => ({ rule_id: r })), ev.counts));
+  }
+  return { ok: true };
+}
+
+async function handleExtensionPage(msg: Record<string, unknown>): Promise<unknown> {
+  switch (msg.type) {
+    case "analyze-active-tab": {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab?.id || !/^https?:/.test(tab.url ?? "")) return { error: "此頁面無法分析（只支援 http/https 網頁）" };
+      return await analyzeTab(tab.id);
     }
-  })().then(sendResponse, (e) => sendResponse({ error: String(e?.message ?? e) }));
+    case "report-tab": {
+      const r = (await chrome.storage.session.get(`tab:${msg.tabId}`))[`tab:${msg.tabId}`] as TabResult | undefined;
+      if (!r || !r.findings.length) return { ok: false, message: "沒有可回報的發現" };
+      return await report(buildEvent("scamlens", r.site, r.findings));
+    }
+    case "settings-changed": {
+      await registerPrivacyScripts();
+      return { ok: true, blocking: await applyBlocking() };
+    }
+    case "intel-sync":
+      return await syncIntel();
+    default:
+      return { error: "unknown message" };
+  }
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (sender.id !== chrome.runtime.id || !msg || typeof msg !== "object") return false;
+  // SF-1: extension pages (popup/options) are trusted. A content script runs inside a third-party renderer, so it may
+  // only fetch its own config or send a privacy event. sender.url is set by Chrome, not chosen by the message.
+  // (A popup/options page opened in a tab also has sender.tab, so sender.tab cannot tell the two apart.)
+  const fromExtensionPage = (sender.url ?? "").startsWith(chrome.runtime.getURL(""));
+  (fromExtensionPage ? handleExtensionPage(msg) : handleContentScript(msg, sender)).then(sendResponse, (e) =>
+    sendResponse({ error: String(e?.message ?? e) }),
+  );
   return true;
 });
 
@@ -273,4 +355,5 @@ if (__TEST__) {
   (globalThis as unknown as Record<string, unknown>).__csSyncIntel = syncIntel;
   (globalThis as unknown as Record<string, unknown>).__csEnsureIntelAlarm = ensureIntelAlarm;
   (globalThis as unknown as Record<string, unknown>).__csApplyBlocking = applyBlocking;
+  (globalThis as unknown as Record<string, unknown>).__csStorageLocked = storageLocked;
 }
