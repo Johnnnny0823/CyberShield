@@ -2,6 +2,13 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-29 — 切片 4：評估協定與第一個外部真實資料集
+
+- `docs/EVALUATION_PROTOCOL.md`、`backend/experiments/holdout.py`、`fixtures/datasets/external_registry.json`（只存雜湊與筆數，資料放 repo 外）。
+- 165 涉詐網域（data.gov.tw 176455）時間切分：開發集 96,823 網域；保留集＝115 年 11 月以後。開發集結果：網址啟發式主要判定召回 **0.38%**（任一發現 16.5%）。
+- 評估並記錄：data.gov.tw 160055（已被取代）、78432（LINE ID，未來情資參考）、UCI SMS Spam（英文，暫不採用）。
+- **測試（實際執行）**：`test_holdout_protocol.py` 3 passed。
+
 ## 2026-11-29 — 切片 3：Dashboard 簡易／專業模式
 
 - `app/plain.py`（白話分類範本）、`GET /api/dashboard/simple`；前端 `SimpleDashboard`、右上角模式切換（localStorage）。
