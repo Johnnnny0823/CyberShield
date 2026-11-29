@@ -231,17 +231,28 @@
 - **研究誠信**：這是依**開發集**負樣本的錯誤調整，修正後的開發集數字（Tranco 誤報 0.32%、政府 1／89、正樣本召回 0.10%）**不是獨立證據**；保留集（115 年 11 月起）才是檢驗。H2、H4、Security Lab 重跑結果不變。
 - **後果**：召回也下降（0.38%→0.10%）；這說明網域啟發式在臺灣詐騙網域上的偵測力原本就幾乎都來自會誤報的規則。
 
-### ADR-040 瀏覽器擴充功能使用 165 情資：本機比對，封鎖需另外授權 — Accepted（2026-11-29）
+### ADR-040 瀏覽器擴充功能使用 165 情資：本機比對，封鎖需使用者明確啟用 — Accepted（2026-11-29，2026-11-30 修訂）
 - **背景**：擴充功能原本只有網址啟發式規則（召回 0.10%，見 ADR-039）。165 清單約 9.7 萬個網域，需要決定怎麼送到瀏覽器、用不用 declarativeNetRequest（DNR）封鎖，以及隱私怎麼保證。
-- **已查證的 DNR 限制（Chrome 文件）**：`declarativeNetRequest` 權限不需主機權限即可封鎖，但安裝時會顯示警告；動態規則上限 safe 30,000（Chrome 121+）、unsafe 5,000、regex 1,000；`requestDomains` 會一併比對子網域，且必須是 ASCII（punycode）；重新導向需要主機權限。Chrome 接受把 `declarativeNetRequest` 放在 `optional_permissions`，以實測確認：要在使用者點擊時請求（E2E 只驗證了 manifest 被接受，**沒有在真實 Chrome 手動看過授權對話框**）。
+- **已查證的 DNR 限制（Chrome 文件）**：`declarativeNetRequest` 權限不需主機權限即可封鎖，但安裝時會顯示警告；動態規則上限 safe 30,000（Chrome 121+）、unsafe 5,000、regex 1,000；`requestDomains` 會一併比對子網域，且必須是 ASCII（punycode）；重新導向需要主機權限。~~Chrome 接受把 `declarativeNetRequest` 放在 `optional_permissions`~~——**這個判斷是錯的**，見下方「修訂（2026-11-30）」：Chrome 文件明列 `declarativeNetRequest` 不能是選用權限。
 - **決策（三層）**：
-  1. **已知涉詐網域**：`GET /api/browser/intel-bundle`（裝置權杖）下載排序後的網域清單，附 sha256、數量、來源、授權、期別與 `max_age_days`；用 ETag 回 304。擴充功能驗證數量與雜湊後存在本機，每 12 小時同步。預設**只在使用者按下分析時**比對本機清單（不需新權限）；使用者在設定頁勾選並同意後，才請求 `declarativeNetRequest`，以每條規則 1,000 個網域建立封鎖規則（只封鎖 main_frame、sub_frame）。
+  1. **已知涉詐網域**：`GET /api/browser/intel-bundle`（裝置權杖）下載排序後的網域清單，附 sha256、數量、來源、授權、期別與 `max_age_days`；用 ETag 回 304。擴充功能驗證數量與雜湊後存在本機，每 12 小時同步。預設**只在使用者按下分析時**比對本機清單（不需新權限）；使用者在設定頁勾選並同意後，才以每條規則 1,000 個網域建立封鎖規則（只封鎖 main_frame、sub_frame）。
   2. **網址啟發式**：維持既有規則。
   3. **頁面 DOM 分析**：維持使用者觸發（activeTab），不改變。
 - **隱私**：比對完全在瀏覽器內；下載清單時不送任何網址或瀏覽紀錄（E2E 檢查請求內容）。擴充功能沒有要求全站主機權限，也沒有 `declarativeNetRequestFeedback`，所以看不到哪些請求被擋。不主動連線到清單上的網站。
 - **規模實測（E2E、本機 Chromium）**：96,709 個網域 → 97 條規則；建立規則 439.5 ms；本機儲存 1.98 MB；之後一般網頁導覽 31 ms。單次量測，不是效能基準。
 - **完整性**：sha256 + 數量 + TLS。**沒有數位簽章**：若伺服器本身被入侵，可以發送假清單。清單過期（超過 `max_age_days`）時 popup 顯示「已過期」，但不會自動停用封鎖。
 - **後果**：非 ASCII 網域會被跳過（計入 `skipped_non_ascii`）；清單只涵蓋已被警方停止解析的網域；Chrome 線上應用程式商店審查未測試。
+- **修訂（2026-11-30，發行前驗收發現）**：
+  - **問題**：正式版 manifest 把 `declarativeNetRequest` 放在 `optional_permissions`，但 Chrome 不允許它當選用權限。實測 `chrome.permissions.request({permissions:["declarativeNetRequest"]})` 回錯誤「Only permissions specified in the manifest may be requested」，所以**正式版的自動封鎖根本無法啟用**。測試版卻把它列為必要權限，E2E 全部通過，掩蓋了正式版的問題。
+  - **決策**：`declarativeNetRequest` 改為**正式版與測試版都列為必要權限**（安裝時 Chrome 會顯示權限警告）。持有權限**不等於同意**：
+    - 自動封鎖預設關閉，安裝後沒有任何封鎖規則；
+    - 只有使用者在設定頁勾選並在確認對話框按「確定」後才建立規則；
+    - 關閉時實際移除所有 CyberShield 管理的規則（id ≥ 100000），不只改設定值；
+    - 12 小時自動同步、瀏覽器重啟、擴充功能更新都以「目前的設定」重新對齊規則，不會把使用者關掉的封鎖重新打開。
+  - **移除**：執行期請求與撤銷 DNR 權限的程式（設定頁的權限請求、popup 的「權限已被撤銷」分支）。`management` 仍是真正的選用權限。
+  - **不申請**：`<all_urls>`、`history`、`webRequest`、`cookies`、`declarativeNetRequestFeedback`、`declarativeNetRequestWithHostAccess`。
+  - **防再發**：E2E 新增「正式版與測試版 manifest 的 API 權限必須完全一致」檢查（測試版只能多出本機 fixture 的主機權限），以及封鎖生命週期測試（`extension/tests/e2e/lifecycle.spec.ts`）。
+  - **仍未驗證**：真實 Chrome 安裝時的權限警告文字、Chrome 線上應用程式商店審查、真正從商店更新版本（E2E 以「磁碟上換新版本後重啟瀏覽器」模擬）。
 
 ### ADR-041 接受風險會到期、單人企業可延後自我確認、修好的問題再出現會重新開啟 — Accepted（2026-11-29）
 - **背景**：ADR-037 刻意要求第二人確認，但單人企業永遠無法結案；接受風險有到期日卻不會到期；已驗證修補的問題在之後掃描再次出現時，會被當成新的發現事項，沒有接回原任務。

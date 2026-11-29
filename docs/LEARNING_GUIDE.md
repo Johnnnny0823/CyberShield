@@ -174,8 +174,8 @@ s_{i,3} = (x_i − s_{i,1} − s_{i,2}) mod q
 在使用者的瀏覽器裡就地分析，**不把網址或輸入內容送出去**。只有使用者同意回報時，才送出「網域＋規則代碼＋次數」。
 
 ### 關鍵位置
-- 權限：`extension/build.mjs`（manifest 產生處）。必要權限 `activeTab`、`scripting`、`storage`、`alarms`（定期同步 165 清單）；`declarativeNetRequest`、`management` 與 6 個 AI 網站為選用。
-- 兩種保護要分清楚：(a) 手動、使用者觸發的頁面 DOM 分析（`activeTab`）；(b) 使用者同意後的已知涉詐網域自動封鎖（declarativeNetRequest，ADR-040，見 §14.5）。
+- 權限：`extension/build.mjs`（manifest 產生處）。必要權限 `activeTab`、`scripting`、`storage`、`alarms`（定期同步 165 清單）、`declarativeNetRequest`（Chrome 不允許它當選用權限；功能預設關閉）；`management` 與 6 個 AI 網站為選用。
+- 兩種保護要分清楚：(a) 手動、使用者觸發的頁面 DOM 分析（`activeTab`）；(b) 使用者在設定頁明確啟用後的已知涉詐網域自動封鎖（declarativeNetRequest，ADR-040，見 §14.5）。
 - 頁面分析：`extension/src/lib/page.ts:24 analyzePage`。
 - 隱私偵測：`extension/src/lib/privacy.ts:81 detectSensitive`、`:111 mask`。
 - 與後端一致：`fixtures/rules/test_vectors.json` 同時被 pytest 與 Vitest 執行（H8）。
@@ -328,7 +328,9 @@ s_{i,3} = (x_i − s_{i,1} − s_{i,2}) mod q
 - DNR 反過來：擴充功能**事先交給 Chrome 一組規則**（例：`requestDomains: [...]` → `block`），比對在瀏覽器內部完成。沒有申請 `declarativeNetRequestFeedback` 時，擴充功能**不知道**哪些網站被擋。
 - `requestDomains` 也會比對子網域：列了 `fraud.example`，`www.fraud.example`、`login.fraud.example` 也會被擋；`fraud.example.evil.test` 不會（`matchHost` 用同樣語意，Vitest 有測）。
 - 本專案每條規則放 1,000 個網域、只擋 `main_frame`／`sub_frame`：9.7 萬個網域 → 97 條動態規則（上限 30,000）；E2E 實測 0.37–0.55 秒建立（2026-11-29 三次執行，隨機器負載變動）、約 1.98 MB 儲存。
-- 更新失敗（網路、401、404、雜湊不符）一律**保留上一份已驗證的清單與規則**；過期只提示、不停用；使用者在 `chrome://extensions` 撤銷權限後 popup 會說「目前不會封鎖」。撤銷後 Chrome 是否清掉既有規則**未測**。
+- 更新失敗（網路、401、404、雜湊不符）一律**保留上一份已驗證的清單與規則**；過期只提示、不停用。popup 顯示的是 `getDynamicRules()` 查到的**實際規則數**，不是只看設定值。
+- **權限 ≠ 同意（2026-11-30 的教訓）**：`declarativeNetRequest` 不能放在 `optional_permissions`（Chrome 文件明列），原本放錯，導致正式版根本無法啟用封鎖；測試版把它列為必要權限，所以 E2E 全過、沒發現。現在兩版都列為必要，但安裝後沒有任何規則，使用者勾選並同意後才建立，關閉時移除；自動同步、重啟、更新都依「目前設定」對齊，不會偷偷打開。防再發：E2E 檢查兩版 API 權限完全一致（`extension/tests/e2e/extension.spec.ts`）、生命週期測試（`lifecycle.spec.ts`）。
+- `chrome.alarms.create` 會**取代**同名 alarm；Service Worker 常被回收重啟，若每次啟動都 create，下次觸發時間會一直往後推。所以只在 `alarms.get` 找不到時才建立（`ensureIntelAlarm`）。
 - sha256 只防截斷與損毀，**不是簽章**：伺服器被入侵時可以發送一份雜湊正確的假清單。簽章是 FUTURE_RESEARCH 的項目。
 - ETag／304：伺服器用清單雜湊當 ETag；擴充功能下次帶 `If-None-Match`，沒變就回 304、不重傳 9.7 萬個網域（`backend/app/routers/browser.py`）。
 

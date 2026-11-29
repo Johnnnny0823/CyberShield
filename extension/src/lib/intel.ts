@@ -87,21 +87,27 @@ export function matchHost(set: Set<string>, host: string): string | null {
 }
 
 /**
- * `blocking` is the user's setting; `blockGranted` is whether Chrome still holds the optional declarativeNetRequest
- * permission (the user can revoke it in chrome://extensions without touching our settings page).
+ * `blocking` is the user's setting; `activeRules` is how many CyberShield DNR rules are ACTUALLY installed (popup reads
+ * chrome.declarativeNetRequest.getDynamicRules()). The text never claims more than what is really in effect.
  */
 export function describe(
   meta: IntelMeta | null,
   blocking: boolean,
   now = Date.now(),
-  blockGranted = true,
+  activeRules?: number,
 ): { level: "ok" | "warning" | "off"; message: string } {
-  if (!meta) return { level: "off", message: "165 涉詐網域情資：尚未同步（需先用綁定碼連線 Dashboard）" };
-  if (blocking && !blockGranted) {
-    return { level: "warning", message: "165 涉詐網域情資：已勾選自動封鎖，但瀏覽器的封鎖權限已被移除，目前不會封鎖。請到設定頁重新啟用" };
+  if (!blocking && activeRules) {
+    return { level: "warning", message: `165 涉詐網域情資：自動封鎖已關閉，但仍有 ${activeRules} 條封鎖規則存在。請到設定頁按「儲存」重新套用` };
+  }
+  if (!meta) {
+    return { level: "off", message: `165 涉詐網域情資：尚未同步（需先用綁定碼連線 Dashboard）${blocking ? "；已勾選自動封鎖，但沒有清單可封鎖" : ""}` };
+  }
+  if (blocking && activeRules === 0 && meta.count > 0) {
+    return { level: "warning", message: "165 涉詐網域情資：已勾選自動封鎖，但目前沒有生效的封鎖規則（可能建立失敗）。請到設定頁按「立即同步情資」" };
   }
   const days = Math.floor((now - Date.parse(meta.synced_at)) / 86_400_000);
   const base = `165 涉詐網域情資：${meta.count.toLocaleString()} 個網域，資料至民國 ${meta.latest_period}，${days} 天前同步`;
-  if (isStale(meta, now)) return { level: "warning", message: `${base}。情資已過期，可能漏掉新的詐騙網站` };
-  return { level: "ok", message: `${base}。${blocking ? "已啟用自動封鎖" : "只在你按「分析此頁」時比對"}` };
+  const mode = blocking ? "已啟用自動封鎖" : "只在你按「分析此頁」時比對";
+  if (isStale(meta, now)) return { level: "warning", message: `${base}。情資已過期，可能漏掉新的詐騙網站（${mode}）` };
+  return { level: "ok", message: `${base}。${mode}` };
 }

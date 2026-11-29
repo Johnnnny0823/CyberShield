@@ -1,5 +1,5 @@
 import type { TabResult } from "./background";
-import { describe as describeIntel, type IntelMeta } from "./lib/intel";
+import { RULE_ID_BASE, describe as describeIntel, type IntelMeta } from "./lib/intel";
 import { NOT_COVERED, matchesPattern, shieldStatus } from "./lib/shieldstatus";
 import { AI_SITES, DEFAULT_SETTINGS, type Settings } from "./settings";
 
@@ -90,8 +90,8 @@ async function init(): Promise<void> {
   });
   await renderShield(s.modules.privacy_shield, tab);
   const { intelMeta } = await chrome.storage.local.get("intelMeta");
-  const blockGranted = await chrome.permissions.contains({ permissions: ["declarativeNetRequest"] });
-  const st = describeIntel((intelMeta as IntelMeta | undefined) ?? null, s.intelBlock, Date.now(), blockGranted);
+  const activeRules = (await chrome.declarativeNetRequest.getDynamicRules()).filter((r) => r.id >= RULE_ID_BASE).length;
+  const st = describeIntel((intelMeta as IntelMeta | undefined) ?? null, s.intelBlock, Date.now(), activeRules);
   const el = $("intel-status");
   el.textContent = st.message;
   el.className = `shield ${st.level === "ok" ? "protected" : st.level}`;

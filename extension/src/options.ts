@@ -161,13 +161,14 @@ async function init(): Promise<void> {
     if (modules.extension_guardian) perms.push("management");
     let intelBlock = $<HTMLInputElement>("intelBlock").checked;
     if (intelBlock && !s.intelBlock) {
+      // declarativeNetRequest is a required API permission (Chrome forbids it as optional), but holding it is not
+      // consent: blocking stays off until the user explicitly agrees here, and no rule exists before that.
       const ok = confirm(
         "啟用後，瀏覽器會直接擋下 165「遭停止解析涉詐網站」清單上的網站（顯示「已封鎖」頁面）。\n\n" +
           "比對完全在瀏覽器內完成，CyberShield 看不到你造訪了哪些網站，也不會傳送瀏覽紀錄。\n" +
-          "Chrome 會要求你授權「封鎖網頁內容」。是否同意？",
+          "隨時可以在這裡關閉，關閉後封鎖規則會立即移除。是否啟用？",
       );
-      if (ok) perms.push("declarativeNetRequest");
-      else intelBlock = false;
+      if (!ok) intelBlock = false;
     }
     $("saved").textContent = "";
     if (origins.length || perms.length) {
@@ -176,7 +177,6 @@ async function init(): Promise<void> {
         $("saved").textContent = "未取得所需權限，相關模組維持關閉。";
         modules.privacy_shield = false;
         modules.extension_guardian = false;
-        intelBlock = false;
       }
     }
     if (!modules.extension_guardian && (await chrome.permissions.contains({ permissions: ["management"] }))) {
@@ -194,8 +194,12 @@ async function init(): Promise<void> {
       intelBlock,
     };
     await chrome.storage.local.set({ settings: next });
-    await chrome.runtime.sendMessage({ type: "settings-changed" });
-    if (!$("saved").textContent) $("saved").textContent = "已儲存";
+    s.intelBlock = intelBlock;
+    s.modules = modules;
+    const r = await chrome.runtime.sendMessage({ type: "settings-changed" });
+    // Show the ACTUAL blocking state (rules installed), not just the saved checkbox.
+    if (r?.blocking) $("intel-msg").textContent = r.blocking.message;
+    if (!$("saved").textContent) $("saved").textContent = r?.blocking?.error ? "已儲存，但封鎖規則建立失敗" : "已儲存";
     await renderGuardian();
   });
 }

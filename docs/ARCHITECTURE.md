@@ -121,7 +121,7 @@ Govern＝租戶/權限/稽核；Identify＝資產/依賴；Protect＝事前稽�
 | 組成 | 現有實作 | 第二階段新增 | 狀態 |
 |---|---|---|---|
 | Dashboard | `frontend/`（Next.js）＋ `backend/app/routers` | 裝置權杖與綁定碼、瀏覽器事件、知識庫查詢頁、改善任務、簡易模式 | ✅ |
-| Browser | 無 | `extension/`：單一 MV3 擴充功能，模組可開關（ADR-024）；165 情資同步與選用 DNR 封鎖（ADR-040） | ✅ |
+| Browser | 無 | `extension/`：單一 MV3 擴充功能，模組可開關（ADR-024）；165 情資同步與需明確啟用的 DNR 封鎖（預設關閉，ADR-040） | ✅ |
 | Security Scanner | `backend/app/analyzers`、worker | 供擴充功能共用的規則 JSON（`fixtures/rules`） | ✅ |
 | Incident Intelligence | 無 | `backend/app/incidents.py`、`kb_refresh.py`：來源 adapter、案例模型、pg_trgm 檢索（ADR-026、027）；時間軸 1,550 起 | ✅ |
 | Threat Intel（真實） | Fixture 情資 | `backend/app/intel_feeds.py`：165 涉詐網域（migration 0011，ADR-038）；`/api/browser/intel-bundle` 供擴充功能下載 | ✅ |
@@ -137,7 +137,7 @@ flowchart LR
   EV -- 裝置權杖 browser:report --> API[FastAPI]
   API -- 165 清單（sha256＋ETag，只下載不上傳網址） --> IB[本機情資副本]
   IB --> SL
-  IB -. 使用者同意後 .-> DNR[Chrome declarativeNetRequest 封鎖]
+  IB -. 使用者明確啟用後 .-> DNR[Chrome declarativeNetRequest 封鎖]
   API --> FE[Finding/Evidence（待確認）]
   FE --> RK[排序與關聯]
   RK --> KB[事件知識庫：引用式檢索]

@@ -1,14 +1,19 @@
 // Capture README screenshots from a running deployment (e.g. the docker compose stack).
-//   CS_DEMO_PASSWORD=<.env value> node scripts/capture-screenshots.mjs [baseUrl]
-// Uses only the seeded synthetic demo tenant (data is labelled 示範資料). Output: docs/screenshots/*.png
+//   CS_DEMO_PASSWORD=<.env value> node scripts/capture-screenshots.mjs [baseUrl]            → frontend/test-output/screenshots (verification, git-ignored)
+//   CS_DEMO_PASSWORD=<.env value> node scripts/capture-screenshots.mjs [baseUrl] --readme   → docs/screenshots (explicitly regenerate README images)
+// Uses only the seeded synthetic demo tenant (data is labelled 示範資料).
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
 
-const base = process.argv[2] ?? "http://127.0.0.1:3000";
+const args = process.argv.slice(2);
+const readme = args.includes("--readme");
+const base = args.find((a) => !a.startsWith("--")) ?? "http://127.0.0.1:3000";
 const password = process.env.CS_DEMO_PASSWORD;
 if (!password) throw new Error("set CS_DEMO_PASSWORD");
-const out = path.resolve(import.meta.dirname, "../../docs/screenshots");
+const out = readme
+  ? path.resolve(import.meta.dirname, "../../docs/screenshots")
+  : path.resolve(import.meta.dirname, "../test-output/screenshots");
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch();
@@ -70,6 +75,8 @@ await shot(page, "06-message-check", "/check/message", {
 });
 await shot(page, "07-events-graph", "/events");
 await shot(page, "08-federation", "/federation");
+// verification only (not a README image): 165 intel status on the settings page (DEMO §2 step 9)
+if (!readme) await shot(page, "12-settings-intel", "/settings", { full: true });
 await ctx.close();
 
 const m = await session({ width: 390, height: 844 }, true);

@@ -37,8 +37,12 @@ it("page analysis and privacy detection latency", () => {
     node: process.version,
     run_at: new Date().toISOString(),
   };
-  mkdirSync("../docs/results", { recursive: true });
-  writeFileSync("../docs/results/h8_extension_latency.json", JSON.stringify(out, null, 2));
+  // Routine regression runs write to an ignored folder; only the explicit experiment command
+  // (`npm run exp:h8`) records the research result in docs/results (it is never overwritten by `npm test`).
+  const record = process.env.npm_lifecycle_event === "exp:h8";
+  const dir = record ? "../docs/results" : "test-output";
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(`${dir}/h8_extension_latency.json`, JSON.stringify(out, null, 2));
   console.log(JSON.stringify(out));
   expect(out.page_ms.median).toBeLessThan(50);
   expect(out.privacy_ms.median).toBeLessThan(50);

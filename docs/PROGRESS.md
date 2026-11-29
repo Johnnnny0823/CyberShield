@@ -2,6 +2,47 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-30 — v0.1.0-alpha 發行前驗收（Final Release Acceptance）
+
+- 範圍：不新增大型功能、不調整凍結規則（`HOLDOUT_FREEZE.md` 未動）。
+
+**發現的發行阻斷問題（已修）**
+- 正式版 manifest 把 `declarativeNetRequest` 列為選用權限，Chrome 不接受。實測 `chrome.permissions.request` 回「Only permissions specified in the manifest may be requested」，所以正式版無法啟用自動封鎖。
+- 被測試版（列為必要權限）掩蓋。
+- 依專案擁有者決定（選項 1）改為兩版皆必要、功能預設關閉、需明確啟用；詳見 ADR-040 修訂、SELF_SECURITY_AUDIT 第六輪。
+
+**同時修正**
+- alarm 每次 Service Worker 啟動都被重設；
+- 下載中斷會拋例外；
+- popup 只看設定值；
+- 規則建立失敗仍顯示「已儲存」；
+- Vitest 改寫 `docs/results/h8_extension_latency.json`（改寫到 `extension/test-output/`，正式更新用 `npm run exp:h8`）；
+- 截圖腳本預設改輸出到 `frontend/test-output/screenshots/`（`--readme` 才寫 `docs/screenshots/`）。
+
+**測試（實際執行）**
+
+| 項目 | 指令 | 結果 |
+|---|---|---|
+| 擴充功能型別 | `npx tsc --noEmit` | 結束碼 0 |
+| 擴充功能單元 | `npx vitest run` | **77 passed**（跑完 `git status` 不再出現 `docs/results`） |
+| 擴充功能 E2E | `npm run test:e2e`（同時建置 `dist` 與 `dist-test`） | **22 passed**：原 10 項＋manifest 權限一致性 1 項＋封鎖生命週期 11 項（`lifecycle.spec.ts`）。規模測試 96,709 網域 → 97 條規則、0.82 s、1,983,294 bytes |
+| 全新安裝 | 乾淨 clone（`590787d`）＋獨立 compose 專案 `csfresh`（port 3100／8100／5533、映像 `csfresh-*:test`、volume `csfresh_dbdata`）執行 `setup.ps1` | 隨機秘密 6 項（48 字元，皆與 `.env.example` 及開發環境不同）；建置、migration、啟動成功 |
+| `/setup` 網頁流程 | Playwright 腳本（測試帳密只寫在 clone 內，不進 git） | 第 3 輪 8／8 通過：錯誤設定碼被拒；建立公司與擁有者；`setup_needed=false`、表單消失、重送回 409；登入；訊息檢查回傳 3 項發現；設定頁顯示 165「未匯入」 |
+| 重置與重新初始化 | `docker compose -p csfresh down -v` → `up -d` → `/setup` | 執行 2 次。重置後只剩新一輪的帳號 |
+| 開發環境未受影響 | 每次重置後檢查 | `cybershield_dbdata` 建立時間不變（2026-11-28T12:59:34Z）、使用者數 3 不變；驗收完已移除 `csfresh` 容器、volume、網路與映像 |
+| DEMO 步驟 9 | 截圖 `frontend/test-output/screenshots/12-settings-intel.png` | 畫面與 DEMO 描述一致 |
+
+- 第 1、2 輪「錯誤設定碼」顯示 FAIL：原因是驗收腳本抓到 Next.js 的空 `role=alert` 元素，不是產品問題；截圖可見錯誤訊息。修正選擇器後第 3 輪通過。
+- **未重跑**：後端 pytest、前端 Playwright。本次只改了擴充功能、前端截圖腳本與 `.gitignore`，後端與前端應用程式碼未變更。最近一次全套結果見下一筆（`f679fba`）。
+- **發現但未修（記錄）**：`setup.ps1` 的健康檢查與完成訊息寫死 `:8000`、`:3000`。一般單一安裝沒問題；平行測試環境會去檢查到開發環境的 API（已寫入 RELEASE_CHECKLIST 2.10）。
+
+**仍未驗證（需人工或外部條件）**
+- 真實 Chrome 的安裝權限警告與手動流程（BROWSER_EXTENSION §3.2）；
+- Chrome 線上應用程式商店審查與真正的商店更新；
+- 165 保留集（11511 之後的資料尚未公布）；
+- 真人使用者測試；真實企業；跨組織真實聯防；獨立資料集；
+- OSV／Trivy 離線漏洞庫。
+
 ## 2026-11-30 — v0.1.0-alpha 發布整理
 
 - 範圍：暫停新增大型功能；修正文件不一致、補擴充功能 165 情資情境測試、凍結保留集版本、建立 CHANGELOG／RELEASE_CHECKLIST／DEMO、擴充 LEARNING_GUIDE §14、FUTURE_RESEARCH §0。程式改動 commit `f679fba`。

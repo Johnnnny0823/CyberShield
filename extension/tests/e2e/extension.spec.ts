@@ -112,13 +112,29 @@ const MODULES = { scamlens: true, privacy_shield: true, web_agent_shield: true, 
 test("manifest requests no host permissions by default (production build)", async () => {
   const prod = JSON.parse(readFileSync(path.resolve(__dirname, "../../dist/manifest.json"), "utf8"));
   expect(prod.host_permissions).toBeUndefined();
-  expect(prod.permissions.sort()).toEqual(["activeTab", "alarms", "scripting", "storage"]);
-  // blocking known fraud sites is opt-in: declarativeNetRequest is only an optional permission (ADR-040)
-  expect(prod.optional_permissions.sort()).toEqual(["declarativeNetRequest", "management"]);
+  // declarativeNetRequest is REQUIRED: Chrome forbids it as an optional permission (ADR-040, revised 2026-11-30).
+  // Blocking itself stays off until the user enables it (no rule exists before that).
+  expect(prod.permissions.sort()).toEqual(["activeTab", "alarms", "declarativeNetRequest", "scripting", "storage"]);
+  expect(prod.optional_permissions.sort()).toEqual(["management"]);
+  for (const p of ["declarativeNetRequestFeedback", "declarativeNetRequestWithHostAccess", "webRequest", "history", "cookies", "tabs", "<all_urls>"]) {
+    expect([...prod.permissions, ...prod.optional_permissions, ...prod.optional_host_permissions]).not.toContain(p);
+  }
   expect(prod.content_scripts).toBeUndefined();
   // Chrome Web Store: least privilege applies to optional permissions too -> no broad host patterns at all
   for (const p of prod.optional_host_permissions) expect(p).not.toMatch(/^(\*|https?):\/\/\*\//);
   expect(prod.optional_host_permissions).not.toContain("<all_urls>");
+});
+
+test("test build declares exactly the production permissions (only test fixture host access differs)", async () => {
+  // A release-blocking bug (2026-11-30) was hidden because the test build granted declarativeNetRequest up front while
+  // production listed it as optional, which Chrome never grants. The builds must not differ in API permissions.
+  const prod = JSON.parse(readFileSync(path.resolve(__dirname, "../../dist/manifest.json"), "utf8"));
+  const tst = JSON.parse(readFileSync(path.resolve(__dirname, "../../dist-test/manifest.json"), "utf8"));
+  expect([...tst.permissions].sort()).toEqual([...prod.permissions].sort());
+  expect([...tst.optional_permissions].sort()).toEqual([...prod.optional_permissions].sort());
+  expect([...tst.optional_host_permissions].sort()).toEqual([...prod.optional_host_permissions].sort());
+  expect(tst.host_permissions).toEqual(["http://127.0.0.1/*", "http://*.example/*"]); // local fixtures / mock API only
+  expect(prod.host_permissions).toBeUndefined();
 });
 
 test("ScamLens flags a synthetic phishing page with explainable findings", async () => {

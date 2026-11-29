@@ -90,13 +90,38 @@
 | 管理者重設成員的兩步驟驗證 | 短密碼成員立即登出並產生重設連結；之前以短密碼登入一律拒絕 | `test_admin_mfa_reset_of_short_password_forces_reset_link` |
 | 重設連結 | 依帳號目前是否有兩步驟驗證決定 8 或 15 | `test_reset_link_for_mfa_user_allows_8` |
 
+## 第六輪：2026-11-30（v0.1.0-alpha 發行前驗收）
+
+### 發現：正式版權限設定錯誤，被測試版掩蓋（已修正）
+
+| 項目 | 內容 |
+|---|---|
+| 類型 | 發行前權限設定錯誤／測試版與正式版不一致 |
+| 現象 | 正式版 manifest 把 `declarativeNetRequest` 放在 `optional_permissions`；Chrome 不允許它當選用權限，`chrome.permissions.request` 回「Only permissions specified in the manifest may be requested」。正式版使用者**無法啟用自動封鎖**；設定頁的錯誤處理還會把勾選框重設為關閉，使用者只會以為沒成功 |
+| 為什麼測試沒抓到 | 測試版（`dist-test`）把 `declarativeNetRequest` 列為必要權限以便自動化；所有 E2E 都跑測試版，正式版只檢查 manifest「長得像預期」，沒有檢查它在 Chrome 能不能用。另外 E2E 讀的是舊的 `dist/manifest.json`（`test:e2e` 只建置測試版） |
+| 修正 | `declarativeNetRequest` 兩版都改為必要權限；移除執行期請求／撤銷權限的程式；功能預設關閉，啟用需設定頁勾選＋確認對話框；關閉時實際移除規則；自動同步、重啟、更新都依目前設定對齊規則（ADR-040 修訂） |
+| 防再發 | E2E `test build declares exactly the production permissions`（API 權限必須完全一致，測試版只多本機 fixture 主機權限）；`test:e2e` 先建置兩個版本；新增 11 項封鎖生命週期 E2E（`lifecycle.spec.ts`） |
+| 回歸證據 | 擴充功能 `tsc` 通過；Vitest 77 passed；E2E 22 passed（2026-11-30） |
+| 權限面影響 | 安裝時多一個 Chrome 權限警告。仍不申請 `<all_urls>`、`history`、`webRequest`、`cookies`、`declarativeNetRequestFeedback` |
+| 剩餘風險 | 真實 Chrome 的警告文字、商店審查、真正的商店更新流程未驗證（BROWSER_EXTENSION §3.2 手動步驟） |
+
+### 同輪其他修正
+
+| 問題 | 修正 | 證據 |
+|---|---|---|
+| Service Worker 每次啟動都重建 12 小時 alarm，下次同步時間一直往後推，可能永遠不觸發 | 只在 alarm 不存在時建立 | E2E 檢查重跑啟動程式後 `scheduledTime` 不變 |
+| 下載中斷（JSON 解析失敗）會拋出例外 | 回報「下載中斷或格式錯誤」，保留上一份 | E2E `interrupted intel update…` |
+| popup 只看設定值就顯示「已啟用自動封鎖」 | popup 讀實際規則數；設定與規則不一致時顯示警告 | Vitest＋E2E |
+| 規則建立失敗時設定頁仍顯示「已儲存」 | 顯示實際狀態與失敗原因 | E2E `rule-creation failure is reported…` |
+| Vitest 改寫研究結果 `docs/results/h8_extension_latency.json` | 一般測試寫到 `extension/test-output/`；只有 `npm run exp:h8` 寫研究結果 | 跑完 Vitest 後 `git status` 乾淨 |
+
 ## 第五輪：2026-11-29（外部評估與實務防護改善：ADR-040、041）
 
 | 新攻擊面 | 控制 | 證據 | 剩餘風險 |
 |---|---|---|---|
 | `GET /api/browser/intel-bundle` | 裝置權杖驗證；CORS 只開放給擴充功能來源，只允許 GET／POST 與 `If-None-Match`；回應只有公開情資 | `test_intel_bundle.py`（無權杖 401、未匯入 404、ETag 304） | 外洩的權杖可下載公開清單（資料本身公開，影響低） |
 | 擴充功能收到的清單 | sha256＋數量驗證後才套用；只建立 block 規則，限 main_frame／sub_frame；非 ASCII 網域跳過 | `intel.test.ts`（截斷與竄改被拒）、E2E | **沒有數位簽章**：伺服器被入侵可推送假清單造成誤擋（不能讀取頁面或重新導向） |
-| 新權限 | `alarms`（必要）、`declarativeNetRequest`（選用、使用者同意後請求）；沒有 feedback 權限、沒有全站主機權限 | E2E manifest 斷言 | 真實 Chrome 授權對話框未手動測試 |
+| 新權限 | `alarms`（必要）、`declarativeNetRequest`（~~選用~~ → 2026-11-30 改為必要，見第六輪）；沒有 feedback 權限、沒有全站主機權限 | E2E manifest 斷言 | 真實 Chrome 安裝警告未手動測試 |
 | 單人企業自我確認 | 只限恰好一位擁有者／管理者；3 天冷卻；說明至少 20 字；標記並寫入稽核 | `test_remediation.py` 單人與多管理者測試 | 管理者可先刪除其他管理者再自我確認：需要刪人（有稽核紀錄），且可重新掃描的項目不適用 |
 | 接受風險到期 | 讀取時自動重開並寫稽核 | `test_remediation.py` | 沒有背景排程；長期沒人登入時不會有人知道 |
 | 簡易模式一鍵建立任務 | 需寫入權限；只處理本租戶、冪等 | `test_simple_mode.py` | — |

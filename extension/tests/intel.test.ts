@@ -53,14 +53,15 @@ describe("165 intel in the extension (ADR-040)", () => {
     expect(st.message).toContain("已過期");
   });
 
-  it("does not claim blocking is on after the user revoked declarativeNetRequest in chrome://extensions", () => {
+  it("status text matches the rules actually installed, never only the saved setting", () => {
     const meta = { ...bundle(["a.example"]), etag: "", synced_at: new Date().toISOString(), rules: 1, skipped_non_ascii: 0 } as IntelMeta;
-    expect(describeIntel(meta, true).message).toContain("已啟用自動封鎖");
-    const revoked = describeIntel(meta, true, Date.now(), false);
-    expect(revoked.level).toBe("warning");
-    expect(revoked.message).toContain("權限已被移除");
-    expect(revoked.message).not.toContain("已啟用自動封鎖");
-    // setting off + permission absent is the normal default, not a warning
-    expect(describeIntel(meta, false, Date.now(), false).level).toBe("ok");
+    expect(describeIntel(meta, true, Date.now(), 1).message).toContain("已啟用自動封鎖");
+    const missing = describeIntel(meta, true, Date.now(), 0); // setting on, no rule in effect
+    expect(missing.level).toBe("warning");
+    expect(missing.message).not.toContain("已啟用自動封鎖");
+    const leftover = describeIntel(meta, false, Date.now(), 3); // setting off, rules still present
+    expect(leftover.level).toBe("warning");
+    expect(leftover.message).toContain("仍有 3 條");
+    expect(describeIntel(meta, false, Date.now(), 0).message).toContain("只在你按");
   });
 });

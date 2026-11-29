@@ -84,15 +84,17 @@
 2. Chrome →`chrome://extensions`→開啟開發人員模式→「載入未封裝項目」選 `extension/dist`。
 3. Dashboard「設定 → 瀏覽器裝置權杖」按「產生綁定碼」，在擴充功能設定頁輸入 8 碼按「用綁定碼連線」，再按「立即同步情資」。
 4. 在任一頁按工具列圖示 →「分析此頁」：這是**手動、使用者觸發**的 DOM 分析（`activeTab`）。
-5. 設定頁勾選「自動封鎖清單上的網站」、按「儲存」並同意權限：這是**選用的自動封鎖**（declarativeNetRequest），只擋 165 清單上的網域，擴充功能看不到瀏覽紀錄。
+5. 設定頁勾選「自動封鎖清單上的網站」、按「儲存」，在確認對話框按「確定」：這是**預設關閉、需明確啟用的自動封鎖**（declarativeNetRequest），只擋 165 清單上的網域，擴充功能看不到瀏覽紀錄。設定頁下方會顯示實際建立的規則數；取消勾選再儲存會立即移除規則。
 
-**未測**：真實 Chrome 的選用權限對話框、撤銷權限後既有規則是否清除（E2E 以測試版直接授權）。展示時若要示範封鎖，請先自己在真實 Chrome 確認一次。
+安裝時 Chrome 會顯示 `declarativeNetRequest` 的權限警告：它不能當選用權限（ADR-040 修訂）。取得權限不等於啟用，安裝後沒有任何封鎖規則。
+
+**未測**：真實 Chrome 的安裝權限警告與上述流程（E2E 用 Playwright 內建 Chromium 與測試版，manifest 權限已與正式版一致）。展示前請先依 `docs/BROWSER_EXTENSION.md` §3.2 自己在真實 Chrome 走一次。
 
 ## 4. 結束與重設
 
 - 停止但保留資料：`docker compose down`
 - **完全重設（會刪除所有資料，無法復原）**：`docker compose down -v`，再從 §1 步驟 2 開始；`.env` 保留時密碼不變，示範資料需重新 `seed-demo`，165 情資需重新 `intel-refresh`（見 README）。
-- 重新產生 README 截圖：`cd frontend; node scripts/capture-screenshots.mjs`（需 `CS_DEMO_PASSWORD`）。
+- 檢查畫面：`cd frontend; node scripts/capture-screenshots.mjs`（需 `CS_DEMO_PASSWORD`），輸出到 `frontend/test-output/screenshots/`、不進 git；要更新 README 截圖才加 `--readme`。
 
 ## 5. 驗證紀錄
 
@@ -107,6 +109,6 @@
 | §1-5 `smoke_stack.py` | 結束碼 0：掃描 succeeded；semgrep ok（4）、gitleaks ok（0）、內建依賴 ok（4）、內建秘密 ok（1）；trivy、osv-scanner **unavailable**（未配置離線漏洞庫，符合預期）；聯防一輪由 node-a/b/c 發布、3 家參與 |
 | §2 步驟 1–4、6–8 | 以 `frontend/scripts/capture-screenshots.mjs` 登入示範企業 A 並擷取 11 張畫面（登入、總覽簡易模式、發現事項、應變建議、知識庫時間軸、訊息檢查、事件關聯、聯防、手機版 3 張），逐張檢視：繁中標籤、示範資料標記、表格未擠壓。擷取後已還原 repo 內的 README 截圖 |
 | §2 步驟 5 改善任務 | 本次未手動走；由前端 E2E `remediation.spec.ts`（同日 18 passed 之一）涵蓋 |
-| §2 步驟 9 設定頁 165 狀態 | 本次**未截圖檢查** |
-| §3 擴充功能（真實 Chrome） | **未測**；只有 Playwright 載入測試版（10 passed） |
-| §4 `docker compose down -v` 完全重設 | **未執行**（會刪除作者的資料） |
+| §2 步驟 9 設定頁 165 狀態 | 2026-11-30 補驗：`frontend/test-output/screenshots/12-settings-intel.png` 畫面與描述一致 |
+| §3 擴充功能（真實 Chrome） | **未測**（需人工，BROWSER_EXTENSION §3.2）；Playwright 載入測試版 22 passed（2026-11-30，含封鎖生命週期） |
+| §4 `docker compose down -v` 完全重設 | 開發環境**未執行**（會刪除作者的資料）。2026-11-30 改在拋棄式 compose 專案 `csfresh` 驗證：`setup.ps1` → `/setup` → 重置 → 重新初始化，通過（PROGRESS） |

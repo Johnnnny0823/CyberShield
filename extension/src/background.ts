@@ -82,13 +82,43 @@ async function intelSet(): Promise<Set<string>> {
   return intelCache.set;
 }
 
-async function applyBlocking(enabled: boolean): Promise<number> {
-  if (!chrome.declarativeNetRequest) return 0; // optional permission not granted
-  const existing = (await chrome.declarativeNetRequest.getDynamicRules()).filter((r) => r.id >= RULE_ID_BASE).map((r) => r.id);
-  const domains = ((await chrome.storage.local.get("intelDomains")).intelDomains as string[] | undefined) ?? [];
-  const { rules } = enabled ? buildBlockRules(domains) : { rules: [] };
-  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: existing, addRules: rules });
-  return rules.length;
+export interface BlockingState {
+  enabled: boolean; // the user's setting
+  rules: number; // CyberShield-managed dynamic rules actually installed
+  error?: string;
+  message: string;
+}
+
+/**
+ * Make the installed DNR rules match the user's setting. Turning blocking off REMOVES every CyberShield-managed rule
+ * (ids >= RULE_ID_BASE); it never just flips a flag. Failures are reported, not thrown, so the caller can show the
+ * real state instead of "enabled".
+ */
+export async function applyBlocking(enabled: boolean): Promise<BlockingState> {
+  let error: string | undefined;
+  try {
+    const existing = (await chrome.declarativeNetRequest.getDynamicRules()).filter((r) => r.id >= RULE_ID_BASE).map((r) => r.id);
+    const domains = ((await chrome.storage.local.get("intelDomains")).intelDomains as string[] | undefined) ?? [];
+    const { rules } = enabled ? buildBlockRules(domains) : { rules: [] };
+    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: existing, addRules: rules });
+  } catch (e) {
+    error = String((e as Error)?.message ?? e);
+  }
+  const rules = (await chrome.declarativeNetRequest.getDynamicRules().catch(() => [])).filter((r) => r.id >= RULE_ID_BASE).length;
+  const state: BlockingState = {
+    enabled,
+    rules,
+    error,
+    message: error
+      ? `封鎖規則更新失敗（${error}），目前生效的規則：${rules} 條`
+      : enabled
+        ? rules
+          ? `自動封鎖已啟用（${rules} 條規則）`
+          : "自動封鎖已啟用，但尚未有情資可封鎖（請先同步）"
+        : "自動封鎖已關閉，沒有任何封鎖規則",
+  };
+  await chrome.storage.local.set({ intelBlockState: { ...state, at: new Date().toISOString() } });
+  return state;
 }
 
 export async function syncIntel(): Promise<{ ok: boolean; message: string }> {
@@ -106,14 +136,19 @@ export async function syncIntel(): Promise<{ ok: boolean; message: string }> {
   }
   if (r.status === 304 && prev) {
     await chrome.storage.local.set({ intelMeta: { ...prev, synced_at: new Date().toISOString() } });
-    await applyBlocking(s.intelBlock);
-    return { ok: true, message: "情資已是最新" };
+    const st = await applyBlocking(s.intelBlock); // re-reads the CURRENT setting: a sync never re-enables blocking
+    return st.error ? { ok: false, message: `情資已是最新；${st.message}` } : { ok: true, message: "情資已是最新" };
   }
   if (!r.ok) {
     const why = r.status === 404 ? "伺服器尚未匯入 165 情資" : r.status === 401 ? "裝置權杖無效或已撤銷，請重新綁定" : `同步失敗（${r.status}）`;
     return { ok: false, message: why }; // keep the previous copy and rules
   }
-  const b = (await r.json()) as IntelBundle;
+  let b: IntelBundle;
+  try {
+    b = (await r.json()) as IntelBundle;
+  } catch {
+    return { ok: false, message: "下載中斷或格式錯誤，沿用先前的情資" }; // truncated body: keep the previous copy and rules
+  }
   const problem = await verifyBundle(b);
   if (problem) return { ok: false, message: `已拒絕下載的情資：${problem}` }; // keep the previous copy
   const { rules, skipped } = buildBlockRules(b.domains);
@@ -124,11 +159,27 @@ export async function syncIntel(): Promise<{ ok: boolean; message: string }> {
   };
   await chrome.storage.local.set({ intelDomains: b.domains, intelMeta: meta });
   intelCache = null;
-  await applyBlocking(s.intelBlock);
+  const st = await applyBlocking((await getSettings()).intelBlock); // current setting, read after the download
+  if (st.error) return { ok: false, message: `已同步 ${b.count.toLocaleString()} 個網域；${st.message}` };
   return { ok: true, message: `已同步 ${b.count.toLocaleString()} 個網域` };
 }
 
-chrome.alarms?.create("intel-sync", { periodInMinutes: 12 * 60 });
+export const INTEL_SYNC_MINUTES = 12 * 60;
+
+/**
+ * The service worker restarts often (idle timeout); re-creating the alarm on every start would push the next sync
+ * 12 hours further each time, so it might never fire. Only create it when it does not exist (first install, after
+ * an update or a browser restart that dropped it); then sync once if the local copy is missing or older than 12 h.
+ */
+export async function ensureIntelAlarm(): Promise<void> {
+  if (!chrome.alarms) return;
+  if (!(await chrome.alarms.get("intel-sync"))) await chrome.alarms.create("intel-sync", { periodInMinutes: INTEL_SYNC_MINUTES });
+}
+
+void ensureIntelAlarm();
+// Install, extension update, browser start: rules persist on their own; re-align them with the setting anyway.
+chrome.runtime.onInstalled.addListener(() => void getSettings().then((st) => applyBlocking(st.intelBlock)));
+chrome.runtime.onStartup.addListener(() => void getSettings().then((st) => applyBlocking(st.intelBlock)));
 chrome.alarms?.onAlarm.addListener((a) => {
   if (a.name === "intel-sync") void syncIntel().catch(() => undefined);
 });
@@ -202,8 +253,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case "settings-changed": {
         await registerPrivacyScripts();
         const st = await getSettings();
-        await applyBlocking(st.intelBlock);
-        return { ok: true };
+        return { ok: true, blocking: await applyBlocking(st.intelBlock) };
       }
       case "intel-sync":
         return await syncIntel();
@@ -221,4 +271,6 @@ if (__TEST__) {
   (globalThis as unknown as Record<string, unknown>).__csBuildEvent = buildEvent;
   (globalThis as unknown as Record<string, unknown>).__csRegister = registerPrivacyScripts;
   (globalThis as unknown as Record<string, unknown>).__csSyncIntel = syncIntel;
+  (globalThis as unknown as Record<string, unknown>).__csEnsureIntelAlarm = ensureIntelAlarm;
+  (globalThis as unknown as Record<string, unknown>).__csApplyBlocking = applyBlocking;
 }

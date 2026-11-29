@@ -16,13 +16,27 @@
 | 2.2 | `cd backend; uv run ruff check .; uv run ruff format --check .` | 見 PROGRESS |
 | 2.3 | `cd frontend; npx tsc --noEmit; npx eslint src e2e` | 見 PROGRESS |
 | 2.4 | `cd frontend; npx playwright test`（獨立模式：自建 `cybershield_e2e` 資料庫與 API／worker，約 3–4 分鐘） | 見 PROGRESS |
-| 2.5 | `cd extension; npx tsc --noEmit; npx vitest run` | 見 PROGRESS |
-| 2.6 | `cd extension; npm run test:e2e`（建置測試版後以真實 Chromium 載入） | 見 PROGRESS |
+| 2.5 | `cd extension; npx tsc --noEmit; npx vitest run` | 2026-11-30：tsc 通過、77 passed |
+| 2.6 | `cd extension; npm run test:e2e`（先建置正式版 `dist` 與測試版 `dist-test`，再以真實 Chromium 載入；含 manifest 權限一致性與封鎖生命週期） | 2026-11-30：22 passed |
 | 2.7 | `docker compose up -d --build`；`docker compose exec api alembic current` 應為 `0012 (head)` | 見 PROGRESS |
 | 2.8 | `cd backend; uv run python scripts/smoke_stack.py`（需 `CS_DEMO_PASSWORD` 與 `.env` 相同） | 見 PROGRESS |
 
-- [ ] 2.5 會改寫 `docs/results/h8_extension_latency.json`；不更新 H8 數字時，跑完要 `git checkout -- docs/results/h8_extension_latency.json`。
+- [ ] 2.5 不再改寫研究結果（一般測試寫到 `extension/test-output/`）。要正式更新 H8 數字才跑 `cd extension; npm run exp:h8`，並在 RESULTS 註明。
+- [ ] 截圖：`cd frontend; node scripts/capture-screenshots.mjs` 輸出到 `frontend/test-output/screenshots/`（不進 git）；只有要更新 README 截圖時才加 `--readme`（寫入 `docs/screenshots/`）。
 - [ ] 跑完後再看一次 `git status`：測試不應留下其他變更。
+
+### 2.9 擴充功能權限（每次改 `extension/build.mjs` 都要做）
+
+- [ ] 正式版與測試版的 `permissions`、`optional_permissions`、`optional_host_permissions` 完全相同；測試版只多 `host_permissions`（本機 fixture）。E2E `test build declares exactly the production permissions` 會檢查。
+- [ ] `declarativeNetRequest` 在 `permissions`（Chrome 不允許它當選用權限）；不得出現 `<all_urls>`、`history`、`webRequest`、`cookies`、`declarativeNetRequestFeedback`。
+- [ ] 真實 Chrome 手動驗收（`docs/BROWSER_EXTENSION.md` §3.2）：記錄 Chrome 版本、安裝時權限警告實際文字、啟用／關閉／重啟結果。**E2E 不能取代這一步。** 2026-11-30：**未做**（需人工）。
+
+### 2.10 全新安裝（拋棄式環境，不得碰開發環境）
+
+- [ ] 在 repo 的乾淨 clone 中，以不同的 compose 專案名、port 與映像標籤執行 `setup.ps1`（例：`COMPOSE_PROJECT_NAME=csfresh`、`COMPOSE_FILE` 加一個覆寫檔改 port 與 image）。注意 `setup.ps1` 的健康檢查與完成訊息寫死 `:8000`、`:3000`，平行環境要自己改看新 port。
+- [ ] `/setup`：錯誤設定碼被拒；建立第一家公司與擁有者；之後 `/api/setup/status` 為 `setup_needed=false`、頁面不再顯示表單、重送回 409；可登入並做一次訊息檢查。
+- [ ] 重置只對拋棄式專案：`docker compose -p csfresh down -v`；事後確認 `cybershield_dbdata` 仍在、開發 DB 使用者數不變。
+- 2026-11-30：通過（3 輪；細節見 PROGRESS）。
 
 ## 3. 誠實性檢查（每次發布都要做）
 
@@ -31,7 +45,7 @@
 - [ ] 沒有為了數字針對測試答案調規則；任何規則修改都附開發集與負樣本的誤報變化（EVALUATION_PROTOCOL §3.6）。
 - [ ] 保留集：資料公布前**未執行**；`holdout_spent_through` 仍為 `null`（或與最近一次真實評估一致）；凍結紀錄 `docs/HOLDOUT_FREEZE.md` 與 registry `holdout_freeze` 的 `rules_version` 相同。
 - [ ] 沒有用 AI 模擬使用者冒充真人測試；`USER_TEST_PLAN.md` 仍標「未實測」，除非真的做了。
-- [ ] 「未測」清單是最新的（README 未完成清單 11、BROWSER_EXTENSION §3 情境表）。
+- [ ] 「未測」清單是最新的（README 未完成清單 11、BROWSER_EXTENSION §3 情境表與 §3.2 手動驗收）。
 
 ## 4. 文件一致性
 
@@ -46,6 +60,6 @@
 
 ## 6. 標記與推送
 
-- [ ] `git -c safe.directory=D:/CyberSC tag -a v0.1.0-alpha -m "Research Prototype v0.1.0-alpha"`（只在上面全部完成後）。
+- [ ] `git -c safe.directory=D:/CyberSC tag -a v0.1.0-alpha -m "Research Prototype v0.1.0-alpha"`（只在上面全部完成後）。**注意**：2026-11-30 時此 tag 已存在且指向 `590787d`（不含發行前驗收修正）；移動已推送的 tag 需由專案擁有者決定。
 - [ ] `git -c safe.directory=D:/CyberSC push origin main`；`git -c safe.directory=D:/CyberSC push origin v0.1.0-alpha`。
 - [ ] 在 PROGRESS 記下最後的 commit hash。

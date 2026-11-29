@@ -10,7 +10,7 @@
 
 ## 畫面預覽
 
-以下截圖取自本機 Docker 部署、登入**合成示範租戶**（畫面上的資產與發現事項皆為標示「示範資料／合成資料」的假資料；事件時間軸為公開新聞彙整）。重新產生：`cd frontend; node scripts/capture-screenshots.mjs`（需設定 `CS_DEMO_PASSWORD`）。
+以下截圖取自本機 Docker 部署、登入**合成示範租戶**（畫面上的資產與發現事項皆為標示「示範資料／合成資料」的假資料；事件時間軸為公開新聞彙整）。重新產生：`cd frontend; node scripts/capture-screenshots.mjs --readme`（需設定 `CS_DEMO_PASSWORD`；不加 `--readme` 只輸出到 `frontend/test-output/screenshots/` 供檢查）。
 
 | 資安總覽 | 發現事項：證據、排序理由、引用式應變建議 |
 |---|---|
@@ -89,7 +89,7 @@ flowchart LR
 | 強化 | 改善任務：負責人、步驟、期限；**完成必須經重新掃描或第二人確認**，不能勾選（ADR-037） | ✅ |
 | 強化 | Dashboard 簡易模式（白話說明：什麼風險、為何重要、怎麼做、怎麼確認）／專業模式 | ✅ 未做使用者實測 |
 | 強化 | 真實威脅情資：165 涉詐網域（警政署，每月）；情資過期或未匯入時明確標示「未命中不代表安全」（ADR-038） | ✅ 其他來源已評估未接入 |
-| 強化 | 擴充功能同步 165 清單：預設在使用者按下分析時本機比對；使用者同意後，由瀏覽器（declarativeNetRequest）**自動**封鎖清單上的網域（ADR-040） | ✅ 同步失敗、雜湊不符、過期、權限撤銷的顯示有測試；真實 Chrome 授權對話框與撤銷後規則是否清除**未手動測試** |
+| 強化 | 擴充功能同步 165 清單：預設在使用者按下分析時本機比對；使用者在設定頁明確啟用後，由瀏覽器（declarativeNetRequest，必要權限、功能預設關閉）**自動**封鎖清單上的網域（ADR-040） | ✅ 啟用／關閉／重啟／模擬更新／自動同步／同步失敗／過期／規則建立失敗皆有 E2E；真實 Chrome 安裝權限警告**未手動測試** |
 | 強化 | 接受風險到期自動重開、單人企業 3 天冷卻後自我確認（標示未經獨立驗證）、已修好問題再出現時重開（ADR-041） | ✅ |
 | 強化 | 一鍵安裝腳本、網頁初始化、擴充功能綁定碼；評估協定與時間切分保留集 | ✅ |
 | — | Gmail/Outlook 整合、LINE Bot、SSO、外部 LLM、向量檢索、ScamLens 自動頁面內容分析（主動模式；已知涉詐網域的自動封鎖則已實作，見上） | ❌ 未實作（見[未完成清單](#未完成清單)） |
@@ -194,7 +194,7 @@ cd extension; npm ci; npm run build
 | E2E（獨立環境：自動建立 `cybershield_e2e` 資料庫、API＋worker、前端） | `cd frontend; npx playwright install chromium; npm run test:e2e` | 18 passed |
 | E2E（對執行中的 Docker 堆疊） | 設定 `CS_E2E_BASE_URL=http://127.0.0.1:3000`、`CS_E2E_API_URL=http://127.0.0.1:8000`、`CS_DEMO_PASSWORD`（必須與 `.env` 相同，否則登入失敗會觸發來源限流）後 `cd frontend; npx playwright test` | 本版未重跑此模式（上次 14 passed，測試數較少時） |
 | 擴充功能單元（含與後端共用的 31 項測試向量、延遲） | `cd extension; npm test` | 77 passed |
-| 擴充功能 E2E（真實 Chromium 載入測試版） | `cd extension; npm run test:e2e` | 10 passed |
+| 擴充功能 E2E（真實 Chromium；正式版／測試版 manifest 權限一致性＋測試版功能與封鎖生命週期） | `cd extension; npm run test:e2e` | 22 passed |
 | Docker 冒煙測試 | `docker compose up -d --build`；`alembic current`；`cd backend; uv run python scripts/smoke_stack.py`（需 `CS_DEMO_PASSWORD`） | `0012 (head)`；通過，見 PROGRESS |
 | 依賴弱點 | `uvx pip-audit -r <uv export>`；`npm audit`（frontend、extension） | 0 個已知弱點 |
 | 研究實驗與 Security Lab | `cd backend/experiments; uv run --project .. python <h2_phishing_eval｜h4_ai_tools_eval｜h5_secure_aggregation｜h6_federated_detection｜h9_kb_retrieval_eval｜security_lab>.py` | 見 [RESULTS](docs/RESULTS.md) |
@@ -229,7 +229,7 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 - 研究結果：H2/H4 使用與規則同作者撰寫的合成資料，結果偏樂觀；H1、H3、H7 尚未驗證。
 - 文獻：R1–R14 皆完成書目查證，其中 10 篇已以全文（或正式版摘要）逐字核對；R2、R4、R5、R12 因付費牆、人機驗證或網站阻擋仍未讀全文（[LITERATURE](docs/LITERATURE.md)）。
 - 稽核雜湊鏈：並行分叉已修正（advisory lock），但擁有資料庫管理者權限者仍可重寫整條鏈。
-- 瀏覽器擴充功能：(a) ScamLens 的頁面內容（DOM）分析只在使用者按下時執行（`activeTab`），沒分析的頁面不會被檢查內容；(b) 使用者同意後的自動封鎖只涵蓋 165 清單上已知的網域（ADR-040），清單**沒有數位簽章**、過期時只提示不停用封鎖；AI Privacy Shield 依賴各 AI 網站的 DOM；未經 Chrome Web Store 審查；真實 Chrome 的選用權限對話框與撤銷行為未手動測試。
+- 瀏覽器擴充功能：(a) ScamLens 的頁面內容（DOM）分析只在使用者按下時執行（`activeTab`），沒分析的頁面不會被檢查內容；(b) 使用者明確啟用後的自動封鎖只涵蓋 165 清單上已知的網域（ADR-040），清單**沒有數位簽章**、過期時只提示不停用封鎖；AI Privacy Shield 依賴各 AI 網站的 DOM；未經 Chrome Web Store 審查；真實 Chrome 的選用權限對話框與撤銷行為未手動測試。
 - 事件知識庫的原文段落很小（21 段、6 案）；臺灣案例以新聞全文為準，未直接查閱公開資訊觀測站原文。1,550 起時間軸事件為第三方彙整（ipas-quiz，經營者同意），本專案未逐筆查證，統計只反映公開報導。
 - Security Lab 與 H2／H4 共用作者自寫資料，不是獨立驗證。
 - 其餘系統自身弱點見 [SELF_SECURITY_AUDIT](docs/SELF_SECURITY_AUDIT.md)（K1–K10）。
@@ -246,6 +246,6 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 8. 第二階段尚未做的：時間軸每週自動更新只在作者電腦的 Windows 工作排程執行（快照變動需人工審閱後 commit）；擴充功能維持本機載入、暫不送審 Chrome Web Store（作者決定）；知識庫擴充（資安署月報、KEV、ATT&CK）、向量檢索（量測證明需要時）、生成式應變建議、後端自動抓取 GitHub repo（需專用下載器）、Extension Guardian 以外的企業允許／限制清單。
 9. 非資安背景使用者操作測試（[USER_TEST_PLAN](docs/USER_TEST_PLAN.md)，未實測）。
 10. 需要真人、真實企業或跨組織部署的驗證（H1、H3、H7、真實聯防）：列於 [FUTURE_RESEARCH](docs/FUTURE_RESEARCH.md)，不屬於本階段工程驗收。
-11. 擴充功能：真實 Chrome 的選用權限對話框、使用者在 `chrome://extensions` 撤銷封鎖權限後既有規則是否清除、每 12 小時自動同步——**未測**（BROWSER_EXTENSION §3）。
+11. 擴充功能：真實 Chrome 的安裝權限警告與手動流程、Chrome 線上應用程式商店審查、真正的商店更新——**未測**（BROWSER_EXTENSION §3.2 有手動步驟）。12 小時自動同步、重啟與模擬更新已以 E2E 驗證（2026-11-30）。
 
 v0.1.0-alpha 之後的研究工作依五類整理在 [FUTURE_RESEARCH §0](docs/FUTURE_RESEARCH.md#0-v010-alpha-之後的研究工作總覽)：**真人使用者測試**、**獨立資料集**、**AI 模型整合**、**正式企業聯防**、**進階密碼學**。
