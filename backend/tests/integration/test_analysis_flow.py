@@ -58,9 +58,11 @@ def test_decision_and_status_are_audited(tenant_a, admin_session):
         ).status_code
         == 201
     )
-    assert c.patch(f"/api/findings/{fid}/status", json={"status": "remediated"}).status_code == 200
+    # ADR-037: "remediated" cannot be ticked by hand
+    assert c.patch(f"/api/findings/{fid}/status", json={"status": "remediated"}).status_code == 409
+    assert c.patch(f"/api/findings/{fid}/status", json={"status": "accepted_risk"}).status_code == 200
     detail = c.get(f"/api/findings/{fid}").json()
-    assert detail["status"] == "remediated" and detail["decisions"][0]["outcome"] == "approved"
+    assert detail["status"] == "accepted_risk" and detail["decisions"][0]["outcome"] == "approved"
     actions = (
         admin_session.execute(text("SELECT action FROM audit_logs WHERE tenant_id=:t"), {"t": tenant_a["tenant_id"]})
         .scalars()

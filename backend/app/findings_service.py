@@ -5,12 +5,17 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.analyzers import mcp_audit as _mcp
+from app.analyzers import skill_audit as _skill
 from app.analyzers.base import AnalyzerResult, FindingDraft, overall_level
 from app.intel import get_intel
 from app.models import Analysis, Asset, Evidence, Finding, GraphEdge, Indicator, now
+from app.remediation import on_rescan_absent, on_rescan_present
 from app.risk import RankInput, rank
 from app.security import excerpt as make_excerpt
 from app.security import redact, sha256_hex
+
+BUILTIN_TOOL = {"skill_audit": _skill.TOOL, "mcp_audit": _mcp.TOOL}
 
 
 def fingerprint(tenant_id, module: str, d: FindingDraft, asset_id) -> str:
@@ -109,7 +114,11 @@ def persist(
     }
     # Re-scan of the same asset (code scans): do not duplicate still-present findings, and mark findings
     # that are no longer observed as remediated — only when the tool that produced them ran OK this time.
-    rescan = module == "code_scan" and kind == "code_scan" and asset is not None
+    # ADR-037: Skill and MCP audits of the same asset are rescans too (their analyzer always runs completely).
+    rescan = asset is not None and (
+        (module == "code_scan" and kind == "code_scan")
+        or (module in ("skill_audit", "mcp_audit") and kind == module.split("_")[0])
+    )
     prior: dict[str, Finding] = {}
     if rescan:
         prior = {
@@ -132,6 +141,7 @@ def persist(
         if fp in prior:
             existing = prior[fp]
             seen.add(fp)
+            on_rescan_present(db, existing, analysis.id)
             existing.analysis_id = analysis.id
             existing.updated_at = now()
             add_edge(db, tenant_id, "analysis", analysis.id, "finding", existing.id, "reobserved", "fact")
@@ -208,6 +218,8 @@ def persist(
             )
     if rescan:
         ok_tools = {name for name, st in (result.tool_status or {}).items() if st.get("state") == "ok"}
+        if module in BUILTIN_TOOL:
+            ok_tools.add(BUILTIN_TOOL[module])
         for fp, f in prior.items():
             tools = {e.tool for e in f.evidence}
             if fp in seen or not tools or not tools <= ok_tools:
@@ -229,6 +241,7 @@ def persist(
                 )
             )
             add_edge(db, tenant_id, "analysis", analysis.id, "finding", f.id, "verified_absent", "fact")
+            on_rescan_absent(db, f, analysis.id)
     db.flush()
     from app.correlation import correlate  # local import: correlation depends on this module
 

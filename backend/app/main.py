@@ -32,6 +32,7 @@ def create_app() -> FastAPI:
         users,
     )
     from app.routers import settings as settings_router
+    from app.routers import tasks as tasks_router
 
     for r in (
         auth,
@@ -47,6 +48,7 @@ def create_app() -> FastAPI:
         audit_logs,
         settings_router,
         federation,
+        tasks_router,
     ):
         app.include_router(r.router)
 

@@ -3,7 +3,7 @@
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -171,6 +171,11 @@ def set_status(
     finding_id: uuid.UUID, body: StatusIn, ctx: Ctx = Depends(writer("analyst")), db: Session = Depends(get_db)
 ):
     f = get_finding(db, ctx, finding_id)
+    if body.status == "remediated":
+        # ADR-037: "fixed" is never a checkbox. It comes from a rescan, or a second person for non-rescannable items.
+        raise HTTPException(
+            409, "「已修補」不能直接勾選：請建立改善任務，修正後重新掃描驗證，或由另一位管理者確認處置。"
+        )
     old = f.status
     f.status = body.status
     audit.record(
