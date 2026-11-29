@@ -1,7 +1,7 @@
 {
  "_meta": {
   "description": "Keyword lists shared by the backend message analyzer and the browser extension (ADR-024). Edit here only.",
-  "version": "2026-11-29.2"
+  "version": "2026-11-29.3"
  },
  "urgency": [
   "立即",
@@ -147,5 +147,25 @@
   "telegram",
   "whatsapp"
  ],
- "contact_handle_pattern": "(?<![A-Za-z0-9._%+-])@[A-Za-z0-9][A-Za-z0-9_-]{3,19}(?![A-Za-z0-9_-]*\\.[A-Za-z]{2,})"
+ "contact_handle_pattern": "(?<![A-Za-z0-9._%+-])@[A-Za-z0-9][A-Za-z0-9_-]{3,19}(?![A-Za-z0-9_-]*\\.[A-Za-z]{2,})",
+ "credential_rule": {
+  "description": "ADR-036: a verb and an object must appear in the same sentence, within max_gap characters of each other, without overlapping (\"驗證\" inside \"驗證碼\" is not a verb), and without a negation cue in the lookback characters before the pair.",
+  "max_gap": 12,
+  "lookback": 8,
+  "sentence_breaks": "[。！？!?；;\n]|\\.\\s",
+  "negation_cues": [
+   "不會",
+   "不要",
+   "請勿",
+   "切勿",
+   "勿",
+   "絕不",
+   "不得",
+   "never",
+   "do not",
+   "don't",
+   "will not",
+   "won't"
+  ]
+ }
 }

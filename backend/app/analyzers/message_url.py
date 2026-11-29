@@ -43,6 +43,46 @@ CONTACT_CONTEXT: list[str] = _RULES["contact_context"]
 CONTACT_HANDLE = re.compile(_RULES["contact_handle_pattern"])
 
 
+_CRED = _RULES["credential_rule"]
+_SENTENCE_BREAK = re.compile(_CRED["sentence_breaks"])
+
+
+def _spans(sentence: str, words: list[str]) -> list[tuple[int, int, str]]:
+    low = sentence.lower()
+    out = []
+    for w in words:
+        start = low.find(w.lower())
+        while start >= 0:
+            out.append((start, start + len(w), w))
+            start = low.find(w.lower(), start + 1)
+    return out
+
+
+def credential_request(text: str) -> list[str]:
+    """ADR-036: verb + object in the same sentence, close together, not overlapping, not negated.
+
+    Replaces "any verb anywhere + any object anywhere", which fired on e.g. "付款方式：信用卡 … 已確認設定者"
+    and on "您的驗證碼為 …" (the verb 驗證 is part of the object 驗證碼).
+    """
+    hits: list[str] = []
+    for sentence in _SENTENCE_BREAK.split(text):
+        objs = _spans(sentence, CREDENTIAL_OBJECTS)
+        verbs = [v for v in _spans(sentence, CREDENTIAL_VERBS) if not any(o[0] <= v[0] and v[1] <= o[1] for o in objs)]
+        for vs, ve, vw in verbs:
+            for os_, oe, ow in objs:
+                if vs < oe and os_ < ve:  # overlapping spans
+                    continue
+                gap = os_ - ve if os_ >= ve else vs - oe
+                if gap > _CRED["max_gap"]:
+                    continue
+                first = min(vs, os_)
+                before = sentence[max(0, first - _CRED["lookback"]) : first].lower()
+                if any(c.lower() in before for c in _CRED["negation_cues"]):
+                    continue
+                hits += [ow, vw]
+    return list(dict.fromkeys(hits))
+
+
 def contact_handles(text: str) -> list[str]:
     """Messaging-app handles (e.g. "@ab12cd34") with a contact word just before them ("聯繫客服：@…")."""
     out = []
@@ -425,8 +465,7 @@ def analyze_message(text: str, sender: str = "", channel: str = "other") -> Anal
             "likely",
             w,
         )
-    verbs, objs = _contains_any(text, CREDENTIAL_VERBS), _contains_any(text, CREDENTIAL_OBJECTS)
-    if verbs and objs:
+    if cred := credential_request(text):
         text_finding(
             "MSG-CREDENTIAL-REQUEST",
             "要求提供帳密或敏感資料",
@@ -434,7 +473,7 @@ def analyze_message(text: str, sender: str = "", channel: str = "other") -> Anal
             "不要提供；若已提供，立即變更密碼並通報。",
             "high",
             "likely",
-            objs + verbs,
+            cred,
         )
     if w := _contains_any(text, PAYMENT):
         text_finding(

@@ -176,6 +176,42 @@
    "absent": [
     "MSG-OFFPLATFORM-CONTACT"
    ]
+  },
+  {
+   "input": "付款方式：信用卡／金融卡\n已確認設定者，知悉即可。",
+   "expect": [],
+   "absent": [
+    "MSG-CREDENTIAL-REQUEST"
+   ],
+   "note": "ADR-036: verb and object far apart / different sentences"
+  },
+  {
+   "input": "您的驗證碼為 381920，十分鐘內有效。",
+   "expect": [],
+   "absent": [
+    "MSG-CREDENTIAL-REQUEST"
+   ],
+   "note": "ADR-036: 驗證 inside 驗證碼 is not a verb"
+  },
+  {
+   "input": "銀行絕不會以簡訊要求您輸入密碼。",
+   "expect": [],
+   "absent": [
+    "MSG-CREDENTIAL-REQUEST"
+   ],
+   "note": "ADR-036: negation"
+  },
+  {
+   "input": "請將簡訊中的驗證碼回覆給客服，以完成退款。",
+   "expect": [
+    "MSG-CREDENTIAL-REQUEST"
+   ]
+  },
+  {
+   "input": "Please verify your password now to keep your mailbox.",
+   "expect": [
+    "MSG-CREDENTIAL-REQUEST"
+   ]
   }
  ]
 }

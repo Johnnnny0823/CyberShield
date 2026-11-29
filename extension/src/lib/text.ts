@@ -10,6 +10,43 @@ function containsAny(text: string, words: string[]): string[] {
   return words.filter((w) => low.includes(w.toLowerCase()));
 }
 
+const CRED = KW.credential_rule;
+const SENTENCE_BREAK = new RegExp(CRED.sentence_breaks);
+
+function spans(sentence: string, words: string[]): [number, number, string][] {
+  const low = sentence.toLowerCase();
+  const out: [number, number, string][] = [];
+  for (const w of words) {
+    let i = low.indexOf(w.toLowerCase());
+    while (i >= 0) {
+      out.push([i, i + w.length, w]);
+      i = low.indexOf(w.toLowerCase(), i + 1);
+    }
+  }
+  return out;
+}
+
+/** ADR-036 port of backend credential_request(): verb + object in one sentence, close, not overlapping, not negated. */
+export function credentialRequest(text: string): string[] {
+  const hits: string[] = [];
+  for (const sentence of text.split(SENTENCE_BREAK)) {
+    const objs = spans(sentence, KW.credential_objects);
+    const verbs = spans(sentence, KW.credential_verbs).filter((v) => !objs.some((o) => o[0] <= v[0] && v[1] <= o[1]));
+    for (const [vs, ve, vw] of verbs) {
+      for (const [os, oe, ow] of objs) {
+        if (vs < oe && os < ve) continue;
+        const gap = os >= ve ? os - ve : vs - oe;
+        if (gap > CRED.max_gap) continue;
+        const first = Math.min(vs, os);
+        const before = sentence.slice(Math.max(0, first - CRED.lookback), first).toLowerCase();
+        if (CRED.negation_cues.some((c) => before.includes(c.toLowerCase()))) continue;
+        hits.push(ow, vw);
+      }
+    }
+  }
+  return [...new Set(hits)];
+}
+
 const CONTACT_HANDLE = new RegExp(KW.contact_handle_pattern, "g");
 
 /** Messaging-app handles ("@ab12cd34") with a contact word just before them — same logic as the backend. */
@@ -43,9 +80,8 @@ export function analyzeMessage(text: string): Finding[] {
   const hit = (rule: string, words: string[]) => out.push(finding(rule, "命中：" + words.slice(0, 8).join("、")));
   let w = containsAny(text, KW.urgency);
   if (w.length) hit("MSG-URGENCY", w);
-  const verbs = containsAny(text, KW.credential_verbs);
-  const objs = containsAny(text, KW.credential_objects);
-  if (verbs.length && objs.length) hit("MSG-CREDENTIAL-REQUEST", [...objs, ...verbs]);
+  const cred = credentialRequest(text);
+  if (cred.length) hit("MSG-CREDENTIAL-REQUEST", cred);
   if ((w = containsAny(text, KW.payment)).length) hit("MSG-PAYMENT-PRESSURE", w);
   if ((w = containsAny(text, KW.invest)).length) hit("MSG-INVEST-SCAM", w);
   // MSG-ATTACHMENT-LURE is a backend-only (email) rule: on a web page, file links are normal.

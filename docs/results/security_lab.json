@@ -101,12 +101,12 @@
         "messages": {
           "n": 20,
           "tp": 8,
-          "fp": 2,
+          "fp": 1,
           "fn": 2,
-          "tn": 8,
-          "precision": 0.8,
+          "tn": 9,
+          "precision": 0.8889,
           "recall": 0.8,
-          "f1": 0.8
+          "f1": 0.8421
         },
         "top5_priorities": [
           "P2",
@@ -120,43 +120,43 @@
     "latency_ms": {
       "message": {
         "n": 40,
-        "median": 99.2
+        "median": 84.1
       },
       "skill": {
         "n": 20,
-        "median": 67.7
+        "median": 64.4
       },
       "mcp": {
         "n": 20,
-        "median": 105.0
+        "median": 89.6
       },
       "code_scan": {
         "n": 2,
-        "median": 491.1
+        "median": 561.5
       }
     },
     "tenant_isolation": {
-      "cross_tenant_probes": 246,
+      "cross_tenant_probes": 242,
       "violations": 0
     },
     "federation": {
       "status": "published",
-      "phishing_total": 57,
-      "plaintext_truth": 57,
+      "phishing_total": 55,
+      "plaintext_truth": 55,
       "equal": true,
       "timings_ms": {
-        "open": 13.020900019910187,
-        "share_and_submit": 18.5852000140585,
-        "aggregate_reconstruct": 0.061700004152953625
+        "open": 4.179999988991767,
+        "share_and_submit": 20.01490001566708,
+        "aggregate_reconstruct": 0.07239996921271086
       },
-      "bytes_sent": 3229
+      "bytes_sent": 3242
     },
     "cost": {
       "llm_calls": 0,
       "llm_cost": 0,
       "note": "No LLM is integrated (ADR-020); AI explanations are templates.",
-      "findings_rows": 123,
-      "wall_seconds": 24.1
+      "findings_rows": 121,
+      "wall_seconds": 22.9
     }
   },
   "env": {
@@ -164,7 +164,7 @@
     "platform": "Windows-11-10.0.26300-SP0",
     "machine": "AMD64",
     "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
-    "commit": "ca106b6",
-    "run_at": "2026-11-29T08:26:59+00:00"
+    "commit": "55170ae",
+    "run_at": "2026-11-29T08:36:46+00:00"
   }
 }
