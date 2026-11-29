@@ -29,7 +29,7 @@
 
 - [ ] 正式版與測試版的 `permissions`、`optional_permissions`、`optional_host_permissions` 完全相同；測試版只多 `host_permissions`（本機 fixture）。E2E `test build declares exactly the production permissions` 會檢查。
 - [ ] `declarativeNetRequest` 在 `permissions`（Chrome 不允許它當選用權限）；不得出現 `<all_urls>`、`history`、`webRequest`、`cookies`、`declarativeNetRequestFeedback`。
-- [ ] 真實 Chrome 手動驗收（`docs/CHROME_MANUAL_ACCEPTANCE.md`，填寫紀錄表）：記錄 Chrome 版本、安裝時權限警告實際文字、啟用／關閉／重啟結果。**E2E 不能取代這一步。** 2026-11-30：**未做**（需人工）。
+- [ ] 真實 Chrome 手動驗收（`docs/CHROME_MANUAL_ACCEPTANCE.md`，填寫紀錄表）：記錄 Chrome 版本、安裝時權限警告實際文字、啟用／關閉／重啟結果。**E2E 不能取代這一步。** 2026-11-30：擁有者已執行，第 1–7 步通過，第 8 步部分、第 9 步口頭回報（結果表見 `docs/CHROME_MANUAL_ACCEPTANCE.md` 文末）。
 
 ### 2.10 全新安裝（拋棄式環境，不得碰開發環境）
 

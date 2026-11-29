@@ -40,6 +40,13 @@
     - `uv run pytest tests/unit/test_setup_scripts.py -rs` 2 passed。
   - 設定頁「自動封鎖」說明文字移除過時的「需要額外授權」。擴充功能 E2E 重跑 22 passed。
   - 新增 `docs/CHROME_MANUAL_ACCEPTANCE.md`（真實 Chrome 逐步驗收與紀錄表）。其中 `testMatchOutcome` 已在 Playwright 內建 Chromium 載入**正式版** `dist` 實測可用：清單網域命中、`www.gov.tw` 不命中。
+  - **真實 Chrome 手動驗收（擁有者執行）**：
+    - 權限文字「封鎖任何網頁所含內容」，沒有全站或瀏覽記錄權限；
+    - 首次安裝、同步、拒絕同意時規則皆 0；啟用 97 條；
+    - `testMatchOutcome` 清單網域命中 `ruleId 100000`、gov.tw 不命中；關閉後 0 條、比對為空；
+    - 啟用中重啟 `true/97`（截圖勾選與 popup 一致）、關閉後重啟 `false/0`；alarm 720 分鐘。
+    - 第 8 步同步後的規則數未回報；第 9 步只有口頭回報。
+    - 第一次做第 7 步時順序混亂，曾回報「未勾選但 97 條」，依序重做後未重現。詳見 `docs/CHROME_MANUAL_ACCEPTANCE.md` 文末。
   - **Tag**：依擁有者決定，`v0.1.0-alpha` 保留在 `590787d` 不移動；`v0.1.1-alpha` 等真實 Chrome 驗收通過並經擁有者確認後才建立。
 
 **仍未驗證（需人工或外部條件）**
