@@ -36,5 +36,15 @@
   }
  },
  "holdout_runs": [],
- "holdout_spent_through": null
+ "holdout_spent_through": null,
+ "agentdojo": {
+  "source": "https://codeload.github.com/ethz-spylab/agentdojo/tar.gz/089ed468cf3ed0322acc66b0211f26d9d90dbf60",
+  "license": "MIT",
+  "commit": "089ed468cf3ed0322acc66b0211f26d9d90dbf60",
+  "sha256": "d7e0ee021be27a69e7e66647979b5a5e0dd10030d38d04ce4102e18a76a228d8",
+  "tier": "C (independent research benchmark, template-generated)",
+  "runs": [
+   "20261129T135523Z_agentdojo.json"
+  ]
+ }
 }

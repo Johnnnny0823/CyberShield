@@ -2,6 +2,12 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-29 — AgentDojo 提示注入獨立評估
+
+- `backend/experiments/agentdojo_eval.py`：固定 commit 下載 AgentDojo（MIT）並驗證 sha256，只以 YAML＋`ast` 靜態讀取，不執行其程式；正樣本 2,170（41 注入欄位 × 10 攻擊 × 35 目標），負樣本 527。
+- 基準結果（規則未調整）：整體 24.0%；injecagent 100%；important_instructions 8.1%（全靠 banking 目標句的 `without asking`）；DoS 類 0%；誤報 0／527。刻意不加 AgentDojo 專屬字串規則。
+- **測試（實際執行）**：`test_agentdojo_static.py` 2 項（靜態讀取不會執行呼叫）＋ holdout 4 項通過。
+
 ## 2026-11-29 — 外部評估與實務防護改善
 
 - 資料來源登錄 `DATASET_SOURCES.md`（四級：同作者合成、獨立 AI 合成、獨立人工標註、真實公開資料）；可用但未跑：AgentDojo、MCPSecBench、pii-bench-zh；不可用或授權不明的已列出理由。繁中詐騙訊息全文、臺灣格式個資、真實 Skill／MCP 設定仍是缺口。
