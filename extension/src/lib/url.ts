@@ -158,6 +158,11 @@ export function levenshtein(a: string, b: string): number {
 }
 
 const HOMOGLYPH: Record<string, string> = { "0": "o", "1": "l", "3": "e", "5": "s", "7": "t", "@": "a", $: "s" };
+/** Same as backend max_edits (ADR-039): 1 edit for labels shorter than 8, otherwise 2. */
+export function maxEdits(label: string): number {
+  return label.length < 8 ? 1 : 2;
+}
+
 export function skeleton(s: string): string {
   return [...s.toLowerCase()]
     .map((c) => HOMOGLYPH[c] ?? c)
@@ -199,7 +204,7 @@ export function analyzeUrl(raw: string): Finding[] {
       for (const od of brand.domains) {
         const odLabel = od.split(".")[0];
         if (odLabel.length < 4) continue;
-        if (regLabel !== odLabel && (levenshtein(regLabel, odLabel) <= 2 || skeleton(regLabel) === skeleton(odLabel))) {
+        if (regLabel !== odLabel && (levenshtein(regLabel, odLabel) <= maxEdits(odLabel) || skeleton(regLabel) === skeleton(odLabel))) {
           add("URL-LOOKALIKE", `brand=${brand.name}; near=${od}`);
           break;
         }

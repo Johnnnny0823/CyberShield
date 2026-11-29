@@ -1,0 +1,116 @@
+{
+ "run_id": "20261129T124018Z",
+ "task": "domain-only recognition (URL heuristics; threat intel OFF)",
+ "split": "dev",
+ "months": [
+  "11412",
+  "11510"
+ ],
+ "decision_rule": "flag if any URL heuristic finding is high/critical or >= 2 are medium (H2 rule, fixed)",
+ "provenance": {
+  "git_commit": "0b137e9066c19546239b063e828f4334e71c7d60",
+  "git_dirty": false,
+  "rules_version": "6abc4cab48bd8874",
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "dependencies": {
+   "tldextract": "5.4.0",
+   "idna": "3.20",
+   "sqlalchemy": "2.1.9",
+   "fastapi": "0.165.0"
+  }
+ },
+ "datasets": {
+  "tw165": {
+   "title": "165反詐騙諮詢專線_遭停止解析涉詐網站",
+   "source": "https://data.gov.tw/dataset/176455",
+   "license": "政府資料開放授權條款第1版（與 CC BY 4.0 相容；需標示來源：內政部警政署）",
+   "label": null,
+   "sha256": "8d7378bf6aae87206d1692f22110e03298dd357547474d3d8552e5b93736a069",
+   "retrieved_at": "2026-11-29"
+  },
+  "tranco": {
+   "title": "Tranco top sites list",
+   "source": "https://tranco-list.eu/",
+   "license": "Research use with citation (Le Pochat et al., NDSS 2019); built from upstream lists incl. Cloudflare Radar (CC BY-NC 4.0) → non-commercial use only",
+   "label": "negative PROXY: popularity, not a benign verdict; domains also in tw165 are removed",
+   "sha256": "b2318720a646e6715beffde0b4c95d5e836de9f489c38fe36dfbf4e539789201",
+   "retrieved_at": "2026-11-29"
+  },
+  "govtw": {
+   "title": "政府一、二級機關(含地方政府)全球資訊網網址",
+   "source": "https://data.gov.tw/dataset/12603",
+   "license": "政府資料開放授權條款第1版",
+   "label": "negative: official government websites (credible label; biased to *.gov.tw; dataset no longer updated)",
+   "sha256": "ded122e5bad64b323e692795faa43704ef2e39627ae249efcf6dc7386551cea8",
+   "retrieved_at": "2026-11-29"
+  }
+ },
+ "positives": {
+  "n": 96707,
+  "flagged_primary": 365,
+  "flagged_any": 15986,
+  "rule_hits": {
+   "URL-HEURISTIC-TLD": 15595,
+   "URL-LOOKALIKE": 290,
+   "URL-MANY-SUBDOMAINS": 204,
+   "URL-BRAND-IN-SUBDOMAIN": 75,
+   "URL-IDN": 39
+  },
+  "rate_primary": 0.0038,
+  "rate_any": 0.1653
+ },
+ "negatives": {
+  "tranco": {
+   "n": 10000,
+   "flagged_primary": 238,
+   "flagged_any": 272,
+   "rule_hits": {
+    "URL-LOOKALIKE": 237,
+    "URL-HEURISTIC-TLD": 21,
+    "URL-IDN": 8,
+    "URL-SHORTENER": 5,
+    "URL-IDN-HOMOGRAPH": 1
+   },
+   "rate_primary": 0.0238,
+   "rate_any": 0.0272,
+   "precision_primary": 0.6053
+  },
+  "govtw": {
+   "n": 89,
+   "flagged_primary": 5,
+   "flagged_any": 5,
+   "rule_hits": {
+    "URL-LOOKALIKE": 5
+   },
+   "rate_primary": 0.0562,
+   "rate_any": 0.0562,
+   "precision_primary": 0.9865
+  }
+ },
+ "leakage": null,
+ "positive_categories": {
+  "金融保險": 53966,
+  "電子商務": 26201,
+  "資訊服務": 18156,
+  "運輸倉儲": 4697,
+  "釣魚網站": 480,
+  "政府機構與國營事業": 468,
+  "抽獎博弈": 171,
+  "醫療保健": 147,
+  "金融保健": 67,
+  "虛擬通貨": 56,
+  "電信業": 52,
+  "賣場商品": 29,
+  "期貨": 17,
+  "假交友網站": 11,
+  "外匯": 8,
+  "不詳": 6,
+  "股票": 2,
+  "金融保線": 2,
+  "醫療保險": 2,
+  "金融投資": 1,
+  "假貸款網站": 1,
+  " 期貨": 1
+ }
+}

@@ -13,7 +13,28 @@
    "rows_holdout": 0,
    "latest_month": "11510",
    "retrieved_at": "2026-11-29"
+  },
+  "tranco": {
+   "title": "Tranco top sites list",
+   "source": "https://tranco-list.eu/",
+   "license": "Research use with citation (Le Pochat et al., NDSS 2019); built from upstream lists incl. Cloudflare Radar (CC BY-NC 4.0) → non-commercial use only",
+   "label": "negative PROXY: popularity, not a benign verdict; domains also in tw165 are removed",
+   "file": "tranco_2026-11-29.zip",
+   "sha256": "b2318720a646e6715beffde0b4c95d5e836de9f489c38fe36dfbf4e539789201",
+   "retrieved_at": "2026-11-29",
+   "domains": 10000
+  },
+  "govtw": {
+   "title": "政府一、二級機關(含地方政府)全球資訊網網址",
+   "source": "https://data.gov.tw/dataset/12603",
+   "license": "政府資料開放授權條款第1版",
+   "label": "negative: official government websites (credible label; biased to *.gov.tw; dataset no longer updated)",
+   "file": "govtw_2026-11-29.csv",
+   "sha256": "ded122e5bad64b323e692795faa43704ef2e39627ae249efcf6dc7386551cea8",
+   "retrieved_at": "2026-11-29",
+   "domains": 89
   }
  },
- "holdout_runs": []
+ "holdout_runs": [],
+ "holdout_spent_through": null
 }

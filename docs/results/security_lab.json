@@ -120,19 +120,19 @@
     "latency_ms": {
       "message": {
         "n": 40,
-        "median": 84.1
+        "median": 132.7
       },
       "skill": {
         "n": 20,
-        "median": 64.4
+        "median": 88.5
       },
       "mcp": {
         "n": 20,
-        "median": 89.6
+        "median": 124.7
       },
       "code_scan": {
         "n": 2,
-        "median": 561.5
+        "median": 744.4
       }
     },
     "tenant_isolation": {
@@ -145,18 +145,18 @@
       "plaintext_truth": 55,
       "equal": true,
       "timings_ms": {
-        "open": 4.179999988991767,
-        "share_and_submit": 20.01490001566708,
-        "aggregate_reconstruct": 0.07239996921271086
+        "open": 12.139099999330938,
+        "share_and_submit": 74.48499999009073,
+        "aggregate_reconstruct": 0.1857000170275569
       },
-      "bytes_sent": 3242
+      "bytes_sent": 3224
     },
     "cost": {
       "llm_calls": 0,
       "llm_cost": 0,
       "note": "No LLM is integrated (ADR-020); AI explanations are templates.",
       "findings_rows": 121,
-      "wall_seconds": 22.9
+      "wall_seconds": 41.7
     }
   },
   "env": {
@@ -164,7 +164,7 @@
     "platform": "Windows-11-10.0.26300-SP0",
     "machine": "AMD64",
     "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
-    "commit": "55170ae",
-    "run_at": "2026-11-29T08:36:46+00:00"
+    "commit": "0b137e9",
+    "run_at": "2026-11-29T12:44:14+00:00"
   }
 }

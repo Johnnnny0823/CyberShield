@@ -225,6 +225,12 @@ def _ev(
     )
 
 
+def max_edits(label: str) -> int:
+    """Lookalike edit-distance budget scaled to length (ADR-039): 2 edits on a 4-letter label ("meta"→"moea")
+    changed half the name and flagged 2.4% of the Tranco top-10k and 5 of 89 government sites."""
+    return 1 if len(label) < 8 else 2
+
+
 def _official_domains() -> set[str]:
     return {d for b in get_brands() for d in b["domains"]}
 
@@ -379,7 +385,8 @@ def analyze_url(raw: str, idx: int) -> tuple[list[FindingDraft], ParsedURL | Non
                 if len(od_label) < 4:
                     continue
                 if reg_label != od_label and (
-                    _levenshtein(reg_label, od_label) <= 2 or _skeleton(reg_label) == _skeleton(od_label)
+                    _levenshtein(reg_label, od_label) <= max_edits(od_label)
+                    or _skeleton(reg_label) == _skeleton(od_label)
                 ):
                     add(
                         "URL-LOOKALIKE",

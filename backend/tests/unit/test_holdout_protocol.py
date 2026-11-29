@@ -1,4 +1,5 @@
-"""docs/EVALUATION_PROTOCOL.md: the temporal holdout is evaluated once per rules version, aggregates only."""
+"""docs/EVALUATION_PROTOCOL.md v2: each temporal holdout window is used once (whatever the rules version),
+dev/holdout overlap is removed, runs are never overwritten and carry provenance."""
 
 import csv
 import hashlib
@@ -27,34 +28,57 @@ def ho(tmp_path, monkeypatch):
             w = csv.DictWriter(f, fieldnames=["民國年月", "網域", "網站性質", "法律依據", "聲請單位"])
             w.writeheader()
             for r in rows:
-                w.writerow({"法律依據": "x", "聲請單位": "x", **r})
+                w.writerow({"網站性質": "x", "法律依據": "x", "聲請單位": "x", **r})
         reg = {"datasets": {"tw165": {"file": p.name, "sha256": hashlib.sha256(p.read_bytes()).hexdigest(),
-                                      "dev_until": "11510", "holdout_from": "11511"}}, "holdout_runs": []}  # fmt: skip
+                                      "dev_until": "11510", "holdout_from": "11511"}}}  # fmt: skip
         (tmp_path / "registry.json").write_text(json.dumps(reg), encoding="utf-8")
 
     mod.write = write
     return mod
 
 
+DEV = [{"民國年月": "11510", "網域": "shop-abc.example"}, {"民國年月": "11509", "網域": "a.camp-one.example"}]
+
+
 def test_holdout_refuses_before_data_exists(ho):
-    ho.write([{"民國年月": "11510", "網域": "a.example", "網站性質": "x"}])
-    with pytest.raises(SystemExit, match="no holdout data yet"):
+    ho.write(DEV)
+    with pytest.raises(SystemExit, match="no unused holdout data"):
         ho.evaluate("holdout", False)
 
 
-def test_holdout_runs_once_per_rules_version_and_never_shows_misses(ho):
-    ho.write([{"民國年月": "11512", "網域": "paypa1-login.example", "網站性質": "釣魚網站"}])
+def test_holdout_window_is_used_once_and_never_shows_misses(ho, monkeypatch):
+    ho.write([*DEV, {"民國年月": "11511", "網域": "paypa1-login.example"}])
     with pytest.raises(SystemExit, match="never shown"):
         ho.evaluate("holdout", True)
-    ho.evaluate("holdout", False)
-    with pytest.raises(SystemExit, match="already evaluated"):
+    r = ho.evaluate("holdout", False)
+    assert r["months"] == ["11511", "11511"] and r["provenance"]["rules_version"]
+    # changing the rules does NOT unlock the same window again
+    monkeypatch.setattr(ho, "rules_version", lambda: "a-new-version")
+    with pytest.raises(SystemExit, match="no unused holdout data"):
         ho.evaluate("holdout", False)
-    out = json.loads((ho.RESULTS / "external_tw165_holdout.json").read_text(encoding="utf-8"))
-    assert "paypa1" not in json.dumps(out)  # aggregates only, no domains
+    saved = list((ho.RESULTS).glob("*_tw165_holdout.json"))
+    assert len(saved) == 1 and "paypa1" not in saved[0].read_text(encoding="utf-8")  # aggregates only
 
 
-def test_tampered_dataset_is_rejected(ho):
-    ho.write([{"民國年月": "11510", "網域": "a.example", "網站性質": "x"}])
+def test_dev_overlap_and_same_campaign_domains_are_removed_from_holdout(ho):
+    ho.write([*DEV,
+              {"民國年月": "11511", "網域": "shop-abc.example"},     # exact repeat of a dev domain
+              {"民國年月": "11511", "網域": "b.camp-one.example"},   # same registered domain as dev
+              {"民國年月": "11512", "網域": "fresh-site.example"}])  # fmt: skip
+    r = ho.evaluate("holdout", False)
+    assert r["leakage"]["exact_overlap_removed"] == 1
+    assert r["leakage"]["same_registered_domain_removed"] == 1
+    assert r["positives"]["n"] == 1
+
+
+def test_runs_are_never_overwritten_and_tampering_is_rejected(ho):
+    ho.write(DEV)
+    a = ho.evaluate("dev", False)
+    import time
+
+    time.sleep(1.1)
+    b = ho.evaluate("dev", False)
+    assert a["run_id"] != b["run_id"] and len(list(ho.RESULTS.glob("*_tw165_dev.json"))) == 2
     (ho.DATA_DIR / "tw165.csv").write_text("changed", encoding="utf-8")
     with pytest.raises(SystemExit, match="hash"):
         ho.evaluate("dev", False)
