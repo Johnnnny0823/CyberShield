@@ -28,6 +28,7 @@
 1. **隱私保護協同威脅統計的實用化**：從 n-of-n 加法分享走到門檻式分享＋差分隱私，研究「掉線容忍、隱私、偵測早期性」三者的取捨。現有程式與 H5／H6 實驗可直接延伸。
 2. **以資產與證據為中心的修補排序（H3）**：需要標註資料，但最貼近「降低中小企業專業門檻」的核心主張。
 3. **瀏覽器端的間接提示注入偵測**：題目新、有公開基準可比較，可與第二階段 Web Agent Shield 結合。
+4. **欺敵誘餌與隱私保護聯防的結合（CyberShield Deception Engine，§5）**：誘餌觸發提供低誤報訊號，再以既有安全聚合做跨企業早期預警；需先完成 D2 全文核對與誤報量測設計。
 
 以上只是候選；實際題目應與指導教授的研究方向與實驗室資源對齊。
 
@@ -40,3 +41,77 @@
 | ~~ipas-quiz 臺灣資安事件時間軸的資料授權~~ | **已解決（2026-11-29）**：經營者以社群私訊回覆同意，已匯入（ADR-031） | — | 若要長期公開散布快照，建議請經營者確認可否放在公開 repo 與偏好的標示方式 |
 | 公開資訊觀測站重大訊息原文 | 6 件案例以新聞全文為準（二手） | 需要確認觀測站資料的使用規範與取得方式 | 查閱證交所／觀測站的使用說明，改以原始公告為主要來源 |
 | 真實跨組織聯防部署 | 單機多容器、分程序模擬 | 需要多個獨立組織 | 見 §1 |
+
+
+## 5. 候選研究方向：CyberShield Deception Engine（2026-11-29 新增）
+
+> **狀態：只列入未來研究。不改變第二階段開發範圍與驗收條件，現在不實作。** 文獻查證方法與結果見本節 §5.7；未達 ✅ 的條目只能作背景引用。
+
+### 5.1 想回答的問題
+
+在中小企業負擔得起的成本下，能不能用「誘餌」（honeytoken、honeyfile、誘餌資料庫紀錄、低互動 honeypot）取得**誤報很少的異常存取訊號**，並透過本專案既有的隱私保護聯防（n-of-n 加法秘密分享，ADR-012）讓多家企業**只分享誘餌被觸發的次數**，達到比單一企業更早的預警？
+
+與既有系統的關係：誘餌被碰觸本身就是一個發現事項（evidence 為「誰、何時、碰了哪個誘餌」），可直接進入現有的 Finding／Evidence schema、序位排序與關聯引擎；聯防端只需新增一個威脅類別「誘餌觸發」，不需要改協定。
+
+### 5.2 研究問題（候選）
+
+| 編號 | 問題 | 主要指標 |
+|---|---|---|
+| RQ-D1 低成本偵測 | 在模擬的內部人員資料外洩、SQL 注入傾印、帳密外洩情境中，誘餌被觸發的比例與時間？ | 觸發率、從攻擊開始到告警的時間 |
+| RQ-D2 誘餌可信度 | 人類評審與 LLM 偵測器能否分辨誘餌與真資料（合成的「真資料」）？不同生成方式（規則式、限制滿足式、LLM）差多少？ | 分辨正確率接近 50% 為佳；可用率、與來源資料的重複率 |
+| RQ-D3 誤報 | 正常作業（備份、搜尋索引、DLP 掃描、報表、資料遷移）會不會碰到誘餌？ | 每千筆正常存取的誤觸發數；需白名單的作業種類 |
+| RQ-D4 維運成本 | 布署、更新、退役誘餌要花多少人力與運算？ | 人時、每次重新生成的時間與費用 |
+| RQ-D5 跨企業聚合 | 只分享「各類誘餌觸發次數」能否比單家更早看出同一波攻擊？聚合結果本身會洩漏什麼？ | 早期預警提前量、k_min 下的偵測率、洩漏分析（同 H5／H6 方法） |
+
+### 5.3 設計草案（未實作）
+
+| 元件 | 做法 | 為什麼這樣設計 |
+|---|---|---|
+| 誘餌資料庫紀錄 | 只依「結構（schema）＋合成種子資料」生成，**不把真實紀錄交給生成器** | Landsborough 等人觀察到 LLM 生成時會混用來源資料片段；交出真資料等於把真資料複製進誘餌 |
+| Honeyword | 依 Juels & Rivest 的 sweetwords／honeychecker 架構，honeychecker 與主資料庫分開 | 偷到密碼雜湊並破解的人分不出真密碼；用到 honeyword 即告警 |
+| Honeyfile／誘餌文件 | 合成文件放在授權的檔案位置，存取由檔案稽核或文件內的內部信標回報 | 參考 Bowen 等人；信標只能回報到實驗室內部端點，不對外連線 |
+| 誘餌憑證 | 格式像真的 API 金鑰或帳號，但**任何系統都不接受**；全部登記在誘餌登錄表 | 不生成真實可用的憑證；登錄表放在資料庫外，以雜湊比對，避免在資料表加標記反而讓攻擊者辨識誘餌 |
+| 低互動 honeypot | 只在 Security Lab 的隔離網路，不對外開放 | 不公開部署有未受控弱點的伺服器 |
+| 聯防 | 新增類別「誘餌觸發」，沿用 ADR-012 的份額、k_min 與中止規則 | 只送計數；不送誘餌內容、觸發者位址或企業資料 |
+
+### 5.4 實驗方法（Security Lab）
+
+1. 沿用三家合成企業與獨立資料庫（`cybershield_lab`），每家布署不同密度的誘餌。
+2. 以腳本模擬攻擊者：內部人員批次匯出、SQL 注入傾印、破解外洩雜湊後嘗試登入、掃描檔案分享。另跑同樣長度的「正常作業」腳本，量測誤觸發。
+3. 可信度評估：準備合成「真」紀錄與誘餌紀錄各半，由 2–3 位評審與數個 LLM 分辨（類似 HoneyGen 的 Turing-like test 與 Landsborough 等人的 LLM 偵測評估）；評審不得是誘餌生成器的作者。
+4. 聯防：三家同時遭受同一波模擬攻擊與只有一家遭受兩種情境，比較單家與聚合的告警時間。
+5. 事前登錄判定規則與門檻，看過結果後不回頭調整（比照 ADR-022）。
+
+### 5.5 安全與倫理限制（研究前提）
+
+- 只使用合成資料、合法授權資產與隔離的 CyberShield Security Lab；**不公開部署**具有未受控安全弱點的伺服器。
+- **不生成真實可用的個人憑證**：誘餌帳密、金鑰、卡號一律在任何系統都無法使用，卡號類誘餌只使用不會被任何真實系統接受的號碼（例如支付業者公開的測試卡號）；「看起來可信」與「絕對不可用」之間的取捨列入 RQ-D2。
+- **不污染正式業務資料**：誘餌不進入正式資料庫；若未來在授權的企業環境試驗，誘餌放在獨立資料表或獨立資料庫，並以資料庫外的登錄表管理，報表與分析排除誘餌。
+- 不以誘餌對攻擊者進行反擊或植入程式；只做偵測。法律與倫理考量（例如誘捕爭議）在進入任何真實環境前需另行諮詢，參考 Fraunholz 等人對法律與倫理的整理。
+- 誘餌與真資料之間的「重複率」要量測並設上限，確認誘餌沒有夾帶真實資料。
+
+### 5.6 已知風險與批判觀點
+
+- Han 等人（ACM CSUR 2018）指出業界把 deception 宣傳成「零誤報的入侵偵測」，但學界仍缺乏量測其效果的方法——本方向**不能預設零誤報**，RQ-D3 就是為此存在。
+- 誘餌若被辨識，攻擊者可以刻意避開，甚至故意觸發造成告警疲勞；可信度（RQ-D2）與誤報（RQ-D3）要一起量測。
+- 跨企業聚合仍有 H5／H6 已記錄的限制：n-of-n 不容錯、總和本身會洩漏、不具差分隱私。
+- 中小企業的維運人力很少，若誘餌需要頻繁人工更新，就違反本專案「降低負擔」的前提（RQ-D4）。
+
+### 5.7 文獻查證（2026-11-29）
+
+方法：書目以 Crossref 核對；摘要以 OpenAlex 取得（出版者存放）；開放全文（arXiv、作者公開版、機構典藏）下載到隔離暫存目錄，以 PyMuPDF 抽取文字後逐字搜尋要點。遇到付費牆、人機驗證或拒絕存取一律停止，不繞過。狀態符號同 `LITERATURE.md`。
+
+| 編號 | 文獻 | 書目（已核對） | 查證到的內容要點 | 狀態 |
+|---|---|---|---|---|
+| D1 | Landsborough, Rowe, Nguyen — *Database Deception using Large Language Models* | 2025 Annual Computer Security Applications Conference Workshops (ACSACW), pp. 366–373, 2025-12, DOI 10.1109/ACSACW69556.2025.00070 | **作者公開版全文**（NPS 教師網頁）：以 LLM 依「現有資料庫的範例紀錄＋schema」生成假紀錄；用 4 個 SQLite 資料庫評估多個模型，兩種用法（以假紀錄取代真紀錄、真假混合）；gemma3 系列可用率與速度最佳；LLM 本身不擅長辨識 LLM 生成的紀錄；模型有時混用來源資料片段（作者以「uniqueness」比例量測） | ✅（作者版，非出版者版） |
+| D2 | Prabhaker, Bopche, Arock — *Generation and deployment of honeytokens in relational databases for cyber deception* | Computers & Security 146, 104032, 2024-11, DOI 10.1016/j.cose.2024.104032（另有 SSRN 預印本 10.2139/ssrn.4827562） | **未取得全文與摘要**：ScienceDirect 要求人機驗證、SSRN 拒絕存取（403）、OpenAlex／Semantic Scholar 無摘要。只完成書目查證，內容未核對 | 🟨 |
+| D3 | Bercovitch, Renford, Hasson, Shabtai, Rokach, Elovici — *HoneyGen: An automated honeytokens generator* | IEEE ISI 2011, pp. 131–136, DOI 10.1109/ISI.2011.5984063 | 摘要：從正式資料庫探勘規則→依規則生成人工關聯式資料庫→為每個 honeytoken 計算與真資料的相似度分數；以 Turing-like test 評估 | 🟨（摘要層級） |
+| D4 | Juels, Rivest — *Honeywords: Making Password-Cracking Detectable* | ACM CCS 2013, pp. 145–160, DOI 10.1145/2508859.2516671 | **全文**：每位使用者 k 個 sweetwords（建議 k = 20），只有一個是真密碼；獨立的 honeychecker 判斷登入時用的是否為 honeyword；以「flatness」衡量攻擊者猜中真密碼的機率 | ✅ |
+| D5 | Bowen, Hershkop, Keromytis, Stolfo — *Baiting Inside Attackers Using Decoy Documents* | SecureComm 2009, LNICST, pp. 51–70, DOI 10.1007/978-3-642-05284-2_4 | 開放典藏頁面要求人機驗證，**內容未核對** | 🟨 |
+| D6 | Han, Kheir, Balzarotti — *Deception Techniques in Computer Security: A Research Perspective* | ACM Computing Surveys 51(4), 1–36, 2018, DOI 10.1145/3214305 | 摘要：提出現有方案的分類；指出業界把 deception 行銷為零誤報偵測，但效果如何量測與比較仍不清楚；列出部署策略、自動化布署、更新與重新布署、效果評估實驗等開放問題 | 🟨（摘要層級） |
+| D7 | Zhang, Thing — *Three decades of deception techniques in active cyber defense – Retrospect and outlook* | Computers & Security 106, 102288, 2021-07, DOI 10.1016/j.cose.2021.102288 | **arXiv 版全文**（2104.03594）：系統性回顧 honeypot、honeytoken、MTD 三類防禦性欺敵技術；指出傳統 IDS 誤報過多是 deception 的動機之一 | ✅（arXiv 版） |
+| D8 | Reti, Becker, Angeli, Chattopadhyay, Schneider, Vollmer, Schotten — *Act as a Honeytoken Generator! An Investigation into Honeytoken Generation with Large Language Models* | Proceedings of the 11th ACM Workshop on Adaptive and Autonomous Cyber Defense（與 ACM CCS 2024 同場），pp. 1–12, 2024-11, DOI 10.1145/3689935.3690394 | **arXiv 版全文**（2404.16118）：以 LLM 生成 7 種 honeytoken（設定檔、資料庫、日誌等）；以 robots.txt 與 honeyword 測試 210 種提示結構（16 個提示積木）；比較 GPT-3.5、GPT-4、LLaMA2、Gemini；GPT-3.5 生成的 honeyword 比既有自動方法更難與真密碼區分；最佳提示不一定能跨模型通用 | ✅（arXiv 版） |
+| D9 | Fraunholz, Duque Anton, Lipps, Reti, Krohmer, Pohl, Tammen, Schotten — *Demystifying Deception Technology: A Survey* | arXiv 1804.06196（預印本；未核對是否有正式出版版本） | **全文**：回顧欺敵軟體、honeytoken、honeypot 與實地研究，並討論法律、倫理與基線安全 | ✅（預印本） |
+| D10 | Vasilomanolakis, Karuppayah, Mühlhäuser, Fischer — *Taxonomy and Survey of Collaborative Intrusion Detection* | ACM Computing Surveys 47(4), 1–33, 2015, DOI 10.1145/2716260 | 摘要：協同 IDS 由多個監測元件收集與交換資料，告警在監測點之間關聯；整理需求與架構分類 | 🟨（摘要層級） |
+
+註：D2 是作者指定的優先文獻，但目前**只能作書目引用**；需由作者以學校圖書館或其他合法管道取得全文後補核對。

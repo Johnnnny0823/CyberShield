@@ -63,4 +63,6 @@
 
 ## 不做（目前範圍外）
 
+- CyberShield Deception Engine（honeytoken／honeyfile／誘餌資料＋聯防）：2026-11-29 列為未來研究候選（`FUTURE_RESEARCH.md` §5），不影響第二階段範圍與驗收條件。
+
 真實 Gmail/Outlook 讀取、LINE Bot 監聽、URL 實際連訪/沙箱引爆、自動封鎖或修改正式程式、Neo4j/Wazuh/MISP 整合、APT 偵測宣稱。上述若要加入須另立 ADR 與授權確認。

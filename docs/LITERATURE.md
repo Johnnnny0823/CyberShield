@@ -21,6 +21,10 @@
 | R13 | OWASP MCP Security Cheat Sheet（取用 2026-11-29） | 社群指南 | F3/F4 規則依據 | 權限、信任邊界、執行控制 | 全文：最小權限、工具描述與 schema 完整性（含以雜湊鎖定已審查的工具定義）、沙箱隔離、敏感操作人工確認等 | ✅ |
 | R14 | Jacobs, Romanosky, Edwards, Adjerid, Roytman (2021) EPSS, Digital Threats 2(3), DOI 10.1145/3436242 | 期刊 | F6 對照基準 | ROC AUC 0.838 | **正式版摘要（出版者存放於 Crossref）寫明 ROC AUC = 0.838，RF 正確**；正式版全文 ACM 拒絕存取、未讀；arXiv 2019 版全文用的是 PR AUC | ✅（數字依正式版摘要） |
 
+## 未來研究方向的文獻（D 系列）
+
+欺敵技術（honeytoken、honeyword、誘餌資料庫與文件）相關的 D1–D10 不屬於目前系統的依據，查證結果列在 [FUTURE_RESEARCH.md §5.7](FUTURE_RESEARCH.md)（2026-11-29：D1、D4、D7、D8、D9 已核對全文或預印本全文；D2、D5 只有書目；D3、D6、D10 為摘要層級）。
+
 ## 競品與既有平台（RF §4）
 
 已完成第一輪比較，見 [COMPETITIVE_LANDSCAPE.md](COMPETITIVE_LANDSCAPE.md)：Wazuh、MISP、AI SOC／MDR、mcp-scan 等 MCP 掃描器、隱私保護 CTI／CIDS 研究。**結論：各功能均有既有對應物，不得宣稱創新性或「市場上沒有類似產品」。**
