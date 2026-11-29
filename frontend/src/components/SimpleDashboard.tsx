@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { ApiError, post } from "@/lib/api";
 import { ErrorBox, Loading, PageHeader, SeverityBadge, useApi } from "./ui";
 
 interface Group {
@@ -26,6 +28,20 @@ interface Simple {
 /** Simple mode: what are the risks, why they matter, what to do, how to confirm — in plain Traditional Chinese. */
 export default function SimpleDashboard() {
   const { data, error, loading, reload } = useApi<Simple>("/api/dashboard/simple");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<Record<string, string>>({});
+  async function createTasks(key: string) {
+    setBusy(key);
+    try {
+      const r = await post<{ created: number }>(`/api/dashboard/simple/groups/${key}/tasks`);
+      setMsg((m) => ({ ...m, [key]: `已建立 ${r.created} 個改善任務，請到「改善任務」指派負責人與期限。` }));
+      reload();
+    } catch (e) {
+      setMsg((m) => ({ ...m, [key]: e instanceof ApiError ? e.message : "建立失敗，請稍後再試" }));
+    } finally {
+      setBusy(null);
+    }
+  }
   if (loading && !data) return <Loading />;
   if (error) return <ErrorBox message={error} onRetry={reload} />;
   if (!data) return null;
@@ -94,6 +110,16 @@ export default function SimpleDashboard() {
               {g.tasks.in_progress > 0 && `｜改善中 ${g.tasks.in_progress}`}
               {g.tasks.waiting_verification > 0 && `｜等待驗證 ${g.tasks.waiting_verification}`}
             </span>
+            {g.tasks.none > 0 && (
+              <button type="button" className="btn small" disabled={busy === g.key} onClick={() => createTasks(g.key)} data-testid="group-create-tasks">
+                {busy === g.key ? "建立中…" : `為這 ${g.tasks.none} 項建立改善任務`}
+              </button>
+            )}
+            {msg[g.key] && (
+              <span className="hint" role="status">
+                {msg[g.key]}
+              </span>
+            )}
             <span className="examples">
               例如：
               {g.examples.map((e, j) => (

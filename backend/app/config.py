@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     # First-run web setup (PRODUCT_USABILITY_REVIEW §9): one-time code printed by setup.ps1 / setup.sh.
     # Only usable while no user exists; empty = web setup disabled (use the CLI).
     setup_code: str = ""
+    # Single-admin companies: self-confirmation of a non-rescannable fix only after this many days (ADR-041)
+    self_attest_cooldown_days: int = 3
     reset_hours: int = 1
 
     # Upload hard limits (ADR-015)

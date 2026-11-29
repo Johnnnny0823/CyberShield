@@ -1,19 +1,27 @@
 """Remediation tasks API (ADR-037). Completion is verified (rescan or a second person), never just ticked."""
 
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import audit
+from app.config import get_settings
 from app.db import get_db
 from app.deps import Ctx, current_ctx, require_role, writer
 from app.models import Finding, Membership, RemediationTask, User, now
-from app.remediation import CLOSED_STATES, attestation_evidence, default_steps, method_for, priority_for
+from app.remediation import (
+    CLOSED_STATES,
+    attestation_evidence,
+    default_steps,
+    expire_risk_acceptances,
+    method_for,
+    priority_for,
+)
 from app.routers.findings import get_finding
 
 router = APIRouter(prefix="/api", tags=["remediation"])
@@ -75,6 +83,8 @@ def task_dict(db: Session, t: RemediationTask, f: Finding | None = None) -> dict
         "verification_note": t.verification_note,
         "risk_reason": t.risk_reason,
         "risk_until": t.risk_until.isoformat() if t.risk_until else None,
+        "risk_expiring_soon": bool(t.status == "risk_accepted" and t.risk_until and (t.risk_until - today).days <= 14),
+        "self_attested": bool(t.self_attested),
         "created_at": t.created_at.isoformat(),
         "updated_at": t.updated_at.isoformat(),
     }
@@ -124,6 +134,8 @@ def list_tasks(
     ctx: Ctx = Depends(current_ctx),
     db: Session = Depends(get_db),
 ):
+    if expire_risk_acceptances(db, ctx.tenant_id):
+        db.commit()
     q = select(RemediationTask, Finding).join(Finding, Finding.id == RemediationTask.finding_id)
     q = q.where(RemediationTask.tenant_id == ctx.tenant_id)
     if scope == "mine":
@@ -137,6 +149,9 @@ def list_tasks(
 @router.get("/findings/{finding_id}/task")
 def get_task_for_finding(finding_id: uuid.UUID, ctx: Ctx = Depends(current_ctx), db: Session = Depends(get_db)):
     f = get_finding(db, ctx, finding_id)
+    if expire_risk_acceptances(db, ctx.tenant_id):
+        db.commit()
+        db.refresh(f)
     t = db.scalar(select(RemediationTask).where(RemediationTask.finding_id == f.id))
     return task_dict(db, t, f) if t else None
 
@@ -207,14 +222,28 @@ def confirm(task_id: uuid.UUID, body: NoteIn, ctx: Ctx = Depends(writer("admin")
         raise HTTPException(409, "此發現事項可重新掃描：請對同一資產重新掃描，由系統驗證")
     if t.status != "fix_submitted":
         raise HTTPException(409, "需先由處理人提交處置說明")
-    if ctx.user.id in (t.submitted_by, t.owner_user_id):
-        raise HTTPException(403, "確認者不能是處理人或提交人本人")
+    self_attest = ctx.user.id in (t.submitted_by, t.owner_user_id)
+    if self_attest:
+        # ADR-041: only when the company has no second administrator, only after a cooling-off period, and the
+        # result is labelled as NOT independently verified. Multi-admin companies keep the second-person rule.
+        admins = db.scalar(
+            select(func.count()).select_from(Membership)
+            .where(Membership.tenant_id == ctx.tenant_id, Membership.role.in_(("owner", "admin")))
+        )  # fmt: skip
+        if admins > 1:
+            raise HTTPException(403, "確認者不能是處理人或提交人本人（貴公司有其他管理者，請由他確認）")
+        wait = get_settings().self_attest_cooldown_days
+        if not t.submitted_at or now() - t.submitted_at < timedelta(days=wait):
+            raise HTTPException(409, f"單人企業的自我確認需在提交後等待 {wait} 天，避免倉促結案")
+        if len(body.note.strip()) < 20:
+            raise HTTPException(422, "自我確認需要具體說明你如何確認（至少 20 個字）")
     f = db.get(Finding, t.finding_id)
     t.status, t.verified_at, t.verified_by, t.verification_note = "verified", now(), ctx.user.id, body.note
+    t.self_attested = self_attest
     t.updated_at = now()
     f.status = "remediated"
-    f.evidence.append(attestation_evidence(f, t, ctx.user.display_name))
-    _audit(db, ctx, "task.confirm", t, method="second_person")
+    f.evidence.append(attestation_evidence(f, t, ctx.user.display_name, self_attested=self_attest))
+    _audit(db, ctx, "task.confirm", t, method="self_attested" if self_attest else "second_person")
     db.commit()
     return task_dict(db, t, f)
 

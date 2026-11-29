@@ -2,6 +2,17 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-29 — 外部評估與實務防護改善
+
+- 資料來源登錄 `DATASET_SOURCES.md`（四級：同作者合成、獨立 AI 合成、獨立人工標註、真實公開資料）；可用但未跑：AgentDojo、MCPSecBench、pii-bench-zh；不可用或授權不明的已列出理由。繁中詐騙訊息全文、臺灣格式個資、真實 Skill／MCP 設定仍是缺口。
+- 評估協定 v2（`holdout.py` 改寫）：開發集／保留集移除重複網域與相同註冊網域、報告相同字根數量；保留集每段期間只能評估一次（`holdout_spent_through`）；記錄 git commit、規則雜湊、資料雜湊、套件版本；每次執行獨立存檔不覆寫；加入 Tranco 前一萬與政府網站負樣本。保留集（115 年 11 月起）尚未公布、**未執行**。
+- 低召回分析後修正仿冒網域規則（ADR-039，依開發集調整）：Tranco 誤報 2.38%→0.32%、政府網站 5→1／89、召回 0.38%→0.10%。
+- 擴充功能 165 情資（ADR-040）：`/api/browser/intel-bundle`、本機比對、使用者同意後 DNR 封鎖；E2E 實測 96,709 個網域 → 97 條規則、0.44 秒、1.98 MB。
+- 改善任務（ADR-041）：接受風險到期重開、單人企業 3 天後自我確認（標示未經獨立驗證）、回歸重開；簡易模式每類一鍵建立改善任務。
+- `USER_TEST_PLAN.md`：6 個標準任務、紀錄表、評估方法——**未實測**。
+- 修正測試：`test_expired_pairing_code_and_throttle` 把到期時間設為 Python 的 now()，Docker 資料庫時鐘落後時會判定未過期（整套測試中偶發失敗），改為一小時前。
+- **測試（實際執行）**：後端全套 **241 passed**；前端 E2E 獨立環境 **17 passed**（加入新測試前）＋ `remediation.spec.ts` **2 passed**（含新增的一鍵建立任務）；擴充功能 Vitest **75 passed**、E2E **9 passed**。
+
 ## 2026-11-29 — 切片 6：真實情資、Privacy Shield 狀態、其餘項目評估
 
 - 真實情資（ADR-038）：migration 0011 `intel_feeds`／`intel_domains`（唯讀）、`app/intel_feeds.py`、`intel-refresh` CLI、每週排程自動更新、設定頁狀態；作者本機 Docker 已匯入 96,707 個 165 涉詐網域。

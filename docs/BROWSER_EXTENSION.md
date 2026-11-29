@@ -29,9 +29,11 @@
 | `storage` | 必要 | 設定、本機統計、分頁分析結果 | 安裝時 |
 | AI 網站網域（chatgpt.com、claude.ai 等 6 個） | **選用**主機權限 | AI Privacy Shield 讀取輸入框 | 使用者在設定頁啟用模組並同意時 |
 | （無）Dashboard API | 不需要任何主機權限 | 回報事件改由後端只對 `/api/browser/events` 開放 CORS（`CS_EXTENSION_ORIGINS`），不帶 cookie、以裝置權杖驗證 | — |
+| `alarms` | 必要 | 每 12 小時同步 165 涉詐網域清單（ADR-040） | 安裝時（不顯示警告） |
+| `declarativeNetRequest` | **選用** | 封鎖 165 清單上的網站（瀏覽器內比對） | 使用者在設定頁勾選「直接封鎖」並同意時 |
 | `management` | **選用** | Extension Guardian 讀取已安裝擴充功能清單 | 使用者啟用該模組並同意時；關閉時主動移除 |
 
-**刻意不申請**：`<all_urls>` 主機權限、`tabs`、`history`、`cookies`、`webRequest`、`declarativeNetRequest`。代價是 ScamLens 不會自動在每個網頁執行，需要使用者按下分析（PHASE2_REVIEW X3）。
+**刻意不申請**：`<all_urls>` 主機權限、`tabs`、`history`、`cookies`、`webRequest`、`declarativeNetRequestFeedback`（因此擴充功能看不到哪些請求被擋）。代價是 ScamLens 不會自動在每個網頁執行，需要使用者按下分析（PHASE2_REVIEW X3）。
 
 測試版（`dist-test`）另外加上 `http://127.0.0.1/*` 與 `http://*.example/*` 主機權限，並把 AI 網站清單換成本機假頁面，讓 Playwright 不必模擬工具列點擊；正式版測試會檢查這些權限**不存在**。
 
@@ -53,6 +55,19 @@ flowchart LR
 - 網頁內容、網址路徑、使用者輸入的文字**從不離開瀏覽器**；伺服器的事件 schema 禁止多餘欄位、`site` 必須是網域，E2E 測試以實際網路請求驗證輸入的秘密沒有出現在任何請求中。
 - 裝置權杖存於 `chrome.storage.local`（未加密）；權杖只有 `browser:report` 權限，外洩的最壞情況是被注入「待確認」事件。
 
+### 165 涉詐網域情資（ADR-040）
+
+| 層次 | 做法 | 需要的權限 | 送出的資料 |
+|---|---|---|---|
+| 已知涉詐網域 | 下載整份清單存在本機（sha256＋數量驗證、ETag）。預設在使用者按下分析時比對；勾選「直接封鎖」後由瀏覽器以 DNR 規則擋下 | 預設無新權限；封鎖需選用 `declarativeNetRequest` | 下載請求只帶裝置權杖與 ETag，**不帶任何網址** |
+| 網址啟發式 | 既有規則（仿冒、可疑 TLD 等） | 無 | 無 |
+| 頁面 DOM 分析 | 使用者按下分析才讀取該分頁 | `activeTab` | 只在使用者按「回報」時送出規則代碼 |
+
+- 9.7 萬個網域以每條規則 1,000 個打包，約 97 條動態規則（上限 30,000）；本機實測建立 0.44 秒、儲存 1.98 MB（單次量測）。
+- 清單超過 `max_age_days`（45 天）時 popup 顯示「已過期」；非 ASCII 網域會跳過並計數。
+- **沒有數位簽章**：伺服器被入侵時可發送假清單（最壞情況是誤擋網站，使用者可關閉封鎖）。
+- 真實 Chrome 的選用權限授權對話框**未手動測試**；E2E 測試版直接授予 `declarativeNetRequest`。
+
 ## 4. 威脅模型（擴充功能部分）
 
 | ID | 威脅 | 控制 | 驗證 |
@@ -71,7 +86,7 @@ flowchart LR
 - AI Privacy Shield 在彈出視窗顯示目前網站是否受保護（含「找不到輸入框，可能改版」），並列出保護不到的管道：上傳檔案、截圖／拖放、桌面或手機 App、其他瀏覽器、API／外掛、不支援的 AI 網站。
 - AI Privacy Shield 依賴各 AI 網站的 DOM；網站改版可能失效（失效時就是沒有提醒，不會擋住網站）。對 contenteditable 輸入框遮罩會失去格式。
 - 規則式偵測：語意改寫、圖片中的文字、非中英文內容都可能漏掉。
-- 威脅情資仍是本地 fixture。
+- 165 情資只涵蓋已被警方停止解析的網域；新出現的詐騙網域在列入前仍會漏掉。網址啟發式對真實詐騙網域的召回只有 0.10%（EVALUATION_PROTOCOL）。
 - 未在真實 Chrome Web Store 審查流程中驗證；權限說明是否完全符合商店政策，上架前需逐項核對官方政策。
 
 ## 6. 其他三個模組（M4，基本版）

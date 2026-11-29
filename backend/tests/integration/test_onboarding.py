@@ -1,5 +1,7 @@
 """Onboarding without a terminal: first-run web setup and extension pairing codes (PRODUCT_USABILITY_REVIEW §9)."""
 
+from datetime import timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import update
@@ -79,7 +81,9 @@ def test_extension_pairing_code_exchanges_once_for_write_only_token(tenant_a, ad
 
 def test_expired_pairing_code_and_throttle(tenant_a, admin_session):
     code = tenant_a["client"].post("/api/device-tokens/pairing-code", json={"name": "x"}).json()["code"]
-    admin_session.execute(update(DevicePairingCode).values(expires_at=now()))
+    admin_session.execute(
+        update(DevicePairingCode).values(expires_at=now() - timedelta(hours=1))
+    )  # margin: DB clock may lag the host
     admin_session.commit()
     ext = anon()
     assert ext.post("/api/browser/pair", json={"code": code}).status_code == 401

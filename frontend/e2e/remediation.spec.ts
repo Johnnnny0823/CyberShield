@@ -38,14 +38,26 @@ test("remediation task: assign, tick steps, submit, and the submitter cannot ver
   await card.getByRole("button", { name: "送出" }).click();
   await expect(card.getByTestId("task-status")).toHaveText("已提交修補，待驗證");
 
-  await card.getByRole("button", { name: "確認處置（第二人）" }).click();
+  await card.getByRole("button", { name: "確認處置" }).click();
   await card.getByLabel("你如何確認處置已完成？").fill("我自己確認");
   await card.getByRole("button", { name: "送出" }).click();
-  await expect(card.getByRole("alert")).toContainText("不能是處理人或提交人本人");
+  // demo company A has a single admin: self-confirmation needs a cooling-off period first
+  await expect(card.getByRole("alert")).toContainText("等待 3 天");
   await expect(card.getByTestId("task-status")).toHaveText("已提交修補，待驗證");
 
   await page.getByRole("link", { name: "改善任務" }).click();
   const row = page.getByTestId("task-row").filter({ hasText: "要求提供帳密或敏感資料" }).first();
   await expect(row).toContainText("已提交修補，待驗證");
   await expect(row).toContainText("第二人確認");
+});
+
+test("simple mode turns a whole risk group into improvement tasks in one click (ADR-041)", async ({ page }) => {
+  await login(page);
+  const group = page.getByTestId("risk-group").filter({ has: page.getByTestId("group-create-tasks") }).first();
+  const title = (await group.locator("h2").textContent()) ?? "";
+  await group.getByTestId("group-create-tasks").click();
+  const same = page.getByTestId("risk-group").filter({ hasText: title });
+  await expect(same.getByRole("status")).toContainText("已建立");
+  await expect(same).toContainText("每一項都已建立改善任務");
+  await expect(same.getByTestId("group-create-tasks")).toHaveCount(0);
 });

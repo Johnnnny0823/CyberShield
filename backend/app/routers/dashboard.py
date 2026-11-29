@@ -3,7 +3,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.deps import Ctx, current_ctx
+from app.deps import Ctx, current_ctx, writer
 from app.models import Analysis, Asset, Decision, Event, Finding, ScanJob, User
 from app.routers.findings import finding_brief
 
@@ -73,3 +73,28 @@ def dashboard_simple(ctx: Ctx = Depends(current_ctx), db: Session = Depends(get_
     from app.plain import simple_summary
 
     return simple_summary(db, ctx.tenant_id)
+
+
+@router.post("/simple/groups/{key}/tasks", status_code=201)
+def create_group_tasks(key: str, ctx: Ctx = Depends(writer()), db: Session = Depends(get_db)):
+    """Simple mode: one click turns every open finding of a plain-language group into an improvement task."""
+    from app import audit
+    from app.models import RemediationTask
+    from app.plain import ACTIVE as PLAIN_ACTIVE
+    from app.plain import group_for
+    from app.remediation import default_steps, method_for, priority_for
+
+    rows = db.scalars(select(Finding).where(Finding.tenant_id == ctx.tenant_id, Finding.status.in_(PLAIN_ACTIVE))).all()
+    have = set(db.scalars(select(RemediationTask.finding_id).where(RemediationTask.tenant_id == ctx.tenant_id)))
+    created = 0
+    for f in rows:
+        if group_for(f.rule_id).key != key or f.id in have:
+            continue
+        m = method_for(f)
+        db.add(RemediationTask(tenant_id=ctx.tenant_id, finding_id=f.id, priority=priority_for(f),
+                               steps=default_steps(f, m), verification_method=m, created_by=ctx.user.id))  # fmt: skip
+        created += 1
+    audit.record(db, "task.create_group", tenant_id=ctx.tenant_id, actor_user_id=ctx.user.id,
+                 details={"group": key, "count": created}, ip=ctx.ip)  # fmt: skip
+    db.commit()
+    return {"created": created}

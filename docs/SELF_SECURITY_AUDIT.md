@@ -90,6 +90,17 @@
 | 管理者重設成員的兩步驟驗證 | 短密碼成員立即登出並產生重設連結；之前以短密碼登入一律拒絕 | `test_admin_mfa_reset_of_short_password_forces_reset_link` |
 | 重設連結 | 依帳號目前是否有兩步驟驗證決定 8 或 15 | `test_reset_link_for_mfa_user_allows_8` |
 
+## 第五輪：2026-11-29（外部評估與實務防護改善：ADR-040、041）
+
+| 新攻擊面 | 控制 | 證據 | 剩餘風險 |
+|---|---|---|---|
+| `GET /api/browser/intel-bundle` | 裝置權杖驗證；CORS 只開放給擴充功能來源，只允許 GET／POST 與 `If-None-Match`；回應只有公開情資 | `test_intel_bundle.py`（無權杖 401、未匯入 404、ETag 304） | 外洩的權杖可下載公開清單（資料本身公開，影響低） |
+| 擴充功能收到的清單 | sha256＋數量驗證後才套用；只建立 block 規則，限 main_frame／sub_frame；非 ASCII 網域跳過 | `intel.test.ts`（截斷與竄改被拒）、E2E | **沒有數位簽章**：伺服器被入侵可推送假清單造成誤擋（不能讀取頁面或重新導向） |
+| 新權限 | `alarms`（必要）、`declarativeNetRequest`（選用、使用者同意後請求）；沒有 feedback 權限、沒有全站主機權限 | E2E manifest 斷言 | 真實 Chrome 授權對話框未手動測試 |
+| 單人企業自我確認 | 只限恰好一位擁有者／管理者；3 天冷卻；說明至少 20 字；標記並寫入稽核 | `test_remediation.py` 單人與多管理者測試 | 管理者可先刪除其他管理者再自我確認：需要刪人（有稽核紀錄），且可重新掃描的項目不適用 |
+| 接受風險到期 | 讀取時自動重開並寫稽核 | `test_remediation.py` | 沒有背景排程；長期沒人登入時不會有人知道 |
+| 簡易模式一鍵建立任務 | 需寫入權限；只處理本租戶、冪等 | `test_simple_mode.py` | — |
+
 ## 第四輪：2026-11-29（可用性與安全強化階段，切片 1）
 
 | 項目 | 處理 | 證據 |

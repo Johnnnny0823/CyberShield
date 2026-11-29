@@ -10,7 +10,7 @@ from app.analyzers import skill_audit as _skill
 from app.analyzers.base import AnalyzerResult, FindingDraft, overall_level
 from app.intel import get_intel
 from app.models import Analysis, Asset, Evidence, Finding, GraphEdge, Indicator, now
-from app.remediation import on_rescan_absent, on_rescan_present
+from app.remediation import on_regression, on_rescan_absent, on_rescan_present
 from app.risk import RankInput, rank
 from app.security import excerpt as make_excerpt
 from app.security import redact, sha256_hex
@@ -131,7 +131,7 @@ def persist(
                     Finding.asset_id == asset.id,
                     Finding.source_module == module,
                     Finding.analysis_id != analysis.id,
-                    Finding.status.in_(("open", "needs_confirmation")),
+                    Finding.status.in_(("open", "needs_confirmation", "remediated")),
                 )
             ).all()
         }
@@ -141,7 +141,10 @@ def persist(
         if fp in prior:
             existing = prior[fp]
             seen.add(fp)
-            on_rescan_present(db, existing, analysis.id)
+            if existing.status == "remediated":
+                on_regression(db, existing, analysis.id)  # fixed earlier, observed again: reopen, no duplicate
+            else:
+                on_rescan_present(db, existing, analysis.id)
             existing.analysis_id = analysis.id
             existing.updated_at = now()
             add_edge(db, tenant_id, "analysis", analysis.id, "finding", existing.id, "reobserved", "fact")
@@ -222,7 +225,7 @@ def persist(
             ok_tools.add(BUILTIN_TOOL[module])
         for fp, f in prior.items():
             tools = {e.tool for e in f.evidence}
-            if fp in seen or not tools or not tools <= ok_tools:
+            if fp in seen or f.status == "remediated" or not tools or not tools <= ok_tools:
                 continue
             f.status = "remediated"
             f.evidence.append(

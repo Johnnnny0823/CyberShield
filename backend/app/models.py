@@ -364,6 +364,7 @@ class RemediationTask(TenantScoped, Base):
     verification_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     risk_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     risk_until: Mapped[date | None] = mapped_column(Date, nullable=True)
+    self_attested: Mapped[bool] = mapped_column(Boolean, default=False)
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)

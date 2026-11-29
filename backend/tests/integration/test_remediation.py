@@ -142,3 +142,82 @@ def test_tasks_are_tenant_isolated(tenant_a, tenant_b):
     assert r.status_code == 422
     names = [m["name"] for m in tenant_a["client"].get("/api/users/assignable").json()]
     assert names and all("Beta" not in n for n in names)
+
+
+# ----------------------------------------------------------------------------- ADR-041
+def test_accepted_risk_reopens_after_review_date(tenant_a, admin_session):
+    from datetime import date, timedelta
+
+    from sqlalchemy import update
+
+    from app.models import RemediationTask
+
+    c = tenant_a["client"]
+    fid = c.post("/api/analyses/message", json={"text": PHISH}).json()["findings"][0]["id"]
+    t = c.post(f"/api/findings/{fid}/task", json={}).json()
+    until = (date.today() + timedelta(days=10)).isoformat()
+    r = c.post(f"/api/tasks/{t['id']}/accept-risk", json={"reason": "暫時沒有替代方案", "until": until}).json()
+    assert r["risk_expiring_soon"] is True  # within 14 days
+    admin_session.execute(update(RemediationTask).values(risk_until=date.today() - timedelta(days=1)))
+    admin_session.commit()
+    again = c.get(f"/api/findings/{fid}/task").json()
+    assert again["status"] == "todo" and "到期" in again["verification_note"]
+    assert c.get(f"/api/findings/{fid}").json()["status"] == "open"
+    actions = set(admin_session.execute(text("SELECT action FROM audit_logs")).scalars())
+    assert "task.risk_expired" in actions
+
+
+def test_single_admin_company_self_confirms_only_after_cooldown(tenant_a, admin_session):
+    from datetime import timedelta
+
+    from sqlalchemy import update
+
+    from app.models import RemediationTask, now
+
+    c = tenant_a["client"]  # the only owner/admin of Alpha Co
+    fid = c.post("/api/analyses/message", json={"text": PHISH}).json()["findings"][0]["id"]
+    t = c.post(f"/api/findings/{fid}/task", json={}).json()
+    c.post(f"/api/tasks/{t['id']}/submit", json={"note": "已刪除郵件並提醒同仁"})
+    early = c.post(f"/api/tasks/{t['id']}/confirm", json={"note": "我已逐一確認每位同仁的信箱都已刪除該郵件"})
+    assert early.status_code == 409 and "等待" in early.json()["detail"]
+    admin_session.execute(update(RemediationTask).values(submitted_at=now() - timedelta(days=4)))
+    admin_session.commit()
+    assert c.post(f"/api/tasks/{t['id']}/confirm", json={"note": "好了"}).status_code == 422  # needs specifics
+    ok = c.post(f"/api/tasks/{t['id']}/confirm", json={"note": "我已逐一確認每位同仁的信箱都已刪除該郵件"}).json()
+    assert ok["status"] == "verified" and ok["self_attested"] is True
+    ev = c.get(f"/api/findings/{fid}").json()["evidence"]
+    assert any("未經獨立驗證" in e["excerpt"] for e in ev)
+
+
+def test_multi_admin_company_cannot_self_confirm_even_after_cooldown(tenant_a, admin_engine, admin_session):
+    from datetime import timedelta
+
+    from sqlalchemy import update
+
+    from app.models import RemediationTask, now
+
+    add_member(admin_engine, tenant_a["tenant_id"], "admin", "admin2@alpha.test")
+    c = tenant_a["client"]
+    fid = c.post("/api/analyses/message", json={"text": PHISH}).json()["findings"][0]["id"]
+    t = c.post(f"/api/findings/{fid}/task", json={}).json()
+    c.post(f"/api/tasks/{t['id']}/submit", json={"note": "已處理"})
+    admin_session.execute(update(RemediationTask).values(submitted_at=now() - timedelta(days=30)))
+    admin_session.commit()
+    r = c.post(f"/api/tasks/{t['id']}/confirm", json={"note": "我已逐一確認每位同仁的信箱都已刪除該郵件"})
+    assert r.status_code == 403 and "其他管理者" in r.json()["detail"]
+
+
+def test_regression_after_verified_fix_reopens_instead_of_duplicating(tenant_a):
+    c = tenant_a["client"]
+    asset = _asset(c)
+    c.post(f"/api/assets/{asset['id']}/authorize", json={"scope": "自有程式碼", "attest": True})
+    fid = next(f["id"] for f in _scan(c, asset["id"], VULN)["findings"] if f["rule_id"] == "CS-SECRET-PATTERN")
+    t = c.post(f"/api/findings/{fid}/task", json={}).json()
+    _scan(c, asset["id"], FIXED)
+    assert c.get(f"/api/findings/{fid}/task").json()["status"] == "verified"
+    _scan(c, asset["id"], VULN)  # the secret comes back
+    t2 = c.get(f"/api/findings/{fid}/task").json()
+    assert t2["status"] == "verification_failed" and "回歸" in t2["verification_note"]
+    assert c.get(f"/api/findings/{fid}").json()["status"] == "open"
+    same = [f for f in c.get("/api/findings", params={"status": ""}).json() if f["rule_id"] == "CS-SECRET-PATTERN"]
+    assert len(same) == 1 and t["id"] == t2["id"]

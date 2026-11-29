@@ -78,7 +78,7 @@ def on_rescan_present(db: Session, f: Finding, analysis_id) -> None:
     t.verification_note = "已提交修補，但重新掃描仍偵測到此問題。"
 
 
-def attestation_evidence(f: Finding, t: RemediationTask, verifier_name: str) -> Evidence:
+def attestation_evidence(f: Finding, t: RemediationTask, verifier_name: str, self_attested: bool = False) -> Evidence:
     return Evidence(
         tenant_id=f.tenant_id,
         observation="fact",  # the fact recorded is "a second person attested", not that the issue is gone
@@ -88,7 +88,50 @@ def attestation_evidence(f: Finding, t: RemediationTask, verifier_name: str) -> 
         rule_id=f.rule_id,
         location=f"task:{t.id}",
         content_sha256=sha256_hex(f"attest|{t.id}|{t.verified_at}"),
-        redacted_excerpt=f"由 {verifier_name} 確認已處置（人工確認，未經重新掃描驗證）",
+        redacted_excerpt=(
+            f"由 {verifier_name} 自我確認已處置（單人企業，冷卻期後；未經獨立驗證，也未經重新掃描）"
+            if self_attested
+            else f"由 {verifier_name} 確認已處置（人工確認，未經重新掃描驗證）"
+        ),
         detail=(t.verification_note or "")[:1000],
         data_origin=f.data_origin,
     )
+
+
+def expire_risk_acceptances(db: Session, tenant_id) -> int:
+    """ADR-041: an accepted risk past its review date goes back to the to-do list (finding reopened, audited)."""
+    from datetime import date
+
+    from sqlalchemy import select
+
+    from app import audit
+
+    n = 0
+    due = db.scalars(
+        select(RemediationTask).where(
+            RemediationTask.tenant_id == tenant_id,
+            RemediationTask.status == "risk_accepted",
+            RemediationTask.risk_until < date.today(),
+        )
+    ).all()
+    for t in due:
+        f = db.get(Finding, t.finding_id)
+        t.status, t.updated_at = "todo", now()
+        t.verification_note = f"接受風險已於 {t.risk_until} 到期，自動重新開啟，請重新評估。"
+        if f is not None:
+            f.status = "open"
+        audit.record(db, "task.risk_expired", tenant_id=tenant_id, actor_user_id=None, target_type="remediation_task",
+                     target_id=t.id, details={"until": t.risk_until.isoformat() if t.risk_until else None})  # fmt: skip
+        n += 1
+    return n
+
+
+def on_regression(db: Session, f: Finding, analysis_id) -> None:
+    """A finding verified as fixed is observed again: reopen it instead of creating a duplicate (ADR-041)."""
+    f.status = "open"
+    t = db.query(RemediationTask).filter_by(finding_id=f.id).one_or_none()
+    if t is not None:
+        t.status, t.updated_at = "verification_failed", now()
+        t.verification_analysis_id = analysis_id
+        t.verification_note = "已驗證修補後，之後的掃描再次偵測到此問題（回歸），請重新處理。"
+        t.verified_at, t.verified_by, t.self_attested = None, None, False

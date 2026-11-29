@@ -106,10 +106,14 @@ def confirm_text(rescannable: bool, mixed: bool) -> str:
         return "程式、Skill、MCP 類：修正後重新掃描同一資產，系統沒有再偵測到才算改善成功；其餘項目由另一位管理者確認處置。"
     if rescannable:
         return "修正後對同一資產重新掃描，系統沒有再偵測到，才算改善成功（勾選完成不算）。"
-    return "這類問題無法重新掃描；處理後提交說明，由另一位管理者確認。"
+    return "這類問題無法重新掃描；處理後提交說明，由另一位管理者確認（公司只有一位管理者時，提交 3 天後可自我確認，會標示「未經獨立驗證」）。"
 
 
 def simple_summary(db: Session, tenant_id) -> dict:
+    from app.remediation import expire_risk_acceptances
+
+    if expire_risk_acceptances(db, tenant_id):
+        db.commit()
     rows = db.scalars(select(Finding).where(Finding.tenant_id == tenant_id, Finding.status.in_(ACTIVE))).all()
     tasks = {t.finding_id: t for t in db.scalars(select(RemediationTask).where(RemediationTask.tenant_id == tenant_id))}
     buckets: dict[str, list[Finding]] = {}

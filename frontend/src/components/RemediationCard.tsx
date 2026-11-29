@@ -28,6 +28,8 @@ export interface Task {
   verification_note: string | null;
   risk_reason: string | null;
   risk_until: string | null;
+  risk_expiring_soon: boolean;
+  self_attested: boolean;
 }
 
 export const TASK_STATUS_CLASS: Record<string, string> = {
@@ -140,6 +142,8 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
         </span>
         <span className="badge neutral">優先 {t.priority}</span>
         {t.overdue && <span className="badge st-open">已逾期</span>}
+        {t.risk_expiring_soon && <span className="badge warn">接受風險即將到期</span>}
+        {t.self_attested && <span className="badge warn">自我確認，未經獨立驗證</span>}
       </div>
       <p className="callout" style={{ marginTop: 10 }}>
         <strong>怎麼確認改善成功：</strong>
@@ -255,7 +259,7 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
           )}
           {admin && t.verification_method === "second_person" && t.status === "fix_submitted" && (
             <button className="btn" disabled={busy} onClick={() => setPanel("confirm")}>
-              確認處置（第二人）
+              確認處置
             </button>
           )}
           {admin && !["verified", "risk_accepted", "false_positive"].includes(t.status) && (
@@ -303,7 +307,11 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
               <input id="t-until" type="date" value={until} onChange={(e) => setUntil(e.target.value)} required />
             </>
           )}
-          {panel === "confirm" && <p className="hint">確認者不能是處理人本人。這會記錄為「人工確認，未經重新掃描驗證」。</p>}
+          {panel === "confirm" && (
+            <p className="hint">
+              確認者不能是處理人本人，會記錄為「人工確認，未經重新掃描驗證」。只有一位管理者的公司：提交後等 3 天，可由自己確認並具體說明，會標示「自我確認，未經獨立驗證」。
+            </p>
+          )}
           <div className="btn-row">
             <button className="btn" type="submit" disabled={busy}>
               送出

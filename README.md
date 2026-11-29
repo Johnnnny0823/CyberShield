@@ -70,7 +70,7 @@ flowchart LR
 |---|---|---|
 | P0 | 租戶隔離（ORM＋PostgreSQL RLS）、RBAC、CSRF、argon2id、雜湊鏈稽核紀錄 | ✅ 已實作並測試 |
 | P0 | 企業資產管理與掃描授權紀錄 | ✅ |
-| P0 | 釣魚訊息／URL 靜態分析（繁中＋英文規則、IDN 同形、仿冒網域、品牌不符） | ✅（威脅情資為**本地 fixture**） |
+| P0 | 釣魚訊息／URL 靜態分析（繁中＋英文規則、IDN 同形、仿冒網域、品牌不符） | ✅ 網址啟發式對真實詐騙網域召回低（見評估協定），主要靠 165 情資 |
 | P0 | AI Skill 靜態稽核（安全解壓、提示注入、外傳、遠端執行、版本差異） | ✅ |
 | P0 | MCP 設定與工具描述稽核（秘密遮蔽、未鎖版、過寬權限、工具投毒） | ✅ |
 | P0 | 授權原始碼／依賴掃描：內建秘密與依賴檢查、Semgrep（自有規則）、Gitleaks、SARIF 匯入 | ✅ worker 容器實跑 |
@@ -87,6 +87,8 @@ flowchart LR
 | 強化 | 改善任務：負責人、步驟、期限；**完成必須經重新掃描或第二人確認**，不能勾選（ADR-037） | ✅ |
 | 強化 | Dashboard 簡易模式（白話說明：什麼風險、為何重要、怎麼做、怎麼確認）／專業模式 | ✅ 未做使用者實測 |
 | 強化 | 真實威脅情資：165 涉詐網域（警政署，每月）；情資過期或未匯入時明確標示「未命中不代表安全」（ADR-038） | ✅ 其他來源已評估未接入 |
+| 強化 | 擴充功能同步 165 清單：預設在分析時本機比對，使用者同意後可由瀏覽器直接封鎖（ADR-040） | ✅ 真實 Chrome 授權對話框未手動測試 |
+| 強化 | 接受風險到期自動重開、單人企業 3 天冷卻後自我確認（標示未經獨立驗證）、已修好問題再出現時重開（ADR-041） | ✅ |
 | 強化 | 一鍵安裝腳本、網頁初始化、擴充功能綁定碼；評估協定與時間切分保留集 | ✅ |
 | — | Gmail/Outlook 整合、LINE Bot、SSO、外部 LLM、向量檢索、ScamLens 主動模式 | ❌ 未實作（見[未完成清單](#未完成清單)） |
 
@@ -208,13 +210,15 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 
 ## 文件
 
-[架構](docs/ARCHITECTURE.md)｜[威脅模型](docs/THREAT_MODEL.md)｜[技術決策](docs/DECISIONS.md)｜[規格審查](docs/SPEC_REVIEW.md)｜[路線圖](docs/ROADMAP.md)｜[驗收標準](docs/ACCEPTANCE.md)｜[功能—研究追溯](docs/FEATURE_TRACEABILITY.md)｜[文獻與查證狀態](docs/LITERATURE.md)｜[文獻書目查證紀錄](docs/LITERATURE_VERIFICATION.md)｜[競品與既有方案比較](docs/COMPETITIVE_LANDSCAPE.md)｜[實驗計畫](docs/EXPERIMENT_PLAN.md)｜[實驗結果](docs/RESULTS.md)｜[評估協定](docs/EVALUATION_PROTOCOL.md)｜[進度與測試紀錄](docs/PROGRESS.md)｜[未來研究](docs/FUTURE_RESEARCH.md)
+[架構](docs/ARCHITECTURE.md)｜[威脅模型](docs/THREAT_MODEL.md)｜[技術決策](docs/DECISIONS.md)｜[規格審查](docs/SPEC_REVIEW.md)｜[路線圖](docs/ROADMAP.md)｜[驗收標準](docs/ACCEPTANCE.md)｜[功能—研究追溯](docs/FEATURE_TRACEABILITY.md)｜[文獻與查證狀態](docs/LITERATURE.md)｜[文獻書目查證紀錄](docs/LITERATURE_VERIFICATION.md)｜[競品與既有方案比較](docs/COMPETITIVE_LANDSCAPE.md)｜[實驗計畫](docs/EXPERIMENT_PLAN.md)｜[實驗結果](docs/RESULTS.md)｜[評估協定](docs/EVALUATION_PROTOCOL.md)｜[資料來源登錄](docs/DATASET_SOURCES.md)｜[使用者測試計畫](docs/USER_TEST_PLAN.md)｜[進度與測試紀錄](docs/PROGRESS.md)｜[未來研究](docs/FUTURE_RESEARCH.md)
 
 第二階段：[規格（原文）](CyberShield_AI_Phase2.md)｜[規格審查與範圍縮減](docs/PHASE2_REVIEW.md)｜[瀏覽器擴充功能](docs/BROWSER_EXTENSION.md)｜[事件知識庫](docs/INCIDENT_INTELLIGENCE.md)｜[Security Lab](docs/SECURITY_LAB.md)｜[系統自身安全稽核](docs/SELF_SECURITY_AUDIT.md)｜[可用性與安全強化審查](docs/PRODUCT_USABILITY_REVIEW.md)｜[隱私說明](docs/PRIVACY_POLICY.md)｜**[學習指南](docs/LEARNING_GUIDE.md)**
 
 ## 已知限制
 
-- **威脅情資只有本地 fixture**（保留網域），不是真實信譽來源；URL 分析不連線、不展開短網址。
+- 真實情資只有 165 涉詐網域（已被停止解析者）；URL 分析不連線、不展開短網址。網址啟發式在 9.7 萬個真實詐騙網域上的召回只有 0.10%（調整後、開發集），115 年 11 月起的保留集尚未公布、尚未評估（[評估協定](docs/EVALUATION_PROTOCOL.md)）。
+- 獨立資料集：沒有找到可合法使用的繁中詐騙訊息全文、臺灣格式個資、真實 Skill／MCP 設定資料集（[資料來源](docs/DATASET_SOURCES.md)）。
+- 簡易模式與改善任務**沒有真人使用者測試**；測試計畫見 [USER_TEST_PLAN](docs/USER_TEST_PLAN.md)（未實測）。
 - **外部 LLM 未整合**；AI 說明一律由確定性範本產生。
 - OSV-Scanner／Trivy 需由管理者提供離線漏洞資料庫（`CS_OFFLINE_VULN_DB_DIR`）才會執行。
 - 在 Windows 主機直接執行掃描時沒有 cgroup 資源限制；資源隔離以 worker 容器為準。
@@ -229,7 +233,7 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 
 ## 未完成清單
 
-1. 真實威脅情資 adapter（需確認 feed 使用條款；優先離線匯入）。
+1. 其他真實情資（165 詐騙 LINE ID、KEV、EPSS）；165 保留集（115 年 11 月起）公布後執行一次評估；AgentDojo 等已確認授權的獨立資料集尚未跑；擴充功能情資清單的數位簽章。
 2. LLM provider 實作（需金鑰、租戶 opt-in、資料處理評估）；H1 受試者實驗與倫理審查。
 3. Gmail/Outlook OAuth 最小權限整合、LINE Bot 轉傳。
 4. H3 排序評估的獨立人工標註真值；H2/H4 的獨立保留測試集。
@@ -237,4 +241,5 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 6. 文獻：R2、R4、R5、R12 全文需由作者以可存取的管道閱讀核對（其餘已完成，見 LITERATURE_VERIFICATION 第四輪）。
 7. SSO、passkey、強制所有管理者啟用兩步驟驗證的企業政策、帳號停用 UI、稽核紀錄匯出。
 8. 第二階段尚未做的：時間軸每週自動更新只在作者電腦的 Windows 工作排程執行（快照變動需人工審閱後 commit）；擴充功能維持本機載入、暫不送審 Chrome Web Store（作者決定）；知識庫擴充（資安署月報、KEV、ATT&CK）、向量檢索（量測證明需要時）、生成式應變建議、後端自動抓取 GitHub repo（需專用下載器）、Extension Guardian 以外的企業允許／限制清單。
-9. 需要真人、真實企業或跨組織部署的驗證（H1、H3、H7、真實聯防）：列於 [FUTURE_RESEARCH](docs/FUTURE_RESEARCH.md)，不屬於本階段工程驗收。
+9. 非資安背景使用者操作測試（[USER_TEST_PLAN](docs/USER_TEST_PLAN.md)，未實測）。
+10. 需要真人、真實企業或跨組織部署的驗證（H1、H3、H7、真實聯防）：列於 [FUTURE_RESEARCH](docs/FUTURE_RESEARCH.md)，不屬於本階段工程驗收。

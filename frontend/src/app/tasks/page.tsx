@@ -66,6 +66,8 @@ export default function Tasks() {
                   </td>
                   <td className="nowrap">
                     <span className={TASK_STATUS_CLASS[t.status]}>{t.status_zh}</span>
+                    {t.risk_expiring_soon && <span className="sub">接受風險即將到期（{t.risk_until}）</span>}
+                    {t.self_attested && <span className="sub">自我確認，未經獨立驗證</span>}
                   </td>
                   <td className="nowrap">{t.verification_method === "rescan" ? "重新掃描" : "第二人確認"}</td>
                 </tr>
