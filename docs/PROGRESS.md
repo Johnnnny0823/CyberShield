@@ -2,6 +2,13 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-29 — 推上 GitHub、README 畫面預覽、PWA 評估
+
+- 推送前檢查：`.env` 中所有長度 ≥ 8 的值逐一在全部 Git 歷史搜尋，密碼與權杖皆未出現（僅資料庫使用者名稱、資料庫名稱、節點網址等非機密值）；已推送到 `github.com/Johnnnny0823/CyberShield`（公開 repo）。
+- README：新增畫面預覽（10 張，取自本機 Docker 的合成示範租戶，`frontend/scripts/capture-screenshots.mjs` 可重現）、架構圖（Mermaid）、「為什麼不是 PWA」。
+- ADR-032：維持響應式網頁、不做 PWA（資料快取殘留、推播需第三方、service worker 攻擊面；主要使用者在電腦前）。
+- 發現：截圖腳本第一版以預設「授權實際資料」送出合成釣魚範例，與事實不符 → 改為明確選「合成資料」後重拍（本機 Docker 示範庫因此留有 2 筆標示錯誤的分析，僅存在本機）。手機版導覽列直接展開、佔掉第一個畫面（列入已知限制）。
+
 ## 2026-11-29 — 時間軸每週自動更新排程
 
 - `backend/scripts/incident_refresh_job.py`：更新快照（單頁 GET、最短 6 天）→ 匯入資料庫 → 記錄 `backend/logs/incident_refresh.log`；抓取失敗仍會嘗試匯入；不自動 commit。

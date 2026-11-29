@@ -6,6 +6,63 @@
 
 > **定位與限制**：本系統用來降低日常資安維運負擔，**不保證安全，也不取代資安專家**、SOC/MDR 或 24 小時監控。所有分析皆為靜態分析，未偵測到風險不代表安全。AI 只依結構化證據產生說明，不會自動執行任何處置。研究成效請以 [docs/RESULTS.md](docs/RESULTS.md) 為準（多數為模擬或尚未驗證）。
 
+## 畫面預覽
+
+以下截圖取自本機 Docker 部署、登入**合成示範租戶**（畫面上的資產與發現事項皆為標示「示範資料／合成資料」的假資料；事件時間軸為公開新聞彙整）。重新產生：`cd frontend; node scripts/capture-screenshots.mjs`（需設定 `CS_DEMO_PASSWORD`）。
+
+| 資安總覽 | 發現事項：證據、排序理由、引用式應變建議 |
+|---|---|
+| ![資安總覽](docs/screenshots/02-dashboard.png) | ![發現事項與應變建議](docs/screenshots/04-finding-playbook.png) |
+| **訊息／URL 檢查** | **事件知識庫：臺灣資安事件時間軸** |
+| ![訊息檢查](docs/screenshots/06-message-check.png) | ![事件時間軸](docs/screenshots/05-knowledge-timeline.png) |
+| **事件與關聯圖** | **企業聯防（研究原型）** |
+| ![事件與關聯](docs/screenshots/07-events-graph.png) | ![企業聯防](docs/screenshots/08-federation.png) |
+
+手機版（響應式網頁，非 PWA，見下方說明）：
+
+<p>
+<img src="docs/screenshots/09-mobile-dashboard.png" alt="手機版總覽" width="260">
+<img src="docs/screenshots/10-mobile-knowledge.png" alt="手機版知識庫" width="260">
+</p>
+
+## 系統架構
+
+```mermaid
+flowchart LR
+  subgraph Client["使用者端"]
+    UI["Next.js 繁中 Dashboard<br/>（響應式網頁）"]
+    EXT["Chrome MV3 擴充功能<br/>ScamLens／Privacy Shield／Web Agent Shield"]
+  end
+  subgraph Server["本機或自架伺服器（Docker Compose）"]
+    API["FastAPI API<br/>RBAC・CSRF・稽核雜湊鏈"]
+    W["掃描 worker<br/>（internal 網路、無法連外）<br/>Semgrep・Gitleaks・OSV・Trivy"]
+    DB[("PostgreSQL 17<br/>RLS 租戶隔離<br/>知識庫：應用角色唯讀")]
+    N["聯防聚合節點 A/B/C<br/>（加法秘密分享，單機模擬）"]
+  end
+  UI -->|session cookie| API
+  EXT -->|裝置權杖・只寫入 5 個欄位| API
+  API --> DB
+  W --> DB
+  API --> N
+```
+
+- 分析全部為**靜態、規則式、可追溯證據**；AI 說明為確定性範本，外部 LLM 未整合。
+- 應變建議只引用已查證來源原文（法規、NIST、CISA），不使用生成模型；找不到來源時明確顯示「無法確認」。
+- 詳見 [架構](docs/ARCHITECTURE.md)、[威脅模型](docs/THREAT_MODEL.md)。
+
+### 為什麼是響應式網頁，而不是 PWA
+
+目前**沒有** PWA（無 manifest、無 service worker），這是刻意的選擇（[ADR-032](docs/DECISIONS.md)）：
+
+| 面向 | PWA 帶來的 | 對本系統的影響 |
+|---|---|---|
+| 離線快取 | service worker 把頁面與 API 回應存在裝置上 | 多租戶的資安資料會殘留在瀏覽器；共用電腦登出後仍可能被讀到；離線看到過期的風險清單反而誤導 |
+| 推播通知 | 需經瀏覽器推播服務（如 FCM） | 事件摘要會經第三方服務，違反「預設不外送資料」 |
+| 攻擊面 | 常駐的 service worker 腳本 | 一旦被注入會長期存在，增加 CSP 與更新管理負擔 |
+| 安裝到主畫面 | 有 | 好處有限：主要使用者是在電腦前的中小企業 IT／管理者，手機版響應式網頁已可使用 |
+
+若之後確實需要「加到主畫面」，只加 manifest 與圖示、**不快取任何 API 回應**，風險最低。
+
 ## 功能狀態
 
 | 範圍 | 功能 | 狀態 |
@@ -100,10 +157,10 @@ cd extension; npm ci; npm run build
 
 | 類型 | 指令 | 最近結果（2026-11-29） |
 |---|---|---|
-| 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 152 passed |
+| 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 162 passed |
 | Lint／型別 | `cd backend; uv run ruff check .; uv run ruff format --check .`；`cd frontend; npx eslint src e2e; npx tsc --noEmit`；`cd extension; npx tsc --noEmit` | 通過 |
-| E2E（獨立環境：自動建立 `cybershield_e2e` 資料庫、API＋worker、前端） | `cd frontend; npx playwright install chromium; npm run test:e2e` | 12 passed |
-| E2E（對執行中的 Docker 堆疊） | 設定 `CS_E2E_BASE_URL=http://127.0.0.1:3000`、`CS_E2E_API_URL=http://127.0.0.1:8000`、`CS_DEMO_PASSWORD` 後 `cd frontend; npx playwright test` | 12 passed |
+| E2E（獨立環境：自動建立 `cybershield_e2e` 資料庫、API＋worker、前端） | `cd frontend; npx playwright install chromium; npm run test:e2e` | 13 passed |
+| E2E（對執行中的 Docker 堆疊） | 設定 `CS_E2E_BASE_URL=http://127.0.0.1:3000`、`CS_E2E_API_URL=http://127.0.0.1:8000`、`CS_DEMO_PASSWORD`（必須與 `.env` 相同，否則登入失敗會觸發來源限流）後 `cd frontend; npx playwright test` | 13 passed |
 | 擴充功能單元（含與後端共用的 22 項測試向量、延遲） | `cd extension; npm test` | 38 passed |
 | 擴充功能 E2E（真實 Chromium 載入測試版） | `cd extension; npm run test:e2e` | 6 passed |
 | Docker 冒煙測試 | `cd backend; uv run python scripts/smoke_stack.py`（需 `CS_DEMO_PASSWORD`） | 通過，見 PROGRESS |
@@ -138,7 +195,8 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 - 文獻僅完成書目層級查證、未讀全文（[LITERATURE](docs/LITERATURE.md)）；RF 引用的 R1「53 篇」與 R14「AUC 0.838」經查證有誤或無法確認，不可引用。
 - 稽核雜湊鏈：並行分叉已修正（advisory lock），但擁有資料庫管理者權限者仍可重寫整條鏈。
 - 瀏覽器擴充功能：ScamLens 只在使用者按下時分析；AI Privacy Shield 依賴各 AI 網站的 DOM；未經 Chrome Web Store 審查。
-- 事件知識庫很小（21 段、6 案）；臺灣案例以新聞全文為準，未直接查閱公開資訊觀測站原文。
+- 事件知識庫的原文段落很小（21 段、6 案）；臺灣案例以新聞全文為準，未直接查閱公開資訊觀測站原文。1,550 起時間軸事件為第三方彙整（ipas-quiz，經營者同意），本專案未逐筆查證，統計只反映公開報導。
+- 手機版導覽列目前直接展開、佔掉第一個畫面，尚未做收合選單。
 - Security Lab 與 H2／H4 共用作者自寫資料，不是獨立驗證。
 - 其餘系統自身弱點見 [SELF_SECURITY_AUDIT](docs/SELF_SECURITY_AUDIT.md)（K1–K10）。
 
