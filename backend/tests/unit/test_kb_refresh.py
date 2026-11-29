@@ -70,3 +70,38 @@ def test_dry_run_and_unchanged_page_do_not_write(tmp_path):
     before = p.read_text("utf-8")
     assert kb_refresh.refresh(path=p, html=page([EV]), dry_run=True)["written"] is False
     assert p.read_text("utf-8") == before
+
+
+def _job():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "job", kb_refresh.incidents.REPO_ROOT / "backend/scripts/incident_refresh_job.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_weekly_job_imports_even_when_refresh_is_refused_or_fails():
+    job = _job()
+    calls = []
+
+    def refused():
+        raise kb_refresh.RefreshRefused("last fetch was 1 day(s) ago")
+
+    def boom():
+        raise ConnectionError("offline")
+
+    r = job.run(refresh=refused, import_kb=lambda: calls.append(1) or {"incidents": 1})
+    assert r["ok"] and "refused" in r["refresh"] and calls == [1]
+    r = job.run(refresh=boom, import_kb=lambda: calls.append(1) or {"incidents": 1})
+    assert not r["ok"] and "offline" in r["refresh"]["error"] and calls == [1, 1]
+
+
+def test_weekly_job_reports_database_failure():
+    def db_down():
+        raise OSError("connection refused")
+
+    r = _job().run(refresh=lambda: {"written": False}, import_kb=db_down)
+    assert not r["ok"] and "connection refused" in r["import"]["error"]

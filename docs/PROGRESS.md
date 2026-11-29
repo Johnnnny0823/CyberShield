@@ -2,6 +2,12 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-29 — 時間軸每週自動更新排程
+
+- `backend/scripts/incident_refresh_job.py`：更新快照（單頁 GET、最短 6 天）→ 匯入資料庫 → 記錄 `backend/logs/incident_refresh.log`；抓取失敗仍會嘗試匯入；不自動 commit。
+- `backend/scripts/register_incident_refresh_task.ps1`：已在作者電腦註冊 Windows 工作排程，每週日 10:00（下次 2026-12-06）。
+- **驗證（實際執行）**：手動觸發排程一次 → 結果碼 0，紀錄顯示因間隔未滿 6 天跳過抓取、匯入 1,550 起；另以 `--force --dry-run` 走一次真實 HTTP 路徑：0 新增／0 異動、雜湊與快照相同。新增單元測試 2 項（`test_kb_refresh.py` 共 6 passed）。
+
 ## 2026-11-29 — ipas-quiz 臺灣資安事件時間軸匯入（ADR-031）
 
 - 授權：網站經營者以社群私訊回覆同意使用（截圖由作者保存於 repo 外）；來源登錄 `license_status = author_reported_permission`。

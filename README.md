@@ -151,5 +151,5 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 5. 聯防：mTLS、每方獨立身分、掉線容錯（門檻式分享）、範圍證明、跨主機部署量測。
 6. 文獻全文閱讀與 R7／R14 數字核對（書目查證與競品比較已完成，見 LITERATURE_VERIFICATION、COMPETITIVE_LANDSCAPE）。
 7. SSO、密碼重設、帳號停用 UI、稽核紀錄匯出。
-8. 第二階段尚未做的：時間軸每週更新需手動執行 `kb-refresh-incidents`（未設定排程）；擴充功能維持本機載入、暫不送審 Chrome Web Store（作者決定）；知識庫擴充（資安署月報、KEV、ATT&CK）、向量檢索（量測證明需要時）、生成式應變建議、後端自動抓取 GitHub repo（需專用下載器）、Extension Guardian 以外的企業允許／限制清單。
+8. 第二階段尚未做的：時間軸每週自動更新只在作者電腦的 Windows 工作排程執行（快照變動需人工審閱後 commit）；擴充功能維持本機載入、暫不送審 Chrome Web Store（作者決定）；知識庫擴充（資安署月報、KEV、ATT&CK）、向量檢索（量測證明需要時）、生成式應變建議、後端自動抓取 GitHub repo（需專用下載器）、Extension Guardian 以外的企業允許／限制清單。
 9. 需要真人、真實企業或跨組織部署的驗證（H1、H3、H7、真實聯防）：列於 [FUTURE_RESEARCH](docs/FUTURE_RESEARCH.md)，不屬於本階段工程驗收。

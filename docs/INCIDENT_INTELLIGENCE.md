@@ -51,6 +51,7 @@ score = 0.6 × 標籤相似度（Jaccard，只計具體標籤；只有通用標�
 - **解讀限制**：這是「被公開報導過的事件」計數，不是發生率或風險估計；有報導偏差；內容以原始報導為準。
 - API：`GET /api/kb/incidents?category=&verification=&year=&q=&limit=&offset=`（類別與查證狀態只接受封閉詞彙，關鍵字以參數綁定並跳脫 LIKE 萬用字元）。
 - 更新：網站約每週更新一次。`cd backend && uv run python -m app.cli kb-refresh-incidents [--dry-run] [--force]`：一次 GET、距上次未滿 6 天拒絕執行、驗證通過才以原子方式取代快照、輸出新增／移除／異動筆數；接著 `kb-import`（或重啟 Docker 的 migrate 服務），並以 Git 審閱快照差異後提交。
+- 自動排程（Windows）：`backend/scripts/register_incident_refresh_task.ps1` 註冊工作排程「CyberShield-IncidentTimelineRefresh」，每週日 10:00 以目前使用者身分執行 `scripts/incident_refresh_job.py`（只在登入時執行、不儲存密碼；錯過時間會在下次可用時補跑；`-Unregister` 移除）。工作內容：更新快照 → 匯入資料庫（每次都重試，資料庫當時沒開下次會補上）→ 寫一行 JSON 到 `backend/logs/incident_refresh.log`。**不會自動 commit**：快照有變動時會出現在 `git status`，由作者審閱後提交。
 
 ## 5. 安全設計（知識庫污染與不可信內容）
 
