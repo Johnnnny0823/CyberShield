@@ -68,14 +68,29 @@ Write-Host "啟動中（第一次需要下載與建置，約 5–15 分鐘）…
 docker compose up -d --build
 if ($LASTEXITCODE -ne 0) { Write-Host "Docker 啟動失敗，請查看上方訊息。"; exit 1 }
 
+# Ask Compose which host ports THIS project actually published (honours COMPOSE_PROJECT_NAME, COMPOSE_FILE and
+# override files), so a second stack on other ports is never confused with one already running on 8000/3000.
+function Get-PublishedAddress([string]$service, [int]$port, [string]$fallback) {
+    # try/catch: Windows PowerShell 5.1 with ErrorActionPreference=Stop turns native stderr into an exception.
+    $addr = $null
+    try { $addr = (docker compose port $service $port 2>$null | Select-Object -First 1) } catch {}
+    if ($addr -and $addr -match "^(.+):(\d+)$") {
+        $hostPart = $Matches[1] -replace "^0\.0\.0\.0$", "127.0.0.1" -replace "^\[::\]$", "127.0.0.1"
+        return "${hostPart}:$($Matches[2])"
+    }
+    return $fallback
+}
+$api = Get-PublishedAddress "api" 8000 "127.0.0.1:8000"
+$web = Get-PublishedAddress "frontend" 3000 "127.0.0.1:3000"
+
 $ok = $false
 for ($i = 0; $i -lt 90; $i++) {
-    try { if ((Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 "http://127.0.0.1:8000/healthz").StatusCode -eq 200) { $ok = $true; break } } catch {}
+    try { if ((Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 "http://$api/healthz").StatusCode -eq 200) { $ok = $true; break } } catch {}
     Start-Sleep -Seconds 2
 }
-if (-not $ok) { Write-Host "服務尚未就緒，請稍候再開啟網頁，或執行 docker compose logs api 查看原因。" }
+if (-not $ok) { Write-Host "服務尚未就緒（http://$api/healthz），請稍候再開啟網頁，或執行 docker compose logs api 查看原因。" }
 
 Write-Host ""
-Write-Host "完成。請用瀏覽器開啟： http://127.0.0.1:3000/setup"
+Write-Host "完成。請用瀏覽器開啟： http://$web/setup"
 Write-Host "建立第一個帳號時需要的設定碼： $setupCode"
 Write-Host "（設定碼只在還沒有任何帳號時有效；建立完成後就不能再用。）"

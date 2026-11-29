@@ -109,7 +109,7 @@ flowchart LR
 
 ### 3.2 真實 Chrome 手動驗收（E2E 不能取代）
 
-E2E 用的是測試版與 Playwright 內建 Chromium；以下只能由人在自己的 Chrome 上做。全程只用合成網域，**不要造訪真實詐騙網站**。
+E2E 用的是測試版與 Playwright 內建 Chromium；以下只能由人在自己的 Chrome 上做。**完整逐步指引與紀錄表見 [`CHROME_MANUAL_ACCEPTANCE.md`](CHROME_MANUAL_ACCEPTANCE.md)**（含不開啟任何網站的 `testMatchOutcome` 封鎖驗證），以下為摘要。全程只用合成網域，**不要造訪真實詐騙網站**。
 
 1. 建置正式版：`cd extension`、`npm ci`、`npm run build`，產生 `extension/dist/`。
 2. Chrome 開 `chrome://extensions` → 右上「開發人員模式」→「載入未封裝項目」→ 選 `extension/dist`。記下是否出現權限說明；在擴充功能「詳細資料」頁確認權限列有「封鎖任何網頁上的內容」一類的文字（實際字樣依 Chrome 版本），且**沒有**「讀取及變更所有網站資料」。

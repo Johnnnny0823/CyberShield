@@ -44,9 +44,17 @@ fi
 command -v docker >/dev/null || { echo "找不到 Docker，請先安裝 Docker 後再執行。"; exit 1; }
 echo "啟動中（第一次需要下載與建置，約 5–15 分鐘）…"
 docker compose up -d --build
+# Ask Compose which host ports THIS project published (honours COMPOSE_PROJECT_NAME / COMPOSE_FILE / overrides).
+published() {
+  a=$(docker compose port "$1" "$2" 2>/dev/null | head -n 1 | sed -e 's/^0\.0\.0\.0:/127.0.0.1:/' -e 's/^\[::\]:/127.0.0.1:/')
+  case "$a" in *:[0-9]*) echo "$a" ;; *) echo "$3" ;; esac
+}
+API=$(published api 8000 127.0.0.1:8000)
+WEB=$(published frontend 3000 127.0.0.1:3000)
 i=0
-until curl -fsS http://127.0.0.1:8000/healthz >/dev/null 2>&1 || [ $i -ge 90 ]; do i=$((i+1)); sleep 2; done
+until curl -fsS "http://$API/healthz" >/dev/null 2>&1 || [ $i -ge 90 ]; do i=$((i+1)); sleep 2; done
+[ $i -ge 90 ] && echo "服務尚未就緒（http://$API/healthz），請稍候再開啟網頁，或執行 docker compose logs api 查看原因。"
 echo
-echo "完成。請用瀏覽器開啟： http://127.0.0.1:3000/setup"
+echo "完成。請用瀏覽器開啟： http://$WEB/setup"
 echo "建立第一個帳號時需要的設定碼： $CODE"
 echo "（設定碼只在還沒有任何帳號時有效；建立完成後就不能再用。）"

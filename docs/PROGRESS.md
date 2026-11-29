@@ -34,7 +34,13 @@
 
 - 第 1、2 輪「錯誤設定碼」顯示 FAIL：原因是驗收腳本抓到 Next.js 的空 `role=alert` 元素，不是產品問題；截圖可見錯誤訊息。修正選擇器後第 3 輪通過。
 - **未重跑**：後端 pytest、前端 Playwright。本次只改了擴充功能、前端截圖腳本與 `.gitignore`，後端與前端應用程式碼未變更。最近一次全套結果見下一筆（`f679fba`）。
-- **發現但未修（記錄）**：`setup.ps1` 的健康檢查與完成訊息寫死 `:8000`、`:3000`。一般單一安裝沒問題；平行測試環境會去檢查到開發環境的 API（已寫入 RELEASE_CHECKLIST 2.10）。
+- **後續修正（同日，擁有者要求）**：
+  - `setup.ps1`／`setup.sh` 的健康檢查與完成訊息原本寫死 `:8000`、`:3000`；改用 `docker compose port api 8000`／`frontend 3000` 取得本專案實際 port，查不到才退回預設值。
+    - 驗證：開發環境佔用 8000／3000 時，另起一個拋棄式專案 `csporttest`（api→8199、frontend→3199）。以 Windows PowerShell 5.1 執行 `setup.ps1`、以 Git Bash 執行 `setup.sh`，兩者都顯示 `http://127.0.0.1:3199/setup`，且未出現「尚未就緒」。驗證後已 `down`。
+    - `uv run pytest tests/unit/test_setup_scripts.py -rs` 2 passed。
+  - 設定頁「自動封鎖」說明文字移除過時的「需要額外授權」。擴充功能 E2E 重跑 22 passed。
+  - 新增 `docs/CHROME_MANUAL_ACCEPTANCE.md`（真實 Chrome 逐步驗收與紀錄表）。其中 `testMatchOutcome` 已在 Playwright 內建 Chromium 載入**正式版** `dist` 實測可用：清單網域命中、`www.gov.tw` 不命中。
+  - **Tag**：依擁有者決定，`v0.1.0-alpha` 保留在 `590787d` 不移動；`v0.1.1-alpha` 等真實 Chrome 驗收通過並經擁有者確認後才建立。
 
 **仍未驗證（需人工或外部條件）**
 - 真實 Chrome 的安裝權限警告與手動流程（BROWSER_EXTENSION §3.2）；

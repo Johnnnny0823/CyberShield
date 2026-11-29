@@ -29,11 +29,11 @@
 
 - [ ] 正式版與測試版的 `permissions`、`optional_permissions`、`optional_host_permissions` 完全相同；測試版只多 `host_permissions`（本機 fixture）。E2E `test build declares exactly the production permissions` 會檢查。
 - [ ] `declarativeNetRequest` 在 `permissions`（Chrome 不允許它當選用權限）；不得出現 `<all_urls>`、`history`、`webRequest`、`cookies`、`declarativeNetRequestFeedback`。
-- [ ] 真實 Chrome 手動驗收（`docs/BROWSER_EXTENSION.md` §3.2）：記錄 Chrome 版本、安裝時權限警告實際文字、啟用／關閉／重啟結果。**E2E 不能取代這一步。** 2026-11-30：**未做**（需人工）。
+- [ ] 真實 Chrome 手動驗收（`docs/CHROME_MANUAL_ACCEPTANCE.md`，填寫紀錄表）：記錄 Chrome 版本、安裝時權限警告實際文字、啟用／關閉／重啟結果。**E2E 不能取代這一步。** 2026-11-30：**未做**（需人工）。
 
 ### 2.10 全新安裝（拋棄式環境，不得碰開發環境）
 
-- [ ] 在 repo 的乾淨 clone 中，以不同的 compose 專案名、port 與映像標籤執行 `setup.ps1`（例：`COMPOSE_PROJECT_NAME=csfresh`、`COMPOSE_FILE` 加一個覆寫檔改 port 與 image）。注意 `setup.ps1` 的健康檢查與完成訊息寫死 `:8000`、`:3000`，平行環境要自己改看新 port。
+- [ ] 在 repo 的乾淨 clone 中，以不同的 compose 專案名、port 與映像標籤執行 `setup.ps1`（例：`COMPOSE_PROJECT_NAME=csfresh`、`COMPOSE_FILE` 加一個覆寫檔改 port 與 image）。`setup.ps1`／`setup.sh` 以 `docker compose port` 取得本專案實際對外的 port 做健康檢查與顯示網址（2026-11-30 修正；之前寫死 `:8000`／`:3000`，平行環境會檢查到開發環境）。
 - [ ] `/setup`：錯誤設定碼被拒；建立第一家公司與擁有者；之後 `/api/setup/status` 為 `setup_needed=false`、頁面不再顯示表單、重送回 409；可登入並做一次訊息檢查。
 - [ ] 重置只對拋棄式專案：`docker compose -p csfresh down -v`；事後確認 `cybershield_dbdata` 仍在、開發 DB 使用者數不變。
 - 2026-11-30：通過（3 輪；細節見 PROGRESS）。
@@ -60,6 +60,6 @@
 
 ## 6. 標記與推送
 
-- [ ] `git -c safe.directory=D:/CyberSC tag -a v0.1.0-alpha -m "Research Prototype v0.1.0-alpha"`（只在上面全部完成後）。**注意**：2026-11-30 時此 tag 已存在且指向 `590787d`（不含發行前驗收修正）；移動已推送的 tag 需由專案擁有者決定。
+- [ ] `git -c safe.directory=D:/CyberSC tag -a v0.1.0-alpha -m "Research Prototype v0.1.0-alpha"`（只在上面全部完成後）。**專案擁有者決定（2026-11-30）**：既有 `v0.1.0-alpha` 保留在 `590787d` 作為歷史版本，**不移動、不覆寫**。發行前驗收的修正在真實 Chrome 手動驗收通過、擁有者確認後，另建 `v0.1.1-alpha`（`git -c safe.directory=D:/CyberSC tag -a v0.1.1-alpha -m "Research Prototype v0.1.1-alpha"`，再 `push origin v0.1.1-alpha`）。
 - [ ] `git -c safe.directory=D:/CyberSC push origin main`；`git -c safe.directory=D:/CyberSC push origin v0.1.0-alpha`。
 - [ ] 在 PROGRESS 記下最後的 commit hash。

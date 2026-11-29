@@ -4,7 +4,7 @@
 
 ## [Unreleased] — 2026-11-30 — v0.1.0-alpha 發行前驗收
 
-既有的 `v0.1.0-alpha` tag 指向 `590787d`，**不含**以下修正。是否移動 tag 或另打新 tag 由專案擁有者決定。
+既有的 `v0.1.0-alpha` tag 指向 `590787d`，**不含**以下修正；依專案擁有者決定保留為歷史版本、不移動。以下修正預定在真實 Chrome 手動驗收（`docs/CHROME_MANUAL_ACCEPTANCE.md`）通過並經擁有者確認後，標記為 **v0.1.1-alpha**。
 
 ### 修正：正式版權限設定錯誤（發行阻斷，已修）
 
@@ -27,6 +27,8 @@
 - 擴充功能：下載中斷（JSON 不完整）會拋例外 → 回報並保留上一份清單。
 - 擴充功能：popup 與設定頁改為顯示**實際生效的規則數**，設定與規則不一致時警告；規則建立失敗時不再顯示「已儲存」。
 - 測試：Vitest 不再改寫研究結果 `docs/results/h8_extension_latency.json`（一般測試寫到 `extension/test-output/`；正式更新用 `npm run exp:h8`）。
+- 安裝：`setup.ps1`／`setup.sh` 的健康檢查與完成訊息原本寫死 `:8000`／`:3000`，平行環境（不同 compose 專案與 port）會檢查到另一套已在跑的服務而誤判就緒；改以 `docker compose port` 取得本專案實際 port。
+- 擴充功能：設定頁「自動封鎖」說明文字原本寫「需要額外授權」（權限改為必要後已不正確），改為「預設關閉…取消勾選會立即移除」。
 - 測試：`frontend/scripts/capture-screenshots.mjs` 預設輸出到 `frontend/test-output/screenshots/`；只有 `--readme` 才更新 `docs/screenshots/`。
 
 ### 驗收結果
