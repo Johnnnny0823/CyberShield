@@ -61,9 +61,29 @@ test("finding detail shows cited playbook; knowledge page abstains on unrelated 
   await page.getByLabel("勒索軟體").check();
   await page.getByRole("button", { name: "檢索建議" }).click();
   await expect(page.getByTestId("playbook-item").filter({ hasText: "immediately isolate them" })).toBeVisible();
+  // Taiwan incident statistics for the mapped category (ADR-031)
+  await expect(page.getByTestId("tw-incidents")).toContainText("「勒索」類事件共");
+  await expect(page.getByTestId("tw-incident")).toHaveCount(3);
 
   await page.getByLabel("勒索軟體").uncheck();
   await page.getByLabel("問題").fill("公司午餐便當要訂哪一家");
   await page.getByRole("button", { name: "檢索建議" }).click();
   await expect(page.getByTestId("abstain")).toHaveCount(3);
+});
+
+test("Taiwan incident timeline lists, filters and links only to http(s) sources", async ({ page }) => {
+  await login(page);
+  await page.getByRole("link", { name: "事件知識庫" }).click();
+  const tl = page.getByTestId("tw-timeline");
+  await expect(tl.getByTestId("tw-total")).toContainText("符合 1550 起", { timeout: 15_000 });
+  await expect(tl.getByTestId("tw-row")).toHaveCount(20);
+  await tl.getByLabel("類別").selectOption("勒索");
+  await tl.getByLabel("查證狀態").selectOption("當事方已證實");
+  await expect(tl.getByTestId("tw-total")).not.toContainText("符合 1550 起");
+  for (const row of await tl.getByTestId("tw-row").all()) await expect(row).toContainText("勒索｜");
+  const hrefs = await tl.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  expect(hrefs.length).toBeGreaterThan(0);
+  expect(hrefs.every((h) => /^https?:\/\//.test(h ?? ""))).toBe(true);
+  await tl.getByRole("button", { name: "下一頁" }).click();
+  await expect(tl.getByTestId("tw-total")).toContainText("顯示第 21–");
 });

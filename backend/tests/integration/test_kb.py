@@ -22,6 +22,7 @@ def test_every_passage_and_case_has_a_registered_licensed_source():
             "public_information",
             "tlp_clear",
             "link_only",
+            "author_reported_permission",
         }
     # link-only sources (news) may not contribute verbatim passages
     assert not [p for p in FIXTURE_PASSAGES.values() if sources[p["source"]]["license_status"] == "link_only"]
@@ -97,3 +98,74 @@ def test_cases_read_in_full_and_keep_company_actions_separate(tenant_a):
     assert all(c["response_actions"] for c in cases)  # every case states company response/recovery actions
     taiming = next(c for c in cases if c["id"] == "TW-2024-0530-A")
     assert "推估" in taiming["media_claims"] and "推估" not in (taiming["impact"] or "")
+
+
+# ----------------------------------------------------------------------------- Taiwan incident timeline (ADR-031)
+SNAPSHOT = json.loads((KB / "ipas_incidents_snapshot.json").read_text(encoding="utf-8"))
+
+
+def test_incident_snapshot_imported_read_only_with_registered_source(tenant_a):
+    c = tenant_a["client"]
+    kb = c.get("/api/kb").json()
+    assert kb["stats"]["incidents"] == len(SNAPSHOT["events"]) == 1550
+    src = next(s for s in kb["sources"] if s["key"] == "ipas-quiz-tw-incidents")
+    assert src["license_status"] == "author_reported_permission" and "未獨立核對" in src["license_note"]
+    eng = create_engine(get_settings().database_url)
+    with eng.connect() as conn:
+        for stmt in ("UPDATE kb_incidents SET summary = 'x'", "DELETE FROM kb_incidents"):
+            with pytest.raises(Exception, match="permission denied"):
+                conn.execute(text(stmt))
+            conn.rollback()
+    eng.dispose()
+
+
+def test_incident_listing_filters_and_links_are_http(tenant_a):
+    c = tenant_a["client"]
+    r = c.get("/api/kb/incidents", params={"category": "勒索", "verification": "當事方已證實", "limit": 100}).json()
+    expected = sum(1 for e in SNAPSHOT["events"] if e["cat"] == "勒索" and e["ver"] == "當事方已證實")
+    assert r["total"] == expected and len(r["items"]) == min(100, expected)
+    assert all(i["category"] == "勒索" and i["verification"] == "當事方已證實" for i in r["items"])
+    dates = [i["event_date"] for i in r["items"]]
+    assert dates == sorted(dates, reverse=True)
+    assert all(n["url"].startswith(("https://", "http://")) for i in r["items"] for n in i["news"])
+    assert set(r["items"][0]["news"][0]) == {"date", "title", "outlet", "url"}  # no article body stored
+    assert sum(x["count"] for x in r["categories"]) == 1550
+    y = c.get("/api/kb/incidents", params={"year": 2025}).json()
+    assert y["total"] == sum(1 for e in SNAPSHOT["events"] if e["date"].startswith("2025-"))
+    assert c.get("/api/kb/incidents", params={"category": "'; DROP TABLE kb_incidents; --"}).status_code == 422
+    assert c.get("/api/kb/incidents", params={"q": "%_"}).json()["total"] == 0  # LIKE wildcards are escaped
+
+
+def test_playbook_includes_taiwan_incident_stats_for_mapped_tags(tenant_a):
+    c = tenant_a["client"]
+    pb = c.get("/api/kb/search", params={"q": "勒索軟體", "tags": "ransomware"}).json()
+    tw = pb["taiwan_incidents"]
+    events = [e for e in SNAPSHOT["events"] if e["cat"] == "勒索"]
+    assert tw["categories"] == ["勒索"] and tw["total"] == len(events)
+    assert tw["confirmed"] == sum(1 for e in events if e["ver"] == "當事方已證實")
+    assert sum(tw["by_verification"].values()) == tw["total"]
+    assert len(tw["recent_confirmed"]) == 3
+    assert tw["recent_confirmed"][0]["event_date"] == max(e["date"] for e in events if e["ver"] == "當事方已證實")
+    assert all(i["verification"] == "當事方已證實" for i in tw["recent_confirmed"])
+    assert "不代表發生機率" in tw["note"]
+    # a credential-request phishing finding maps to phishing, account-takeover and data-leak categories
+    a = c.post("/api/analyses/message", json={"text": PHISH}).json()
+    fid = next(f["id"] for f in a["findings"] if f["rule_id"] == "MSG-CREDENTIAL-REQUEST")
+    tw2 = c.get(f"/api/findings/{fid}/playbook").json()["taiwan_incidents"]
+    assert set(tw2["categories"]) == {"網路釣魚與詐騙", "帳號盜用", "資料外洩"}
+    # no specific tag -> no statistics section (nothing is attached by default)
+    assert c.get("/api/kb/search", params={"q": "x", "tags": ""}).json()["taiwan_incidents"] is None
+
+
+def test_incident_import_rejects_non_http_links(tmp_path, monkeypatch):
+    from app import incidents
+
+    bad = {
+        "events": [
+            dict(SNAPSHOT["events"][0], news=[{"d": "2020-01-01", "t": "x", "s": "x", "u": "javascript:alert(1)"}])
+        ]
+    }
+    (tmp_path / incidents.INCIDENT_FILE).write_text(json.dumps(bad), encoding="utf-8")
+    monkeypatch.setattr(incidents, "KB_DIR", tmp_path)
+    with pytest.raises(ValueError, match="http"):
+        incidents.import_incidents(None, {incidents.INCIDENT_SOURCE})

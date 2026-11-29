@@ -44,6 +44,16 @@
    "retrieved_at": "2026-11-29",
    "license_status": "link_only",
    "license_note": "新聞受著作權保護（頁面標示轉載必究）。只記錄事實欄位與連結，不保存報導文字（ADR-030）。6 篇報導全文已於 2026-11-29 以瀏覽器閱讀核對（網站拒絕自動化抓取，未繞過）。"
+  },
+  {
+   "key": "ipas-quiz-tw-incidents",
+   "name": "ipas-quiz「臺灣資安事件時間軸」",
+   "publisher": "ipas-quiz 網站經營者（第三方彙整，非官方）",
+   "url": "https://ipas-quiz.hiiii-lin.workers.dev/incidents",
+   "version": "網站資料更新 2026-11-28（快照 fixtures/kb/ipas_incidents_snapshot.json）",
+   "retrieved_at": "2026-11-29",
+   "license_status": "author_reported_permission",
+   "license_note": "網站經營者於 2026-11-29 以社群私訊回覆同意使用（截圖由專案作者保存於 repo 外，本專案未獨立核對；經營者表示資料本身亦參考其他公開來源整理）。以單次頁面讀取保存快照、約每週更新一次（最短間隔 6 天），未爬取。只使用事件事實欄位（日期、摘要、類別、查證狀態、產業）與新聞標題＋連結，不保存報導內文；事件內容為第三方彙整，未經本專案逐筆查證（ADR-031）。"
   }
  ]
 }

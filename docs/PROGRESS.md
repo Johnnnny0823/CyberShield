@@ -2,6 +2,16 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-29 — ipas-quiz 臺灣資安事件時間軸匯入（ADR-031）
+
+- 授權：網站經營者以社群私訊回覆同意使用（截圖由作者保存於 repo 外）；來源登錄 `license_status = author_reported_permission`。
+- 資料：migration 0006 新增 `kb_incidents`（全域、`cs_app` 只讀），匯入 1,550 起事件（12 類、4 種查證狀態、15 產業、新聞標題＋連結；不存報導內文）。匯入驗證封閉詞彙、重複 id、連結必須為 http(s)。
+- 應變建議：新增「臺灣同類事件統計與近期案例」（5 類對應既有標籤；描述性計數＋最近 3 起當事方已證實事件；明示不代表發生機率）。
+- API `GET /api/kb/incidents`（類別、查證狀態、年份、關鍵字、分頁）；UI：知識庫頁時間軸列表與篩選、發現事項應變建議區塊；前端只把 http(s) 連結渲染成連結。
+- 每週更新：`python -m app.cli kb-refresh-incidents`（單頁 GET、最短間隔 6 天、驗證後原子寫入、輸出差異）；robots.txt 只有 Cloudflare 說明註解，無 Disallow／Content-Signal 限制。對現行頁面 dry-run：0 新增、0 異動（與快照雜湊相同）。**尚未設定排程**。
+- **測試（實際執行）**：後端 `pytest` **160 passed**（新增整合 4、單元 4）；ruff 通過；前端 tsc／eslint 通過，E2E 獨立環境 **13 passed**、對重建後的 Docker 堆疊 **13 passed**（migrate 匯入 incidents 1550）。
+- 踩坑：對 Docker 跑 E2E 時若漏設 `CS_DEMO_PASSWORD`，登入失敗會累積觸發 S1 來源限流（429），之後全部失敗；需清除開發庫 `login_attempts` 後以正確密碼重跑。
+
 ## 2026-11-29 — 補強查證：商店政策、知識庫授權、案例全文
 
 - Chrome Web Store 政策逐項核對（Limited Use、User Data FAQ、Disclosure、MV3、權限警告清單）。發現並修正：選用主機權限原本含 `http://*/*`、`https://*/*`（政策明訂最小權限也適用選用權限）→ 移除，改由後端只對 `/api/browser/events` 開放 CORS；新增啟用 AI Privacy Shield 前的介面內揭露與同意；PRIVACY_POLICY 加入 Limited Use 聲明。仍未實際送審。

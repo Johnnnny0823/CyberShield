@@ -24,7 +24,7 @@
 | P2 | 正確性與效能實驗（H5）、早期預警模擬（H6） | ✅ 結果見 RESULTS |
 | P3 | 瀏覽器擴充功能（單一 MV3）：ScamLens、AI Privacy Shield（本機偵測與遮罩） | ✅ Vitest＋真實 Chromium E2E；**未上架商店** |
 | P3 | Web Agent Shield（偵測）、Supply Chain「送到 Scanner」捷徑、Extension Guardian（唯讀） | ✅ 基本版（依 ADR-028、029 縮減） |
-| P4 | 事件知識庫：21 段官方原文（法規、NIST、CISA）、6 件臺灣公開事件（事實＋連結）、引用式應變建議 | ✅ 不使用生成模型；H9 評估 |
+| P4 | 事件知識庫：21 段官方原文（法規、NIST、CISA）、6 件臺灣公開事件（事實＋連結）、1,550 起臺灣資安事件時間軸（ipas-quiz，經營者同意）、引用式應變建議＋同類事件統計 | ✅ 不使用生成模型；H9 評估 |
 | P5 | 跨系統整合：瀏覽器事件→決策引擎→知識庫→Dashboard→聯防；Security Lab（三家合成企業） | ✅ 模擬 |
 | — | Gmail/Outlook 整合、LINE Bot、真實威脅情資 feed、SSO、外部 LLM、向量檢索 | ❌ 未實作（見[未完成清單](#未完成清單)） |
 
@@ -46,7 +46,7 @@ docker compose up -d --build
 docker compose exec api python -m app.cli seed-demo
 ```
 
-`migrate` 服務會自動執行資料庫 migration 並匯入事件知識庫（`python -m app.cli kb-import`）。
+`migrate` 服務會自動執行資料庫 migration 並匯入事件知識庫（`python -m app.cli kb-import`）。臺灣事件時間軸約每週更新：`cd backend && uv run python -m app.cli kb-refresh-incidents` 後再重啟 migrate（見 `docs/INCIDENT_INTELLIGENCE.md` §4.1）。
 
 開啟 <http://127.0.0.1:3000>，以 `owner@demo-a.test`（或 `-b`、`-c`）和 `CS_DEMO_PASSWORD` 登入。示範租戶與資料都會標示為「示範資料」。
 
@@ -151,5 +151,5 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 5. 聯防：mTLS、每方獨立身分、掉線容錯（門檻式分享）、範圍證明、跨主機部署量測。
 6. 文獻全文閱讀與 R7／R14 數字核對（書目查證與競品比較已完成，見 LITERATURE_VERIFICATION、COMPETITIVE_LANDSCAPE）。
 7. SSO、密碼重設、帳號停用 UI、稽核紀錄匯出。
-8. 第二階段尚未做的：將 ipas-quiz 事件快照（已取得作者回報之授權、已保存）匯入知識庫並接上檢索與 UI；擴充功能維持本機載入、暫不送審 Chrome Web Store（作者決定）；知識庫擴充（資安署月報、KEV、ATT&CK）、向量檢索（量測證明需要時）、生成式應變建議、後端自動抓取 GitHub repo（需專用下載器）、Extension Guardian 以外的企業允許／限制清單。
+8. 第二階段尚未做的：時間軸每週更新需手動執行 `kb-refresh-incidents`（未設定排程）；擴充功能維持本機載入、暫不送審 Chrome Web Store（作者決定）；知識庫擴充（資安署月報、KEV、ATT&CK）、向量檢索（量測證明需要時）、生成式應變建議、後端自動抓取 GitHub repo（需專用下載器）、Extension Guardian 以外的企業允許／限制清單。
 9. 需要真人、真實企業或跨組織部署的驗證（H1、H3、H7、真實聯防）：列於 [FUTURE_RESEARCH](docs/FUTURE_RESEARCH.md)，不屬於本階段工程驗收。

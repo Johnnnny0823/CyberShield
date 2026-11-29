@@ -290,9 +290,20 @@ def main() -> None:
     fb.add_argument("--round", required=True)
     fb.add_argument("--tenant-id", required=True)
     sub.add_parser("kb-import")
+    rf = sub.add_parser("kb-refresh-incidents", help="fetch the Taiwan incident timeline page once (>= 6 days apart)")
+    rf.add_argument("--force", action="store_true", help="ignore the minimum interval")
+    rf.add_argument("--dry-run", action="store_true", help="fetch and validate, print the diff, do not write")
     a = p.parse_args()
     if a.cmd == "kb-import":
         kb_import()
+        return
+    if a.cmd == "kb-refresh-incidents":
+        from app.kb_refresh import RefreshRefused, refresh
+
+        try:
+            print(json.dumps(refresh(force=a.force, dry_run=a.dry_run), ensure_ascii=False))
+        except RefreshRefused as e:
+            print(f"refused: {e}")
         return
     if a.cmd == "federation-open":
         federation_open(a.days, a.k_min)

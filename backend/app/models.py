@@ -403,3 +403,21 @@ class KbCase(Base):
     evidence_level: Mapped[str] = mapped_column(String(60))
     verification_status: Mapped[str] = mapped_column(String(60))
     url: Mapped[str] = mapped_column(Text)
+
+
+class KbIncident(Base):
+    """One entry of a third-party compiled Taiwan incident timeline (ADR-031). Facts + news links only."""
+
+    __tablename__ = "kb_incidents"
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    source_key: Mapped[str] = mapped_column(ForeignKey("kb_sources.key", ondelete="CASCADE"))
+    event_date: Mapped[str] = mapped_column(String(10))
+    summary: Mapped[str] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(String(40))
+    kind: Mapped[str] = mapped_column(String(20))
+    verification: Mapped[str] = mapped_column(String(20))
+    industry: Mapped[str] = mapped_column(String(40))
+    ai_related: Mapped[bool] = mapped_column(Boolean)
+    international: Mapped[bool] = mapped_column(Boolean)
+    tags: Mapped[list] = mapped_column(JSONType)
+    news: Mapped[list] = mapped_column(JSONType)
