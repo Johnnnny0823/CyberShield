@@ -27,13 +27,40 @@
 
 ## 全文核對（第三輪）
 
-- **R1**：arXiv HTML v2 全文寫明「1090 篇中篩出 132 篇」「132 studies were included in the final review」。**RF 的「53 篇納入研究」不正確**（53 很可能是討論資金不足的研究數，未逐字核對）。引用時請用 132。
-- **R14**：arXiv 1908.04856（BlackHat 2019 版）全文抽取後**沒有出現 0.838**，AUC 只在圖表中呈現；Digital Threats 2021 正式版無法取得。**AUC 0.838 仍不得引用**。
+- **R1**：arXiv HTML v2 全文寫明「1090 篇中篩出 132 篇」「132 studies were included in the final review」。~~RF 的「53 篇納入研究」不正確~~ → **第四輪更正：RF 正確**（53 是討論投資不足與資源限制的研究數），見下。
+- **R14**：arXiv 1908.04856（BlackHat 2019 版）全文抽取後**沒有出現 0.838**，AUC 只在圖表中呈現；Digital Threats 2021 正式版無法取得。~~AUC 0.838 仍不得引用~~ → **第四輪更正：正式版摘要有此數字**，見下。
 - **R7**：DOI 10.1109/SP46214.2022.9833571 會轉向 IEEE Xplore 9833571，但 IEEE 拒絕自動化存取，標題與頁碼未能確認。
+
+## 全文核對（第四輪，2026-11-29）
+
+方法：下載開放取用的全文（arXiv、出版者開放 PDF、作者公開版、官方 PDF）到隔離的暫存目錄，以 PyMuPDF 抽取文字後逐字搜尋 RF 引用的要點；正式版書目以 Crossref API 核對。遇到付費牆、人機驗證或拒絕存取一律停止，不繞過。
+
+| 編號 | 全文來源 | 逐字核對到的要點 | 結論 |
+|---|---|---|---|
+| R1 | arXiv HTML v2；Crossref（10.1093/cybsec/tyag030：J. Cybersecurity 12(1), 2026；作者 Rombaldo Junior、Becker、Johnson） | 「132 studies were included in the final review」；「A total of 53 studies discussed under-investment and resource constraints as barriers to effective cybersecurity」 | **更正第三輪**：RF「53 篇納入研究討論資源限制及投資不足」**正確**；第三輪把「53」和「納入總數 132」混為一談是我們的錯。正式版與 arXiv v2 可能有細微差異。✅ |
+| R2 | Springer 摘要（全文付費） | 結構化文獻回顧；「Based on 25 expert interviews」；SME 常缺 skilled workforce、documented processes、IT-budget planning | 摘要支持 RF 用途；全文未讀。🟨 |
+| R3 | NIST 官方 PDF | 「small-to-medium sized businesses (SMB), specifically those who have modest or no cybersecurity plans」；六項 Function；「a supplement to the NIST CSF and is not intended to replace it」；DOI 與 2024 年 2 月 | ✅ |
+| R4 | — | SSRN 回 403（Cloudflare），作者說明頁已 404 | 全文未讀。🟨 |
+| R5 | — | Semantic Scholar 顯示為開放取用（CC BY-NC-ND）；ScienceDirect 對自動化與內建瀏覽器都要求人機驗證 | **未繞過**。作者可用自己的瀏覽器開啟核對。🟨 |
+| R6 | IEEE Access 開放 PDF | 「a total of 100 research articles published between 2006 and 2022」；指出阿拉伯語釣魚郵件的 NLP 研究不足 | ✅ |
+| R7 | arXiv 全文；Crossref（2022 IEEE S&P, pp. 754–768） | 「89 different scenarios … producing 1,689 programs. Of these, we found approximately 40% to be vulnerable」 | 第三輪未確認的 S&P DOI 已確認。✅ |
+| R8 | arXiv 全文（NeurIPS 2024 D&B 版） | 「97 realistic tasks … 629 security test cases」；同時評估 utility 與 security | ✅ |
+| R9 | 作者公開版 PDF（IEEE BigData 2021, p. 3324 起） | skPrototypes「a distributed clustering algorithm … using additive secret sharing」；dpkPrototypes 對類別屬性用差分隱私；「We assume a semi-honest model」 | 確認為**分群**方法，本專案只做計數加總，兩者不可等同。✅ |
+| R10 | MIT 課程典藏的原文掃描 | 「(k, n) threshold scheme」；「polynomial q(x) of degree k − 1」；CACM 22(11) 612–613 | ✅ |
+| R11 | ACM CCS 2017 PDF（頁碼 1175） | 「We prove the security of our protocol in the honest-but-curious and active adversary settings … even if an arbitrarily chosen subset of users drop out」 | ✅ |
+| R12 | — | nsa.gov 對本機連線回 Access Denied（含內建瀏覽器） | 完整 PDF 未讀。🟨 |
+| R13 | cheatsheetseries.owasp.org（2026-11-29 取用） | 章節：Principle of Least Privilege、Tool Description & Schema Integrity（「Pin reviewed tool definitions using cryptographic hashes」）、Sandbox and Isolate MCP Servers、Human-in-the-Loop for Sensitive Actions | 持續更新文件，引用時註明取用日期。✅ |
+| R14 | Crossref（出版者存放的正式版摘要）；arXiv 全文 | 正式版摘要：「accurate estimates (ROC AUC = 0.838) of exploitation」；Digital Threats 2(3), 2021；作者順序 Jacobs、Romanosky、Edwards、Adjerid、Roytman（與 RF 相同；arXiv 版順序不同） | **更正第三輪**：0.838 **有出處**，可引用並註明出自正式版；正式版全文（ACM）回 403 未讀。✅（數字依摘要） |
+
+### 對系統文件的影響（第四輪）
+
+- 撤回「RF 的 R1 53 篇、R14 AUC 0.838 有誤或無法確認」的說法；README、SPEC_REVIEW 已同步更正。
+- 仍需作者本人以可存取的管道補讀：R2（付費）、R4（SSRN）、R5（人機驗證）、R12（NSA 網站阻擋）。
+- 研究結論與系統功能不受影響：本專案從未以這些數字作為系統依據。
 
 ## 仍未查證
 
-競賽作品「可抵禦進階持續性攻擊的協同入侵偵測系統」（未取得原文，維持 ❌）。所有條目的**全文**都尚未閱讀，因此沒有 ✅。競品比較見 [COMPETITIVE_LANDSCAPE.md](COMPETITIVE_LANDSCAPE.md)。
+（2026-11-29：原列的競賽作品「可抵禦進階持續性攻擊的協同入侵偵測系統」因無法取得原文，經作者同意自文獻清單移除，本專案不引用。）第四輪後，R2、R4、R5、R12 的全文仍未讀（見上表）。競品比較見 [COMPETITIVE_LANDSCAPE.md](COMPETITIVE_LANDSCAPE.md)。
 
 ## 對系統文件的影響
 
