@@ -66,15 +66,16 @@ def reset_account(email: str, disable_mfa: bool) -> None:
 
     from app.models import AuthSession
 
-    pw = os.environ.get("CS_NEW_PASSWORD") or getpass.getpass("New password (15+ characters): ")
-    errors = passwords.check(pw, context=(email,))
-    if errors:
-        sys.exit(" ".join(errors))
+    pw = os.environ.get("CS_NEW_PASSWORD") or getpass.getpass("New password: ")
     with session_scope() as db:
         u = db.scalar(select(User).where(User.email == email.lower()))
         if u is None:
             sys.exit("no such user")
+        errors = passwords.check(pw, context=(email,), with_mfa=bool(u.mfa_enabled) and not disable_mfa)
+        if errors:
+            sys.exit(" ".join(errors))
         u.password_hash, u.password_changed_at = hash_password(pw), now()
+        u.password_requires_mfa = not passwords.single_factor_ok(pw)
         if disable_mfa:
             u.mfa_enabled, u.mfa_secret_enc, u.mfa_last_step, u.mfa_recovery_hashes = False, None, None, []
         db.execute(update(AuthSession).where(AuthSession.user_id == u.id).values(revoked_at=now()))

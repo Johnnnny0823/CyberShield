@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import PasswordField, { MIN_PASSWORD, pwLength } from "@/components/PasswordField";
+import PasswordField, { pwLength } from "@/components/PasswordField";
 import { post } from "@/lib/api";
 import { fmtTime, ROLE_ZH } from "@/lib/labels";
 
@@ -13,6 +13,7 @@ interface LinkInfo {
   tenant_name: string;
   expires_at: string;
   existing_account: boolean;
+  min_length: number;
 }
 
 /** Public page for one-time invitation / password-reset links. The token is in the URL fragment (#token=…),
@@ -43,7 +44,7 @@ export default function AcceptLink() {
   }, []);
 
   const existing = info?.kind === "invite" && info.existing_account;
-  const ready = existing ? password.length > 0 : pwLength(password) >= MIN_PASSWORD && password === confirm;
+  const ready = existing ? password.length > 0 : pwLength(password) >= (info?.min_length ?? 15) && password === confirm;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -108,7 +109,7 @@ export default function AcceptLink() {
                     <input id="acc-name" type="text" maxLength={200} value={name} onChange={(e) => setName(e.target.value)} placeholder={info.email.split("@")[0]} />
                   </>
                 )}
-                <PasswordField label="設定密碼" value={password} onChange={setPassword} />
+                <PasswordField label="設定密碼" value={password} onChange={setPassword} min={info.min_length} />
                 <PasswordField label="再輸入一次" value={confirm} onChange={setConfirm} showMeter={false} />
                 {confirm && confirm !== password && <p className="form-error">兩次輸入的密碼不一致</p>}
               </>

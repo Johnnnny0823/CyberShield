@@ -353,3 +353,75 @@ def test_owner_recovery_cli(tenant_a):
         cwd=BACKEND, env={**env, "CS_NEW_PASSWORD": "short"}, capture_output=True, text=True, encoding="utf-8",
     )  # fmt: skip
     assert weak.returncode != 0
+
+
+# ----------------------------------------------------------------------------- ADR-034: 8 characters with 2FA
+SHORT = "kite-moon7"  # 10 characters: acceptable only together with two-step verification
+
+
+@pytest.mark.nodb
+def test_minimum_is_8_with_two_step_verification_and_15_without():
+    assert passwords.check(SHORT, with_mfa=True) == []
+    assert passwords.check(SHORT) and "8" in passwords.check(SHORT)[0]
+    assert passwords.check("short7", with_mfa=True)  # 6 < 8
+    assert passwords.check("iloveyou", with_mfa=True)  # common 8-character password is still blocked
+    assert passwords.check("password1234", with_mfa=True)
+
+
+def test_short_password_allowed_after_enabling_mfa_and_flagged(tenant_a, admin_session):
+    c = tenant_a["client"]
+    assert (
+        c.post("/api/account/password", json={"current_password": PASSWORD, "new_password": SHORT}).status_code == 422
+    )
+    secret, codes = _enable_mfa(c)
+    assert (
+        c.post("/api/account/password", json={"current_password": PASSWORD, "new_password": SHORT}).status_code == 200
+    )
+    assert c.get("/api/account/mfa").json()["password_requires_mfa"] is True
+    # turning 2FA off requires a new 15+ password at the same time
+    r = c.post("/api/account/mfa/disable", json={"current_password": SHORT, "code": codes[0]})
+    assert r.status_code == 422 and "15" in r.json()["detail"]
+    r = c.post("/api/account/mfa/disable", json={"current_password": SHORT, "code": codes[0], "new_password": "short"})
+    assert r.status_code == 422
+    r = c.post("/api/account/mfa/disable", json={"current_password": SHORT, "code": codes[0], "new_password": GOOD})
+    assert r.status_code == 200
+    status_ = c.get("/api/account/mfa").json()
+    assert status_["enabled"] is False and status_["password_requires_mfa"] is False
+    assert anon().post("/api/auth/login", json={"email": tenant_a["email"], "password": GOOD}).json()["ok"] is True
+
+
+def test_admin_mfa_reset_of_short_password_forces_reset_link(tenant_a, admin_engine):
+    uid = add_member(admin_engine, tenant_a["tenant_id"], "analyst", "analyst@alpha.test")
+    member = login("analyst@alpha.test")
+    _enable_mfa(member)
+    assert (
+        member.post("/api/account/password", json={"current_password": PASSWORD, "new_password": SHORT}).status_code
+        == 200
+    )
+    r = tenant_a["client"].post(f"/api/users/{uid}/mfa-reset").json()
+    assert r["reset_required"] is True and r["kind"] == "reset" and r["token"]
+    assert member.get("/api/auth/me").status_code == 401  # signed out everywhere
+    blocked = anon().post("/api/auth/login", json={"email": "analyst@alpha.test", "password": SHORT})
+    assert blocked.status_code == 403 and "重設密碼連結" in blocked.json()["detail"]
+    info = anon().post("/api/account-links/inspect", json={"token": r["token"]}).json()
+    assert info["min_length"] == 15  # no two-step verification any more
+    assert anon().post("/api/account-links/accept", json={"token": r["token"], "password": SHORT}).status_code == 422
+    assert anon().post("/api/account-links/accept", json={"token": r["token"], "password": GOOD2}).status_code == 200
+    assert anon().post("/api/auth/login", json={"email": "analyst@alpha.test", "password": GOOD2}).json()["ok"] is True
+
+
+def test_reset_link_for_mfa_user_allows_8(tenant_a, admin_engine):
+    uid = add_member(admin_engine, tenant_a["tenant_id"], "analyst", "analyst@alpha.test")
+    _enable_mfa(login("analyst@alpha.test"))
+    token = tenant_a["client"].post(f"/api/users/{uid}/reset-link").json()["token"]
+    assert anon().post("/api/account-links/inspect", json={"token": token}).json()["min_length"] == 8
+    assert anon().post("/api/account-links/accept", json={"token": token, "password": SHORT}).status_code == 200
+    r = anon().post("/api/auth/login", json={"email": "analyst@alpha.test", "password": SHORT}).json()
+    assert r["mfa_required"] is True  # still protected by the second factor
+
+
+def test_admin_mfa_reset_with_long_password_needs_no_reset(tenant_a, admin_engine):
+    uid = add_member(admin_engine, tenant_a["tenant_id"], "analyst", "analyst@alpha.test")
+    _enable_mfa(login("analyst@alpha.test"))
+    r = tenant_a["client"].post(f"/api/users/{uid}/mfa-reset").json()
+    assert r["reset_required"] is False and "token" not in r

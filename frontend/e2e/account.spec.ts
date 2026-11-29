@@ -80,6 +80,8 @@ test("owner invites a member who sets their own password, enables two-step verif
   await p2.getByLabel("我已經把備用碼存在安全的地方").check();
   await p2.getByRole("button", { name: "完成" }).click();
   await expect(p2.getByTestId("mfa-badge")).toHaveText("已啟用");
+  // with two-step verification on, a password needs only 8 characters (ADR-034)
+  await expect(p2.getByTestId("change-password").getByTestId("pw-count")).toContainText("/ 8 字元");
 
   // password alone is no longer enough; a recovery code completes the login (avoids waiting for the next TOTP step)
   await p2.getByRole("button", { name: "登出" }).click();

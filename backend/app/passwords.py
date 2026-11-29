@@ -1,6 +1,7 @@
 """Password policy following NIST SP 800-63B-4 §3.1.1.2 (read 2026-11-29; ADR-033).
 
-- minimum 15 characters when the password is a single factor (we apply 15 to every account for simplicity);
+- minimum 15 characters when the password is the only factor; minimum 8 when the account uses two-step
+  verification ("passwords that are only used as part of multi-factor authentication ... a minimum of eight");
   each Unicode code point counts as one character; at least 64 allowed (we allow 256);
 - NO composition rules and NO periodic expiry;
 - the ENTIRE password is compared against a blocklist (not substrings): common/breached passwords, service- and
@@ -14,7 +15,7 @@ from functools import lru_cache
 from app.config import REPO_ROOT, get_settings
 
 MAX_LENGTH = 256
-BLOCKLIST_FILE = REPO_ROOT / "fixtures" / "security" / "common_passwords_15plus.txt"
+BLOCKLIST_FILE = REPO_ROOT / "fixtures" / "security" / "common_passwords.txt"
 SERVICE_WORDS = ("cybershield", "cybershield ai", "cybershieldai", "cybershield-ai")
 _SEQUENCES = (
     "0123456789012345678901234567890",
@@ -47,13 +48,24 @@ def _is_repetition_or_sequence(p: str) -> bool:
     return False
 
 
-def check(password: str, *, context: tuple[str, ...] = ()) -> list[str]:
+def min_length(with_mfa: bool) -> int:
+    s = get_settings()
+    return s.password_min_length_with_mfa if with_mfa else s.password_min_length
+
+
+def single_factor_ok(password: str) -> bool:
+    """True if the password is long enough to be the ONLY factor (used when two-step verification is removed)."""
+    return len(normalize(password)) >= get_settings().password_min_length
+
+
+def check(password: str, *, context: tuple[str, ...] = (), with_mfa: bool = False) -> list[str]:
     """Return reasons the password is rejected (empty list = acceptable). Messages are user-facing (zh-TW)."""
     p = normalize(password)
-    minimum = get_settings().password_min_length
+    minimum = min_length(with_mfa)
     errors: list[str] = []
     if len(p) < minimum:
-        errors.append(f"密碼至少需要 {minimum} 個字元（目前 {len(p)} 個）。建議用一句好記的長句子或密碼管理器產生。")
+        extra = "（已啟用兩步驟驗證）" if with_mfa else "；啟用兩步驟驗證後可縮短為 8 個字元"
+        errors.append(f"密碼至少需要 {minimum} 個字元（目前 {len(p)} 個）{extra}。")
     if len(p) > MAX_LENGTH:
         errors.append(f"密碼最多 {MAX_LENGTH} 個字元。")
     low = p.lower()

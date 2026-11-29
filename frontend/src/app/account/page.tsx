@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMe } from "@/components/AppShell";
-import PasswordField, { MIN_PASSWORD, pwLength } from "@/components/PasswordField";
+import PasswordField, { MIN_PASSWORD, MIN_PASSWORD_WITH_MFA, pwLength } from "@/components/PasswordField";
 import { ErrorBox, Loading, PageHeader, useApi } from "@/components/ui";
 import { post } from "@/lib/api";
 import { ROLE_ZH } from "@/lib/labels";
@@ -12,6 +12,7 @@ interface MfaStatus {
   enabled: boolean;
   recovery_codes_left: number;
   recommended: boolean;
+  password_requires_mfa: boolean;
 }
 interface Setup {
   secret: string;
@@ -55,7 +56,7 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
   );
 }
 
-function ChangePassword() {
+function ChangePassword({ min }: { min: number }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -88,7 +89,7 @@ function ChangePassword() {
       <p className="muted">不會要求定期更換；只有懷疑密碼外洩時才需要更換。更換後，其他裝置會自動登出。</p>
       <form onSubmit={submit} className="form-narrow" data-testid="change-password">
         <PasswordField label="目前的密碼" value={current} onChange={setCurrent} autoComplete="current-password" showMeter={false} />
-        <PasswordField label="新密碼" value={next} onChange={setNext} />
+        <PasswordField label="新密碼" value={next} onChange={setNext} min={min} />
         <PasswordField label="再輸入一次新密碼" value={confirm} onChange={setConfirm} showMeter={false} />
         {mismatch && <p className="form-error">兩次輸入的新密碼不一致</p>}
         {err && (
@@ -101,7 +102,7 @@ function ChangePassword() {
             {msg}
           </p>
         )}
-        <button className="btn" type="submit" disabled={busy || !current || pwLength(next) < MIN_PASSWORD || next !== confirm}>
+        <button className="btn" type="submit" disabled={busy || !current || pwLength(next) < min || next !== confirm}>
           {busy ? "更新中…" : "更新密碼"}
         </button>
       </form>
@@ -109,8 +110,10 @@ function ChangePassword() {
   );
 }
 
-function TwoStep() {
-  const { data, error, loading, reload } = useApi<MfaStatus>("/api/account/mfa");
+function TwoStep({ api }: { api: ReturnType<typeof useApi<MfaStatus>> }) {
+  const { data, error, loading, reload } = api;
+  const [newPw, setNewPw] = useState("");
+  const [askNewPw, setAskNewPw] = useState(false);
   const [stage, setStage] = useState<"idle" | "password" | "scan" | "codes">("idle");
   const [password, setPassword] = useState("");
   const [setup, setSetup] = useState<Setup | null>(null);
@@ -151,7 +154,7 @@ function TwoStep() {
         </span>
       </div>
       <p className="muted">
-        登入時除了密碼，還要輸入手機驗證器 App（Google Authenticator、Microsoft Authenticator 等）上的 6 位數字。即使密碼外洩，別人也無法登入。
+        登入時除了密碼，還要輸入手機驗證器 App（Google Authenticator、Microsoft Authenticator 等）上的 6 位數字。即使密碼外洩，別人也無法登入；啟用後，密碼最短只要 8 個字元。
         {data.recommended && !data.enabled && <strong> 你是管理者，強烈建議啟用。</strong>}
       </p>
       {!data.available && <div className="callout">伺服器尚未設定加密金鑰（CS_MFA_ENCRYPTION_KEY），暫時無法使用。請聯絡系統管理者。</div>}
@@ -299,7 +302,15 @@ function TwoStep() {
                     setCodes(r.recovery_codes);
                     setStage("codes");
                   } else {
-                    await post("/api/account/mfa/disable", { current_password: password, code });
+                    const needNew = data.password_requires_mfa || askNewPw;
+                    try {
+                      await post("/api/account/mfa/disable", { current_password: password, code, new_password: needNew ? newPw : null });
+                    } catch (x) {
+                      if ((x as Error).message.includes("15")) setAskNewPw(true);
+                      throw x;
+                    }
+                    setNewPw("");
+                    setAskNewPw(false);
                     await reload();
                   }
                   setManage("none");
@@ -310,6 +321,12 @@ function TwoStep() {
             >
               {manage === "disable" && (
                 <PasswordField label="目前的密碼" value={password} onChange={setPassword} autoComplete="current-password" showMeter={false} />
+              )}
+              {manage === "disable" && (data.password_requires_mfa || askNewPw) && (
+                <>
+                  <div className="callout">你目前的密碼少於 15 個字元。停用兩步驟驗證後密碼就是唯一的保護，所以需要同時換成至少 15 個字元的新密碼。</div>
+                  <PasswordField label="新密碼（至少 15 個字元）" value={newPw} onChange={setNewPw} min={MIN_PASSWORD} />
+                </>
               )}
               <label htmlFor="manage-code">驗證碼或備用碼</label>
               <input id="manage-code" type="text" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} />
@@ -332,6 +349,7 @@ function TwoStep() {
 
 export default function Account() {
   const me = useMe();
+  const mfaApi = useApi<MfaStatus>("/api/account/mfa");
   if (!me) return null;
   return (
     <>
@@ -349,8 +367,8 @@ export default function Account() {
           <dd>{ROLE_ZH[me.role]}</dd>
         </dl>
       </section>
-      <TwoStep />
-      <ChangePassword />
+      <TwoStep api={mfaApi} />
+      <ChangePassword min={mfaApi.data?.enabled ? MIN_PASSWORD_WITH_MFA : MIN_PASSWORD} />
     </>
   );
 }

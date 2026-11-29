@@ -65,6 +65,8 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # True when the password is shorter than the single-factor minimum (allowed only with two-step verification).
+    password_requires_mfa: Mapped[bool] = mapped_column(Boolean, default=False)
     # TOTP two-step verification (ADR-033). Secrets are AES-GCM encrypted with CS_MFA_ENCRYPTION_KEY.
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     mfa_secret_enc: Mapped[str | None] = mapped_column(Text, nullable=True)

@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 
 export const MIN_PASSWORD = 15;
+export const MIN_PASSWORD_WITH_MFA = 8;
 
 /** Counts Unicode code points after NFC, exactly like the server (NIST SP 800-63B-4). */
 export const pwLength = (s: string) => [...s.normalize("NFC")].length;
@@ -24,6 +25,7 @@ export default function PasswordField({
   autoComplete = "new-password",
   showGenerator = true,
   showMeter = true,
+  min = MIN_PASSWORD,
 }: {
   label: string;
   value: string;
@@ -31,11 +33,12 @@ export default function PasswordField({
   autoComplete?: string;
   showGenerator?: boolean;
   showMeter?: boolean;
+  min?: number;
 }) {
   const id = useId();
   const [visible, setVisible] = useState(false);
   const n = pwLength(value);
-  const ok = n >= MIN_PASSWORD;
+  const ok = n >= min;
   return (
     <div className="pw-field">
       <label htmlFor={id}>{label}</label>
@@ -56,7 +59,7 @@ export default function PasswordField({
         <div className="pw-meta">
           <span className={ok ? "pw-count ok" : "pw-count"} data-testid="pw-count">
             {ok ? "✓ " : ""}
-            {n} / {MIN_PASSWORD} 字元
+            {n} / {min} 字元
           </span>
           {showGenerator && (
             <button
@@ -74,7 +77,9 @@ export default function PasswordField({
       )}
       {showMeter && (
         <p className="hint">
-          長度夠就好，不需要大小寫或符號。可以用一句好記的話（中文一個字算一個字元，例如「我家的貓每天早上七點準時叫我起床」），或按「幫我產生一組」並讓瀏覽器記住。不會要求定期更換。
+          {min < MIN_PASSWORD
+            ? `你已啟用兩步驟驗證，密碼至少 ${min} 個字元即可。不需要大小寫或符號，不會要求定期更換。`
+            : "長度夠就好，不需要大小寫或符號。可以用一句好記的話（中文一個字算一個字元，例如「我家的貓每天早上七點準時叫我起床」），或按「幫我產生一組」並讓瀏覽器記住。啟用兩步驟驗證後，最短只要 8 個字元。不會要求定期更換。"}
         </p>
       )}
     </div>

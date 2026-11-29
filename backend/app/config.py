@@ -27,6 +27,7 @@ class Settings(BaseSettings):
 
     # Account security (ADR-033)
     password_min_length: int = 15  # NIST SP 800-63B-4 §3.1.1.2 single-factor minimum
+    password_min_length_with_mfa: int = 8  # same section: passwords used only as part of MFA
     mfa_encryption_key: str = ""  # 32 random bytes, base64url; empty = two-step verification unavailable
     invite_hours: int = 24
     reset_hours: int = 1

@@ -80,3 +80,12 @@
 | 第二步驟暴力嘗試 | 整合測試 | 每個挑戰最多 5 次、5 分鐘過期；失敗計入帳號與來源限流 |
 | 一次性連結 | 整合測試 | 單次使用、過期失效、新邀請取代舊邀請、RLS 隔離、跨企業 404、不可對自己或較高角色操作 |
 | 稽核 | 整合測試 | 帳號事件皆寫入稽核紀錄，內容不含密碼、電子郵件明文、秘密或備用碼 |
+
+### ADR-034（同日）：8 字元密碼的保護路徑
+
+| 情境 | 控制 | 證據 |
+|---|---|---|
+| 啟用兩步驟驗證後改用 8–14 字元密碼 | 允許；仍整串比對 8–14 字元常見密碼黑名單 | `test_minimum_is_8_with_two_step_verification_and_15_without`、`test_short_password_allowed_after_enabling_mfa_and_flagged` |
+| 自行停用兩步驟驗證 | 須同時設定 15 字元以上新密碼 | `test_short_password_allowed_after_enabling_mfa_and_flagged` |
+| 管理者重設成員的兩步驟驗證 | 短密碼成員立即登出並產生重設連結；之前以短密碼登入一律拒絕 | `test_admin_mfa_reset_of_short_password_forces_reset_link` |
+| 重設連結 | 依帳號目前是否有兩步驟驗證決定 8 或 15 | `test_reset_link_for_mfa_user_allows_8` |

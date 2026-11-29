@@ -193,7 +193,14 @@ export default function Members() {
                               onClick={() => {
                                 if (!confirm(`確定要重設 ${m.email} 的兩步驟驗證？對方下次登入只需要密碼，之後需重新設定。`)) return;
                                 void run(async () => {
-                                  await post(`/api/users/${m.id}/mfa-reset`);
+                                  const r = await post<Invite & { reset_required: boolean }>(`/api/users/${m.id}/mfa-reset`);
+                                  if (r.reset_required && r.token) {
+                                    setLink({
+                                      title: `${m.email} 需要重設密碼`,
+                                      link: linkFor(r.token),
+                                      note: "這位成員的密碼少於 15 個字元，只在搭配兩步驟驗證時有效。對方已被登出，請把這個重設連結傳給他設定新密碼（1 小時內有效）。",
+                                    });
+                                  }
                                   await members.reload();
                                 });
                               }}

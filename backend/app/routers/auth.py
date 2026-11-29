@@ -118,6 +118,18 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
         db.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "帳號或密碼錯誤")
 
+    if user.password_requires_mfa and not user.mfa_enabled:
+        # A short (8-14) password is only valid together with two-step verification, which has since been removed.
+        bind_tenant(db, membership.tenant_id)  # RLS: the audit entry belongs to this tenant
+        audit.record(
+            db, "auth.login_blocked_short_password", tenant_id=membership.tenant_id, actor_user_id=user.id, ip=ip
+        )
+        db.commit()
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "你的密碼少於 15 個字元，且兩步驟驗證已被重設，請向管理者索取「重設密碼連結」後設定新密碼",
+        )
+
     if user.mfa_enabled:
         # Password is right; a session is only issued after the second step (ADR-033).
         if not mfa.configured():

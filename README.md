@@ -89,7 +89,7 @@ flowchart LR
 ## 帳號與登入安全
 
 - **成員加入**：管理者在「成員與邀請」建立一次性邀請連結（24 小時、單次使用），以可信管道傳給對方，由對方自己設定密碼。管理者不會知道任何人的密碼。
-- **密碼**：依 NIST SP 800-63B-4，至少 15 字元即可，不要求大小寫或符號組合，**不會要求定期更換**。中文一個字算一個字元，一句好記的話就夠；也可以按「幫我產生一組」讓瀏覽器記住。
+- **密碼**：依 NIST SP 800-63B-4，不要求大小寫或符號組合，**不會要求定期更換**。未啟用兩步驟驗證時至少 15 字元（中文一個字算一個字元，一句好記的話就夠，也可以按「幫我產生一組」讓瀏覽器記住）；**啟用兩步驟驗證後最短 8 字元**。
 - **兩步驟驗證**：在「我的帳號」用任何驗證器 App 掃描 QR code 啟用，並保存 10 組單次備用碼。管理者未啟用時，畫面上方會提醒。
 - **忘記密碼／遺失手機**：管理者可產生 1 小時有效的重設連結，或重設成員的兩步驟驗證；擁有者自己也無法登入時，在伺服器執行 `docker compose exec -it api python -m app.cli reset-account --email <信箱> [--disable-mfa]`。
 - 需要在 `.env` 設定 `CS_MFA_ENCRYPTION_KEY`（產生方式見 `.env.example`），之後不要更換。
@@ -166,7 +166,7 @@ cd extension; npm ci; npm run build
 
 | 類型 | 指令 | 最近結果（2026-11-29） |
 |---|---|---|
-| 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 188 passed |
+| 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 193 passed |
 | Lint／型別 | `cd backend; uv run ruff check .; uv run ruff format --check .`；`cd frontend; npx eslint src e2e; npx tsc --noEmit`；`cd extension; npx tsc --noEmit` | 通過 |
 | E2E（獨立環境：自動建立 `cybershield_e2e` 資料庫、API＋worker、前端） | `cd frontend; npx playwright install chromium; npm run test:e2e` | 14 passed |
 | E2E（對執行中的 Docker 堆疊） | 設定 `CS_E2E_BASE_URL=http://127.0.0.1:3000`、`CS_E2E_API_URL=http://127.0.0.1:8000`、`CS_DEMO_PASSWORD`（必須與 `.env` 相同，否則登入失敗會觸發來源限流）後 `cd frontend; npx playwright test` | 14 passed |

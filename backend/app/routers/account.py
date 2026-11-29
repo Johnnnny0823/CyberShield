@@ -20,10 +20,16 @@ from app.security import hash_password, sha256_hex, verify_password
 router = APIRouter(tags=["account"])
 
 
-def _policy_or_422(password: str, *context: str) -> None:
-    errors = passwords.check(password, context=context)
+def _policy_or_422(password: str, *context: str, with_mfa: bool = False) -> None:
+    errors = passwords.check(password, context=context, with_mfa=with_mfa)
     if errors:
         raise HTTPException(422, " ".join(errors))
+
+
+def _set_password(user: User, password: str) -> None:
+    user.password_hash = hash_password(password)
+    user.password_changed_at = now()
+    user.password_requires_mfa = not passwords.single_factor_ok(password)
 
 
 def _revoke_sessions(db: Session, user_id, keep_session_id=None) -> int:
@@ -39,9 +45,10 @@ def password_policy():
 
     return {
         "min_length": get_settings().password_min_length,
+        "min_length_with_mfa": get_settings().password_min_length_with_mfa,
         "max_length": passwords.MAX_LENGTH,
         "rules": [
-            "長度足夠就好，不要求大小寫、數字或符號的組合",
+            "長度足夠就好，不要求大小寫、數字或符號的組合；啟用兩步驟驗證的帳號最短 8 字元，否則 15 字元",
             "可以用好記的長句子（含中文、空白）或密碼管理器產生的密碼，可直接貼上",
             "不能使用常見或外洩過的密碼、你的電子郵件或名稱",
             "不會定期強制更換；只有懷疑外洩時才需要更換",
@@ -56,7 +63,11 @@ def password_check(body: dict, ctx: Ctx = Depends(current_ctx)):
     pw = body.get("password", "")
     if not isinstance(pw, str) or len(pw) > 1000:
         raise HTTPException(422, "invalid")
-    return {"errors": passwords.check(pw, context=(ctx.user.email, ctx.user.display_name))}
+    return {
+        "errors": passwords.check(
+            pw, context=(ctx.user.email, ctx.user.display_name), with_mfa=bool(ctx.user.mfa_enabled)
+        )
+    }
 
 
 class PasswordChangeIn(BaseModel):
@@ -69,11 +80,10 @@ def change_password(body: PasswordChangeIn, ctx: Ctx = Depends(csrf_protect), db
     user = db.get(User, ctx.user.id)
     if not verify_password(user.password_hash, body.current_password):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "目前的密碼不正確")
-    _policy_or_422(body.new_password, user.email, user.display_name)
+    _policy_or_422(body.new_password, user.email, user.display_name, with_mfa=bool(user.mfa_enabled))
     if verify_password(user.password_hash, body.new_password):
         raise HTTPException(422, "新密碼不能與目前的密碼相同")
-    user.password_hash = hash_password(body.new_password)
-    user.password_changed_at = now()
+    _set_password(user, body.new_password)
     revoked = _revoke_sessions(db, user.id, keep_session_id=ctx.session.id)
     audit.record(
         db, "account.password_changed", tenant_id=ctx.tenant_id, actor_user_id=user.id,
@@ -92,6 +102,7 @@ def mfa_status(ctx: Ctx = Depends(current_ctx)):
         "enabled": bool(u.mfa_enabled),
         "recovery_codes_left": len(u.mfa_recovery_hashes or []) if u.mfa_enabled else 0,
         "recommended": ctx.at_least("admin"),
+        "password_requires_mfa": bool(u.password_requires_mfa),
     }
 
 
@@ -148,6 +159,8 @@ def mfa_enable(body: CodeIn, ctx: Ctx = Depends(csrf_protect), db: Session = Dep
 class DisableIn(BaseModel):
     current_password: str = Field(min_length=1, max_length=1000)
     code: str = Field(min_length=6, max_length=20)
+    # Required when the current password is shorter than the single-factor minimum (ADR-034).
+    new_password: str | None = Field(default=None, max_length=1000)
 
 
 def _check_second_factor(user: User, code: str) -> bool:
@@ -169,8 +182,19 @@ def mfa_disable(body: DisableIn, ctx: Ctx = Depends(csrf_protect), db: Session =
     user = db.get(User, ctx.user.id)
     if not user.mfa_enabled:
         raise HTTPException(status.HTTP_409_CONFLICT, "尚未啟用兩步驟驗證")
-    if not verify_password(user.password_hash, body.current_password) or not _check_second_factor(user, body.code):
+    if not verify_password(user.password_hash, body.current_password):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "密碼或驗證碼不正確")
+    needs_new = user.password_requires_mfa or not passwords.single_factor_ok(body.current_password)
+    if needs_new:
+        # Without two-step verification the password becomes the only factor: it must meet the 15-character rule.
+        if not body.new_password:
+            raise HTTPException(422, "你的密碼少於 15 個字元，停用兩步驟驗證前請同時設定一組至少 15 字元的新密碼")
+        _policy_or_422(body.new_password, user.email, user.display_name, with_mfa=False)
+    if not _check_second_factor(user, body.code):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "密碼或驗證碼不正確")
+    if needs_new:
+        _set_password(user, body.new_password)
+        _revoke_sessions(db, user.id, keep_session_id=ctx.session.id)
     user.mfa_enabled, user.mfa_secret_enc, user.mfa_last_step, user.mfa_recovery_hashes = False, None, None, []
     audit.record(db, "account.mfa_disabled", tenant_id=ctx.tenant_id, actor_user_id=user.id, ip=ctx.ip)
     db.commit()
@@ -209,8 +233,12 @@ def link_inspect(body: LinkIn, db: Session = Depends(get_db)):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "連結無效、已使用或已過期，請向管理者索取新的連結")
     bind_tenant(db, row["token_tenant"])
     tenant = db.get(Tenant, row["token_tenant"])
-    existing = db.scalar(select(User.id).where(User.email == row["token_email"])) is not None
+    existing_user = db.scalar(select(User).where(User.email == row["token_email"]))
+    existing = existing_user is not None
+    is_reset = row["token_kind"] == "reset"  # noqa: S105 - link kind, not a secret
+    with_mfa = is_reset and existing_user is not None and bool(existing_user.mfa_enabled)
     return {
+        "min_length": passwords.min_length(with_mfa),
         "kind": row["token_kind"],
         "email": row["token_email"],
         "role": row["token_role"],
@@ -245,6 +273,7 @@ def link_accept(body: AcceptIn, request: Request, db: Session = Depends(get_db))
                 display_name=(body.display_name or email.split("@")[0]).strip()[:200],
                 password_hash=hash_password(body.password),
                 password_changed_at=now(),
+                password_requires_mfa=False,  # new accounts have no two-step verification yet: 15+ enforced above
             )
             db.add(user)
             db.flush()
@@ -260,9 +289,8 @@ def link_accept(body: AcceptIn, request: Request, db: Session = Depends(get_db))
     else:  # reset
         if user is None or user.id != row["token_user"]:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "連結無效、已使用或已過期，請向管理者索取新的連結")
-        _policy_or_422(body.password, email, user.display_name)
-        user.password_hash = hash_password(body.password)
-        user.password_changed_at = now()
+        _policy_or_422(body.password, email, user.display_name, with_mfa=bool(user.mfa_enabled))
+        _set_password(user, body.password)
         _revoke_sessions(db, user.id)
         action = "account.password_reset"
 

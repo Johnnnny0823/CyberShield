@@ -11,14 +11,14 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app import audit
 from app.config import get_settings
 from app.db import get_db
 from app.deps import ROLE_RANK, Ctx, require_role, writer
-from app.models import AccountToken, Membership, User, now
+from app.models import AccountToken, AuthSession, Membership, User, now
 from app.security import new_token, sha256_hex
 
 router = APIRouter(prefix="/api/users", tags=["users"])
@@ -170,7 +170,13 @@ def mfa_reset(user_id: uuid.UUID, ctx: Ctx = Depends(writer("admin")), db: Sessi
     if not user.mfa_enabled:
         raise HTTPException(409, "此成員未啟用兩步驟驗證")
     user.mfa_enabled, user.mfa_secret_enc, user.mfa_last_step, user.mfa_recovery_hashes = False, None, None, []
+    result: dict = {"ok": True, "reset_required": bool(user.password_requires_mfa)}
+    if user.password_requires_mfa:
+        # Their 8-14 character password is not allowed on its own: sign them out and hand the admin a reset link.
+        db.execute(update(AuthSession).where(AuthSession.user_id == user.id).values(revoked_at=now()))
+        token, tok = _issue(db, ctx, "reset", user.email, None, user.id, get_settings().reset_hours)
+        result.update({**_token_dict(tok), "token": token})
     audit.record(db, "member.mfa_reset", tenant_id=ctx.tenant_id, actor_user_id=ctx.user.id,
                  target_type="user", target_id=user.id, ip=ctx.ip)  # fmt: skip
     db.commit()
-    return {"ok": True}
+    return result

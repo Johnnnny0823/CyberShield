@@ -2,6 +2,13 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-29 — 啟用兩步驟驗證後密碼最短 8 字元（ADR-034）
+
+- 依作者決定放寬：未啟用兩步驟驗證 15 字元、啟用後 8 字元（NIST SP 800-63B-4 允許）。黑名單擴充為 91,185 筆（含 8–14 字元常見密碼）。migration 0008 `users.password_requires_mfa`。
+- 兩步驟驗證被移除時不讓短密碼單獨生效：自行停用須同時換 15 字元以上新密碼；管理者重設時短密碼成員立即登出並自動產生重設連結；短密碼且無兩步驟驗證時登入被拒並提示索取重設連結。
+- 前端：密碼欄依帳號狀態顯示「/ 8」或「/ 15」與對應說明；停用兩步驟驗證時視需要要求新密碼；成員頁在重設兩步驟驗證後顯示重設連結。
+- **測試（實際執行）**：後端 **193 passed**（新增 5 項）；E2E 獨立環境 **14 passed**、Docker **14 passed**（帳號流程新增「啟用後顯示 / 8 字元」）。
+
 ## 2026-11-29 — 帳號安全（ADR-033）與介面整理
 
 - 後端：migration 0007（`account_tokens` 含 RLS 與 SECURITY DEFINER 解析函式、`mfa_challenges`、users 新增兩步驟驗證欄位）；`app/passwords.py`（NIST SP 800-63B-4，已讀原文）、`app/mfa.py`（RFC 6238、AES-256-GCM、備用碼）；`/api/account/*`、`/api/account-links/*`、`/api/users/invitations`、重設連結、重設兩步驟驗證；登入第二步驟；CLI `reset-account`；`create-tenant` 改用新密碼規則。依賴新增 cryptography、segno。
