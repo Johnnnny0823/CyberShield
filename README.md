@@ -2,7 +2,7 @@
 
 面向中小企業的主動式資安風險管理與決策支援平台，定位為**個人長期研究原型與作品集**（非商業產品）。核心理念是**資安普及化（Cybersecurity Democratization）**。
 
-> **版本：Research Prototype v0.1.2-alpha**（2026-11-30，擴充功能信任邊界的安全維護版，見 [SECURITY_FINDINGS](docs/SECURITY_FINDINGS.md)；tag 待真實 Chrome 安全回歸驗收通過後才建立。v0.1.0-alpha 與 v0.1.1-alpha 保留為歷史版本）｜[CHANGELOG](CHANGELOG.md)｜[發布檢查清單](RELEASE_CHECKLIST.md)｜[展示流程](docs/DEMO.md)｜[路線圖](docs/ROADMAP.md)｜本階段功能開發已結束，之後以研究規劃與驗證為主。
+> **版本：Research Prototype v0.1.2-alpha**（2026-11-30，擴充功能信任邊界的安全維護版，見 [SECURITY_FINDINGS](docs/SECURITY_FINDINGS.md)；已通過真實 Chrome 安全回歸驗收。v0.1.0-alpha 與 v0.1.1-alpha 保留為歷史版本）｜[CHANGELOG](CHANGELOG.md)｜[發布檢查清單](RELEASE_CHECKLIST.md)｜[展示流程](docs/DEMO.md)｜[路線圖](docs/ROADMAP.md)｜本階段功能開發已結束，之後以研究規劃與驗證為主。
 
 系統整合釣魚訊息／URL 靜態分析、AI Skill 與 MCP 設定稽核、授權原始碼與依賴掃描，將**可驗證的證據**轉為依資產脈絡排序的處置建議，並保留人工審核與完整稽核紀錄。另含一個以加法秘密分享實作、**在單機模擬**的跨企業威脅統計原型。
 

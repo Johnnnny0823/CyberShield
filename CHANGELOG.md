@@ -16,7 +16,7 @@
 ## [v0.1.2-alpha] — 2026-11-30 — Security Maintenance（擴充功能信任邊界）
 
 本版只做安全維護，沒有新增功能。
-- Tag 要等真實 Chrome 安全回歸驗收（`docs/CHROME_SECURITY_REGRESSION.md`）通過後才建立。
+- 真實 Chrome 安全回歸驗收（`docs/CHROME_SECURITY_REGRESSION.md`）已全部通過，之後才建立 tag。
 - 既有的 `v0.1.0-alpha`、`v0.1.1-alpha` 都不移動。
 - 擴充功能 manifest 版本仍是 `0.1.0`，與 v0.1.1-alpha 的做法相同。
 - 完整證據見 `docs/SECURITY_FINDINGS.md` 與 `docs/SELF_SECURITY_AUDIT.md` 第七輪。

@@ -33,9 +33,9 @@
 - 已在本版修正（監聽 trusted `paste`），並新增 E2E 測試。已確認拿掉修正時該測試會失敗。
 - 「AI Privacy Shield」和「AI Privacy Shield 事件自動回報」兩個核取方塊名稱容易混淆（驗收時勾錯）。屬 UI 改善，留待之後處理。
 
-**待辦**
-- 擁有者依 `docs/CHROME_SECURITY_REGRESSION.md` 在正式版 Chrome 上驗收。
-- 驗收通過後再建立並推送 `v0.1.2-alpha`。
+**真實 Chrome 驗收**
+- 擁有者在 chatgpt.com 上以正式版 `dist`（`4155995`）完成 `docs/CHROME_SECURITY_REGRESSION.md` 的全部步驟，結果全部通過。結果表見該文件文末。
+- 驗收通過後，在最終 commit 上建立並推送 annotated tag `v0.1.2-alpha`。`v0.1.0-alpha` 與 `v0.1.1-alpha` 沒有移動。
 
 ## 2026-11-30 — v0.1.1-alpha 標記與 Future Roadmap 文件整理
 
