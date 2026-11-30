@@ -49,7 +49,7 @@ CyberShield AI 以 **Cybersecurity Democratization（資安普及化）** 為核
 - 門檻式秘密分享、mTLS 與獨立身分，跨主機部署（E1–E3）。
 - 風險排序（H3）的獨立人工標註。
 - Gmail／Outlook／LINE 最小權限整合評估、排程掃描、稽核報告匯出（D3、D5、D10）。
-- 全站簡易／專業雙模式（D13），依使用者測試結果決定各頁的白話呈現。
+- 全站簡易／專業雙模式（D13，[設計規劃](DUAL_MODE_UX_DESIGN.md)）：先做 Phase 0–1（設計規範；發現事項、改善任務），依使用者測試結果決定各頁的白話呈現。
 
 ### 2.3 長期（研究所階段）：學術研究與真實場域
 
@@ -140,7 +140,7 @@ CyberShield AI 以 **Cybersecurity Democratization（資安普及化）** 為核
 | D10 | 資安稽核報告匯出 | Planned | 稽核紀錄有雜湊鏈與外部錨定，但沒有匯出功能 | 中 |
 | D11 | SSO、Passkey | Planned | 目前有 argon2id 密碼與 TOTP 兩步驟驗證 | 中 |
 | D12 | Backup & Disaster Recovery | Planned | 尚未提供備份與還原流程 | 近 |
-| D13 | 全站簡易／專業雙模式 | Planned | 目前只有總覽有簡易模式，切換鈕也只在總覽顯示（2026-11-30 修正：原本每頁都有切換鈕但其他頁不會改變）。擴充範圍：發現事項、改善任務、事件紀錄、安全掃描、威脅情資、企業聯防。兩種模式共用相同資料與安全控制，只改變資訊呈現方式；不另外產生內容，也不放寬權限、風險判定或驗證要求。宜先參考第一輪使用者測試（H8）結果再決定白話範圍 | 中 |
+| D13 | 全站簡易／專業雙模式（Guided／Expert Mode） | Planned | 目前只有總覽有簡易模式，切換鈕也只在總覽顯示（2026-11-30 修正：原本每頁都有切換鈕但其他頁不會改變）。規劃涵蓋 12 類頁面（發現事項與明細、改善任務、事件紀錄、安全掃描、威脅情資、AI Security、應變知識、企業聯防、報告、設定），依 Phase 0–5 推進。兩種模式共用相同資料、API、風險引擎與安全控制，只改變資訊呈現；View Mode 不等於權限，切換不得造成狀態異動或權限提升。宜先參考第一輪使用者測試（H8）。設計規劃：[DUAL_MODE_UX_DESIGN.md](DUAL_MODE_UX_DESIGN.md) | 中 |
 
 ### E. Privacy-Preserving Collaborative Defense（隱私保護協同防禦）
 

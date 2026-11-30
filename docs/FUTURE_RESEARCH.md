@@ -239,7 +239,8 @@ v0.1.0-alpha（2026-11-29）起暫停新增大型功能；v0.1.1-alpha（2026-11
   - 排程掃描、風險摘要與稽核報告匯出、政策管理；
   - 改善任務的主動通知；
   - SSO／Passkey；
-  - 備份與災難復原。
+  - 備份與災難復原；
+  - 全站簡易／專業雙模式（ROADMAP D13，`DUAL_MODE_UX_DESIGN.md`；可用性研究見 §8）。
 - **評估原則**：可理解性以非資安背景使用者測試量測（`USER_TEST_PLAN.md`，未實測）；導入成效需要真實企業（H7，§1）。
 
 ### E. Privacy-Preserving Collaborative Defense
@@ -301,3 +302,13 @@ v0.1.0-alpha（2026-11-29）起暫停新增大型功能；v0.1.1-alpha（2026-11
 - **原則**：
   - 真人研究、真實企業部署與尚未公布的資料，**不作為目前版本的工程驗收條件**；
   - 負面結果（165 開發集 0.10%、AgentDojo 24.0%／8.1%、H2 組合未優於文字規則）一律保留，不為數字調整規則（`EVALUATION_PROTOCOL.md` §3.6）。
+
+## 8. 候選研究方向：Usable Security 與雙模式介面（2026-11-30 新增）
+
+補充方向，**不取代** §3 的四條候選碩士研究主線；可併入 §3 任一主線的使用者評估，或作為 D 主題的獨立研究。設計規劃見 `DUAL_MODE_UX_DESIGN.md`（未實作）。
+
+- **研究問題（候選）**：Progressive Disclosure 與行動導向的安全介面（簡易模式），能否讓非資安背景使用者在不降低安全決策正確率的前提下，提高任務完成率並降低認知負荷？
+- **現有基礎**：總覽頁簡易模式（固定範本、四個問題）、改善任務與驗證流程（ADR-037、ADR-041）、`USER_TEST_PLAN.md`（未實測）。
+- **候選指標**：Task Completion Rate、Security Decision Accuracy、Time on Task、User Error Rate、SUS、Cognitive Load、Security Control Consistency。全部是候選，尚無任何資料。
+- **方法要點**：真人受試者（不以 AI 模擬使用者代替）；知情同意與個資保護；樣本數、使用者背景、任務順序與學習效應（受試者間設計或平衡順序）。
+- **限制**：目前只有總覽有簡易模式；全站雙模式尚未實作，研究前需先完成 Phase 0–1。

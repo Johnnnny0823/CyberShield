@@ -12,6 +12,12 @@
   - 沒有修改後端、安全控制、風險判定或凍結的保留集規則。
 - 全站簡易／專業雙模式列入 `docs/ROADMAP.md` D13（Planned），本次不實作。
 
+### 文件（雙模式 UX 規劃）
+
+- 新增 `docs/DUAL_MODE_UX_DESIGN.md`：全站 Guided／Expert Mode 設計規劃（設計原則、12 類頁面、AI Privacy Shield 揭露、候選前端架構、安全不變量、候選 UX 指標、Phase 0–5）。只是規劃，未實作、未經真人驗證。
+- `docs/ROADMAP.md` D13 連結設計規劃；`docs/FUTURE_RESEARCH.md` 新增 §8 Usable Security 候選方向（不取代 §3 四條主線）；README 新增簡短的 Future UX Vision。
+- 只更新文件；未修改安全控制、後端邏輯或凍結的保留集規則。
+
 ### 文件
 
 - Future Roadmap 與研究方向整理：

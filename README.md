@@ -222,7 +222,7 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 
 [架構](docs/ARCHITECTURE.md)｜[威脅模型](docs/THREAT_MODEL.md)｜[技術決策](docs/DECISIONS.md)｜[規格審查](docs/SPEC_REVIEW.md)｜[路線圖](docs/ROADMAP.md)｜[驗收標準](docs/ACCEPTANCE.md)｜[功能—研究追溯](docs/FEATURE_TRACEABILITY.md)｜[文獻與查證狀態](docs/LITERATURE.md)｜[文獻書目查證紀錄](docs/LITERATURE_VERIFICATION.md)｜[競品與既有方案比較](docs/COMPETITIVE_LANDSCAPE.md)｜[實驗計畫](docs/EXPERIMENT_PLAN.md)｜[實驗結果](docs/RESULTS.md)｜[評估協定](docs/EVALUATION_PROTOCOL.md)｜[保留集凍結紀錄](docs/HOLDOUT_FREEZE.md)｜[資料來源登錄](docs/DATASET_SOURCES.md)｜[展示流程](docs/DEMO.md)｜[使用者測試計畫](docs/USER_TEST_PLAN.md)｜[進度與測試紀錄](docs/PROGRESS.md)｜[未來研究](docs/FUTURE_RESEARCH.md)
 
-第二階段：[規格（原文）](CyberShield_AI_Phase2.md)｜[規格審查與範圍縮減](docs/PHASE2_REVIEW.md)｜[瀏覽器擴充功能](docs/BROWSER_EXTENSION.md)｜[事件知識庫](docs/INCIDENT_INTELLIGENCE.md)｜[Security Lab](docs/SECURITY_LAB.md)｜[系統自身安全稽核](docs/SELF_SECURITY_AUDIT.md)｜[可用性與安全強化審查](docs/PRODUCT_USABILITY_REVIEW.md)｜[隱私說明](docs/PRIVACY_POLICY.md)｜**[學習指南](docs/LEARNING_GUIDE.md)**
+第二階段：[規格（原文）](CyberShield_AI_Phase2.md)｜[規格審查與範圍縮減](docs/PHASE2_REVIEW.md)｜[瀏覽器擴充功能](docs/BROWSER_EXTENSION.md)｜[事件知識庫](docs/INCIDENT_INTELLIGENCE.md)｜[Security Lab](docs/SECURITY_LAB.md)｜[系統自身安全稽核](docs/SELF_SECURITY_AUDIT.md)｜[可用性與安全強化審查](docs/PRODUCT_USABILITY_REVIEW.md)｜[雙模式 UX 設計規劃](docs/DUAL_MODE_UX_DESIGN.md)｜[隱私說明](docs/PRIVACY_POLICY.md)｜**[學習指南](docs/LEARNING_GUIDE.md)**
 
 ## 已知限制
 
@@ -269,11 +269,15 @@ v0.1.0-alpha 之後的研究工作依五類整理在 [FUTURE_RESEARCH §0](docs/
 | **A. Unknown Threat & Phishing Detection** | 165 涉詐網域真實情資、已知網域瀏覽器內封鎖（Implemented）；網址啟發式開發集召回 0.10%（Experimental，負面結果） | 165 時間保留集（Pending External Validation）；RDAP／DNS／TLS、URL 分類、視覺仿冒、繁中語意分析（Future Research）；情資數位簽章（Planned） |
 | **B. AI Security & Data Loss Prevention** | AI Privacy Shield 本機偵測與遮罩、Skill／MCP 靜態稽核、企業自訂規則（Implemented）；AgentDojo 靜態基準 24.0%（Experimental） | 傳送前確認、附件分析（Planned）；Context-aware DLP、本地 PII 模型、語意型注入偵測、Agent Runtime Security、MCP 工具呼叫授權（Future Research） |
 | **C. Evidence-grounded AI & RAG** | 確定性範本＋輸出驗證、引用式檢索、Human-in-the-loop（Implemented）；KEV／EPSS fixture（Experimental） | 選用式 LLM Provider、Local LLM、ATT&CK 對應（Planned）；混合檢索、生成式 RAG、知識圖譜（Future Research）；一律以範本為 Baseline 做對照實驗 |
-| **D. SME Adoption & Security Operations** | 一鍵部署與 `/setup`、簡易模式、改善任務與驗證、TOTP（Implemented） | 排程掃描、報告匯出、通知、Gmail／Outlook／LINE、SSO／Passkey、備份（Planned）；Chrome Web Store（Pending External Validation） |
+| **D. SME Adoption & Security Operations** | 一鍵部署與 `/setup`、總覽頁簡易模式、改善任務與驗證、TOTP（Implemented） | 全站簡易／專業雙模式、排程掃描、報告匯出、通知、Gmail／Outlook／LINE、SSO／Passkey、備份（Planned）；Chrome Web Store（Pending External Validation） |
 | **E. Privacy-Preserving Collaborative Defense** | n-of-n 加法秘密分享，**單機多容器模擬**（Experimental；不是真正的跨企業聯防） | mTLS、門檻式分享（Planned）；差分隱私、同態加密、可驗證秘密分享、零知識證明、投毒與串通防禦（Future Research，候選方法，不要求全部實作）；跨組織部署（Pending External Validation） |
 | **F. Cyber Deception** | 尚未實作 | Honeytoken、Honeyfile、誘餌資料庫、AI 合成誘餌、協同 honeypot（Future Research，只在隔離的 Security Lab 與合成資料） |
 | **G. Self-Security & Trustworthiness** | 自我稽核 6 輪、稽核紀錄外部錨定、安全回歸測試（Implemented） | SBOM、Signed Release、Signed Intelligence Feed、CI、fuzz／property-based 測試、漏洞通報政策（Planned）；獨立第三方稽核（Pending External Validation） |
 | **H. Empirical Evaluation** | 165 開發集、AgentDojo、H2／H4 合成資料、H5／H6 模擬（Experimental） | pii-bench-zh、MCPSecBench（Planned）；繁中獨立保留集、獨立標註、使用者測試、真實企業與聯防、成本效益（Pending External Validation） |
+
+### Future UX Vision
+
+**One Security Platform, Two Levels of Understanding.** 目前只有總覽頁有簡易／專業模式；未來規劃把雙模式擴大到發現事項、改善任務、事件、掃描、情資、AI Security、聯防、報告與設定。兩種模式共用相同資料與安全控制，只改變呈現方式，切換模式不改變權限。**Planned，尚未實作、未經真人驗證**；設計規劃見 [DUAL_MODE_UX_DESIGN](docs/DUAL_MODE_UX_DESIGN.md)（ROADMAP D13）。
 
 ## Potential Research Directions
 
