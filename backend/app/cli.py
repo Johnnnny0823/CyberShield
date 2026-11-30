@@ -3,6 +3,7 @@
 python -m app.cli create-tenant --name "My Co" --email owner@my.co      (password read from CS_NEW_PASSWORD or prompt)
 python -m app.cli seed-demo                                             (3 clearly-labelled demo companies)
 python -m app.cli federation-round --days 7 --k-min 3                   (simulated round among opted-in demo tenants)
+python -m app.cli fix-task-priority [--apply | --rollback RUN]          (P1-1 task priority repair; dry run by default)
 """
 
 import argparse
@@ -370,10 +371,20 @@ def main() -> None:
     fb.add_argument("--round", required=True)
     fb.add_argument("--tenant-id", required=True)
     sub.add_parser("kb-import")
+    tp = sub.add_parser("fix-task-priority", help="P1-1 data repair: dry run unless --apply; --rollback RUN undoes")
+    tp.add_argument("--apply", action="store_true", help="write the changes (default: dry run, nothing written)")
+    tp.add_argument("--tenant-id", help="limit to one company")
+    tp.add_argument("--rollback", metavar="RUN", help="restore the values changed by an earlier --apply run")
     rf = sub.add_parser("kb-refresh-incidents", help="fetch the Taiwan incident timeline page once (>= 6 days apart)")
     rf.add_argument("--force", action="store_true", help="ignore the minimum interval")
     rf.add_argument("--dry-run", action="store_true", help="fetch and validate, print the diff, do not write")
     a = p.parse_args()
+    if a.cmd == "fix-task-priority":
+        from app import task_priority_backfill as tpb
+
+        out = tpb.rollback(a.rollback) if a.rollback else tpb.run(apply=a.apply, tenant_id=a.tenant_id)
+        print(json.dumps(out, ensure_ascii=False, indent=1))
+        return
     if a.cmd == "kb-import":
         kb_import()
         return

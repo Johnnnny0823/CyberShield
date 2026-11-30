@@ -13,7 +13,7 @@ from app.ai import EvidenceView, FindingView, explain
 from app.db import get_db
 from app.deps import Ctx, current_ctx, not_found, writer
 from app.models import Asset, Decision, Explanation, Finding, GraphEdge, Tenant, User
-from app.risk import priority_label
+from app.risk import priority_from_rank_key
 
 router = APIRouter(prefix="/api/findings", tags=["findings"])
 
@@ -42,7 +42,7 @@ def finding_brief(f: Finding) -> dict:
         "source_module": f.source_module,
         "category": f.category,
         "rank_key": f.rank_key,
-        "priority": priority_label(int(f.rank_key[:2])) if f.rank_key[:2].isdigit() else "P5",
+        "priority": priority_from_rank_key(f.rank_key),
         "asset_id": str(f.asset_id) if f.asset_id else None,
         "data_origin": f.data_origin,
         "federation_flag": f.federation_flag,

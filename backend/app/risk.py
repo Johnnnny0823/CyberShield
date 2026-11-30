@@ -40,6 +40,16 @@ def priority_label(points: int) -> str:
     return "P5"
 
 
+def priority_from_rank_key(rank_key: str | None) -> str:
+    """P1–P5 for a stored rank_key, whose first two characters are the priority points (see rank()).
+
+    Missing or malformed keys map to P5, the same fallback the findings API has always used. Single source for
+    the findings list and remediation tasks so the two can never disagree.
+    """
+    head = (rank_key or "")[:2]
+    return priority_label(int(head)) if head.isdigit() else "P5"
+
+
 def rank(inp: RankInput) -> tuple[str, list[str], str]:
     """Returns (rank_key for DESC sorting, reasons in zh-TW, priority label)."""
     reasons = [f"嚴重度：{SEV_ZH[inp.severity]}（+{SEV[inp.severity]}）"]

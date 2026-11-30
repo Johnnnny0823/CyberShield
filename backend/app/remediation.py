@@ -7,11 +7,10 @@ Verification:
   shown as "人工確認，未經重新掃描驗證".
 """
 
-import re
-
 from sqlalchemy.orm import Session
 
 from app.models import Evidence, Finding, RemediationTask, now
+from app.risk import priority_from_rank_key
 from app.security import sha256_hex
 
 RESCANNABLE = {"code_scan", "skill_audit", "mcp_audit"}
@@ -24,8 +23,8 @@ def method_for(f: Finding) -> str:
 
 
 def priority_for(f: Finding) -> str:
-    m = re.match(r"P([1-5])", f.rank_key or "")
-    return f"P{m.group(1)}" if m else "P3"
+    """Initial task priority = the finding's priority as the findings API shows it (P1-1, 2026-11-30)."""
+    return priority_from_rank_key(f.rank_key)
 
 
 MODULE_STEPS = {
