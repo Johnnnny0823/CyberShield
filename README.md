@@ -4,7 +4,7 @@
 
 **中小企業的證據導向資安風險管理平台**｜Evidence-grounded Security Risk Management for SMEs｜研究原型・作品集
 
-> **版本：Research Prototype v0.1.3-alpha**（2026-11-30，Reliability & Usability Maintenance Release：修正改善任務優先等級並回填、UI/UX 局部修正，見 [驗收紀錄](docs/RELEASE_ACCEPTANCE_v0.1.3-alpha.md)；v0.1.0～v0.1.2-alpha 保留為歷史版本）｜[CHANGELOG](CHANGELOG.md)｜[發布檢查清單](RELEASE_CHECKLIST.md)｜[展示流程](docs/DEMO.md)｜[路線圖](docs/ROADMAP.md)｜本階段功能開發已結束，之後以研究規劃與驗證為主。
+> **版本：Research Prototype v0.1.3-alpha**（2026-11-30，Reliability & Usability Maintenance Release：修正改善任務優先等級並回填、UI/UX 局部修正，見 [驗收紀錄](docs/RELEASE_ACCEPTANCE_v0.1.3-alpha.md)；v0.1.0～v0.1.2-alpha 保留為歷史版本；`main` 另含 v0.1.3-alpha 之後的 GitHub Actions CI、研究凍結檢查與 npm 安裝政策，屬於 Unreleased、不改變產品行為，見 CHANGELOG）｜[CHANGELOG](CHANGELOG.md)｜[發布檢查清單](RELEASE_CHECKLIST.md)｜[展示流程](docs/DEMO.md)｜[路線圖](docs/ROADMAP.md)｜本階段功能開發已結束，之後以研究規劃與驗證為主。
 
 ## 專案概述（Project Overview）
 
@@ -152,6 +152,85 @@ flowchart LR
 
 若之後確實需要「加到主畫面」，只加 manifest 與圖示、**不快取任何 API 回應**，風險最低。
 
+## Engineering & Security Casebook
+
+**[工程與資安問題案例集（CASEBOOK）](docs/CASEBOOK.md)** 整理開發期間真實發生的 52 個問題，每個案例都有以下欄位：
+
+- 怎麼發現
+- 根因
+- 修補或決策理由
+- 回歸測試
+- Commit／PR／ADR／CI 證據
+- 剩餘風險
+
+**整理方式**
+- 案例集不是新的 issue tracker，數字與狀態都抄自原始報告，並附連結。
+- 不是每個問題都是資安漏洞；未確認的根因標為「未確認」。
+- 不公開未修補問題的利用細節。
+
+| 分類 | 內容 | 案例數 |
+|---|---|---|
+| SEC | 系統本身的資安發現（自我稽核 K／S、擴充功能 SF-1～SF-6） | 18 |
+| SC | 軟體供應鏈（npm 安裝腳本、簽章、pnpm 評估） | 4 |
+| BUG | 功能缺陷（優先等級錯誤、權限設定、貼上偵測） | 8 |
+| ENG | 工程、建置與相容性（換行雜湊、編碼、測試假失敗） | 7 |
+| UX | 可用性與無障礙 | 8 |
+| RES | 研究與評估限制（負面結果、資料同源、未驗證假設） | 7 |
+
+**狀態**：
+
+| 狀態 | 案例數 |
+|---|---|
+| Fixed & Verified | 29 |
+| Mitigated | 7 |
+| Open | 4 |
+| Accepted Risk | 3 |
+| Deferred | 2 |
+| Research Limitation | 6 |
+| Preventive Hardening | 1 |
+
+**精選案例**
+
+| 案例 | 學到什麼 |
+|---|---|
+| [BUG-02](docs/CASEBOOK.md#bug-02) 正式版 DNR 權限設定錯誤，被測試版掩蓋 | 測試要跑在會出貨的那一份上 |
+| [BUG-04](docs/CASEBOOK.md#bug-04) Privacy Shield 偵測不到貼上的內容 | 真實網站的事件模型與自動化測試不同；在真實 Chrome 驗收時才發現 |
+| [SEC-15](docs/CASEBOOK.md#sec-15) Privacy Shield 的點擊與事件可被網頁偽造 | 網頁能偽造 DOM 事件：內容腳本只接受 `isTrusted` 事件，service worker 再驗證 schema 與來源 |
+| [SEC-16](docs/CASEBOOK.md#sec-16) 304 分支用舊設定重新裝回封鎖規則 | 非同步流程中，「使用者剛關掉」與「伺服器剛回應」的競態 |
+| [BUG-01](docs/CASEBOOK.md#bug-01) 改善任務的優先等級一律是 P3 | 資料修正要能預覽、留稽核紀錄、能回滾 |
+| [SC-01](docs/CASEBOOK.md#sc-01) 依賴套件的安裝腳本預設會執行 | 先確認控制擋住哪個階段，再談它保護了什麼 |
+| [ENG-01](docs/CASEBOOK.md#eng-01) 凍結的 `rules_version` 依賴 Windows 換行 | 研究凍結與跨平台的可重現性 |
+| [RES-02](docs/CASEBOOK.md#res-02) 165 涉詐網域召回 0.10% | 修誤報會犧牲召回；負面結果也要報告 |
+
+**仍未解決的問題**
+
+| 案例 | 狀態 | 內容 |
+|---|---|---|
+| [SEC-17](docs/CASEBOOK.md#sec-17) | Open | 情資清單沒有數位簽章 |
+| [SC-02](docs/CASEBOOK.md#sc-02) | Open | 開發機的 attestation 錯誤，根因未確認 |
+| [UX-06](docs/CASEBOOK.md#ux-06) | Open | 開關名稱容易混淆 |
+| [UX-08](docs/CASEBOOK.md#ux-08) | Open | 一個類別顯示內部代碼 |
+| RES 類 | Research Limitation | 需要外部資料或真人才能驗證 |
+
+**原始報告**：[系統自身安全稽核](docs/SELF_SECURITY_AUDIT.md)（7 輪）、[擴充功能資安發現 SF-1～SF-6](docs/SECURITY_FINDINGS.md)、[真實 Chrome 資安回歸](docs/CHROME_SECURITY_REGRESSION.md)、[套件管理器安全評估](docs/PACKAGE_MANAGER_SECURITY_EVALUATION.md)、[UI/UX 審查](docs/UI_UX_REVIEW_2026-11-30.md)、[實驗結果](docs/RESULTS.md)。
+
+### Security & Engineering Evidence
+
+以下截圖來自 2026-11-30 的 `main@19b13a6` 與 CI run [46445611725](https://github.com/Johnnnny0823/CyberShield/actions/runs/46445611725)：
+
+- 敏感資料全是合成的；
+- 擴充功能畫面是在 Playwright Chromium 中載入 test build，搭配本機 fixture 頁面拍攝，不是真實 Chrome，也不是真實 AI 網站；
+- 完整清單、來源與限制見 [證據索引](docs/screenshots/security/README.md)；
+- 未能取得的畫面標為「未錄製」。
+
+| main CI：三個 job 全部通過（CI Evidence） | npm 安裝政策斷言與 registry 簽章驗證（Rendered CI Log） |
+|---|---|
+| ![GitHub Actions main CI run 46445611725](docs/screenshots/security/ci-1-main-run-summary.png) | ![Hardened npm CI 日誌摘錄](docs/screenshots/security/ci-2-hardened-npm-log.png) |
+| **SF-1～SF-6 資安回歸與後端測試（Rendered CI Log）** | **AI Privacy Shield 偵測合成權杖與身分證字號（Controlled Test Environment）** |
+| ![SF 回歸 CI 日誌摘錄](docs/screenshots/security/ci-3-sf-regression-log.png) | ![Privacy Shield 警示](docs/screenshots/security/privacy-shield-1-warning.png) |
+
+CI 日誌圖是把 `gh run view --log` 的原始日誌行排成終端機樣式後截圖；日誌行未改寫，也不是 GitHub 網頁本身的截圖。
+
 ## Future Roadmap
 
 以下是**規劃，不是成果**。標為 Planned／Future Research 的項目都還沒有實作，也沒有實驗數據。逐項狀態與近／中／長期時程見 [ROADMAP](docs/ROADMAP.md) §3。
@@ -166,9 +245,9 @@ flowchart LR
 | **D. SME Adoption & Security Operations** | 一鍵部署與 `/setup`、總覽頁簡易模式、改善任務與驗證、TOTP（Implemented） | 全站簡易／專業雙模式、排程掃描、報告匯出、通知、Gmail／Outlook／LINE、SSO／Passkey、備份（Planned）；Chrome Web Store（Pending External Validation） |
 | **E. Privacy-Preserving Collaborative Defense** | n-of-n 加法秘密分享，**單機多容器模擬**（Experimental；不是真正的跨企業聯防） | mTLS、門檻式分享（Planned）；差分隱私、同態加密、可驗證秘密分享、零知識證明、投毒與串通防禦（Future Research，候選方法，不要求全部實作）；跨組織部署（Pending External Validation） |
 | **F. Cyber Deception** | 尚未實作 | Honeytoken、Honeyfile、誘餌資料庫、AI 合成誘餌、協同 honeypot（Future Research，只在隔離的 Security Lab 與合成資料） |
-| **G. Self-Security & Trustworthiness** | 自我稽核 6 輪、稽核紀錄外部錨定、安全回歸測試、GitHub Actions CI（Implemented） | SBOM、Signed Release、Signed Intelligence Feed、repo 秘密掃描、fuzz／property-based 測試、漏洞通報政策（Planned）；獨立第三方稽核（Pending External Validation） |
+| **G. Self-Security & Trustworthiness** | 自我安全稽核 7 輪（[SELF_SECURITY_AUDIT](docs/SELF_SECURITY_AUDIT.md) 第一～七輪；套件管理器評估不計入）、稽核紀錄外部錨定、安全回歸測試、GitHub Actions CI、npm 安裝腳本停用與 registry 簽章檢查（ADR-044）（Implemented）；[Casebook](docs/CASEBOOK.md) 彙整 52 個案例 | SBOM、Signed Release、Signed Intelligence Feed、repo 秘密掃描、fuzz／property-based 測試、漏洞通報政策（Planned）；獨立第三方稽核（Pending External Validation） |
 | **H. Empirical Evaluation** | 165 開發集、AgentDojo、H2／H4 合成資料、H5／H6 模擬（Experimental） | pii-bench-zh、MCPSecBench（Planned）；繁中獨立保留集、獨立標註、使用者測試、真實企業與聯防、成本效益（Pending External Validation） |
-| **I. Engineering Optimization & Developer Experience**（工程效能優化與開發品質） | Next.js Standalone 與 Docker 多階段建置、ESLint、TypeScript、自動化回歸測試（Implemented）；Impeccable UI/UX 審查與 v0.1.3-alpha 局部修正（Implemented，未修項目見 [UI/UX 審查](docs/UI_UX_REVIEW_2026-11-30.md) §6.2）；GitHub Actions CI、Next.js 資源與載入基準、Oxlint／Oxfmt 與 React＋Vite 評估（2026-11-30，結論：保留 ESLint 與 Next.js；localhost 量測未觀察到迫切效能瓶頸，未與 Vite 實測比較，見 [工程現代化評估](docs/ENGINEERING_MODERNIZATION.md)） | 完整 DevSecOps：Docker image 建置驗證、SBOM、repository 秘密掃描；負載下的 RAM／CPU 量測（Planned）；持續改善 UI/UX、響應式與無障礙品質（Planned） |
+| **I. Engineering Optimization & Developer Experience**（工程效能優化與開發品質） | Next.js Standalone 與 Docker 多階段建置、ESLint、TypeScript、自動化回歸測試（Implemented）；Impeccable UI/UX 審查與 v0.1.3-alpha 局部修正（Implemented，未修項目見 [UI/UX 審查](docs/UI_UX_REVIEW_2026-11-30.md) §6.2）；GitHub Actions CI、Next.js 資源與載入基準、Oxlint／Oxfmt 與 React＋Vite 評估（2026-11-30，結論：保留 ESLint 與 Next.js；localhost 量測未觀察到迫切效能瓶頸，未與 Vite 實測比較，見 [工程現代化評估](docs/ENGINEERING_MODERNIZATION.md)）；套件管理器評估（2026-11-30，結論：保留 npm 10.9 並停用安裝腳本、CI 驗證 registry 簽章；pnpm 因開發碟 exFAT 無法使用 isolated 模式而延後，見 [套件管理器安全評估](docs/PACKAGE_MANAGER_SECURITY_EVALUATION.md)、ROADMAP I6） | 完整 DevSecOps：Docker image 建置驗證、SBOM、repository 秘密掃描；負載下的 RAM／CPU 量測（Planned）；持續改善 UI/UX、響應式與無障礙品質（Planned） |
 
 ### Future UX Vision
 
@@ -308,16 +387,21 @@ cd extension; npm ci; npm run build
 
 每個 pull request 與 `main` 的 push 都會由 [GitHub Actions CI](.github/workflows/ci.yml) 自動執行下表的 lint、型別、後端 pytest、前端獨立 E2E、擴充功能 Vitest 與 Chromium E2E、依賴稽核與研究凍結檢查（Docker 堆疊模式與冒煙測試仍在本機執行，見 [工程現代化評估](docs/ENGINEERING_MODERNIZATION.md) §2）。目前是 CI 加上**部分**安全檢查（ruff `S` 規則、pip-audit、npm audit、npm 安裝腳本政策斷言、`npm audit signatures` registry 簽章與 provenance 檢查、研究凍結檢查；簽章檢查不是惡意套件偵測，見 [套件管理器安全評估](docs/PACKAGE_MANAGER_SECURITY_EVALUATION.md)），**尚未**具備完整 DevSecOps：沒有 Docker image 建置驗證、SBOM 或 repository 秘密掃描。
 
-| 類型 | 指令 | 最近結果（2026-11-30，v0.1.0-alpha，詳見 PROGRESS） |
-|---|---|---|
-| 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 243 passed、1 skipped（PowerShell 無 POSIX sh） |
-| Lint／型別 | `cd backend; uv run ruff check .; uv run ruff format --check .`；`cd frontend; npx eslint src e2e; npx tsc --noEmit`；`cd extension; npx tsc --noEmit` | 通過 |
-| E2E（獨立環境：自動建立 `cybershield_e2e` 資料庫、API＋worker、前端） | `cd frontend; npx playwright install chromium; npm run test:e2e` | 18 passed |
-| E2E（對執行中的 Docker 堆疊） | 設定 `CS_E2E_BASE_URL=http://127.0.0.1:3000`、`CS_E2E_API_URL=http://127.0.0.1:8000`、`CS_DEMO_PASSWORD`（必須與 `.env` 相同，否則登入失敗會觸發來源限流）後 `cd frontend; npx playwright test` | 本版未重跑此模式（上次 14 passed，測試數較少時） |
-| 擴充功能單元（含與後端共用的 31 項測試向量、延遲、安全回歸） | `cd extension; npm test` | 93 passed（v0.1.2-alpha） |
-| 擴充功能 E2E（真實 Chromium；正式版／測試版 manifest 權限一致性＋測試版功能、封鎖生命週期、信任邊界 SF-1～SF-6、Privacy Shield 貼上偵測） | `cd extension; npm run test:e2e` | 30 passed（v0.1.2-alpha） |
-| Docker 冒煙測試 | `docker compose up -d --build`；`alembic current`；`cd backend; uv run python scripts/smoke_stack.py`（需 `CS_DEMO_PASSWORD`） | `0012 (head)`；通過，見 PROGRESS |
-| 依賴弱點 | `uvx pip-audit -r <uv export>`；`npm audit`（frontend、extension） | 0 個已知弱點 |
+兩欄結果來源不同，不要混用：
+
+- **main CI**：GitHub Actions run [46445611725](https://github.com/Johnnnny0823/CyberShield/actions/runs/46445611725)，`main@19b13a6`，ubuntu-24.04，2026-11-30。
+- **v0.1.3-alpha**：發布前在本機 Windows 實際執行，見 [PROGRESS](docs/PROGRESS.md) 與 [驗收紀錄](docs/RELEASE_ACCEPTANCE_v0.1.3-alpha.md)。
+
+| 類型 | 指令 | main CI | v0.1.3-alpha（本機） |
+|---|---|---|---|
+| 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 277 passed、1 skipped | 278 passed |
+| Lint／型別 | `cd backend; uv run ruff check .; uv run ruff format --check .`；`cd frontend; npx eslint src e2e; npx tsc --noEmit`；`cd extension; npx tsc --noEmit` | 通過 | 通過 |
+| E2E（獨立環境：自動建立 `cybershield_e2e` 資料庫、API＋worker、前端） | `cd frontend; npx playwright install chromium; npm run test:e2e` | 19 passed | 19 passed |
+| E2E（對執行中的 Docker 堆疊） | 設定 `CS_E2E_BASE_URL=http://127.0.0.1:3000`、`CS_E2E_API_URL=http://127.0.0.1:8000`、`CS_DEMO_PASSWORD`（必須與 `.env` 相同，否則登入失敗會觸發來源限流）後 `cd frontend; npx playwright test` | 不在 CI 執行 | 未重跑此模式；發布前以 Playwright 對 Docker 環境做了 8 頁驗收，見驗收紀錄 §3.1 |
+| 擴充功能單元（含與後端共用的 31 項測試向量、延遲、安全回歸） | `cd extension; npm test` | 96 passed | 96 passed |
+| 擴充功能 E2E（真實 Chromium；正式版／測試版 manifest 權限一致性＋測試版功能、封鎖生命週期、信任邊界 SF-1～SF-6、Privacy Shield 貼上偵測） | `cd extension; npm run test:e2e` | 30 passed | 30 passed |
+| Docker 冒煙測試 | `docker compose up -d --build`；`alembic current`；`cd backend; uv run python scripts/smoke_stack.py`（需 `CS_DEMO_PASSWORD`） | 不在 CI 執行 | 正式 Docker 環境重建後驗收通過（驗收紀錄 §3.1） |
+| 依賴弱點與供應鏈 | `uvx pip-audit -r <uv export>`；`npm audit`；`npm audit signatures`（frontend、extension） | pip-audit 沒有已知弱點；簽章驗證：frontend 354 個套件有 registry 簽章、88 個有 attestation；extension 48／25 | 0 個已知弱點（當時尚未有簽章檢查） |
 | 研究實驗與 Security Lab | `cd backend/experiments; uv run --project .. python <h2_phishing_eval｜h4_ai_tools_eval｜h5_secure_aggregation｜h6_federated_detection｜h9_kb_retrieval_eval｜security_lab>.py` | 見 [RESULTS](docs/RESULTS.md) |
 
 ## 專案結構
@@ -335,7 +419,7 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 
 [架構](docs/ARCHITECTURE.md)｜[威脅模型](docs/THREAT_MODEL.md)｜[技術決策](docs/DECISIONS.md)｜[規格審查](docs/SPEC_REVIEW.md)｜[路線圖](docs/ROADMAP.md)｜[驗收標準](docs/ACCEPTANCE.md)｜[功能—研究追溯](docs/FEATURE_TRACEABILITY.md)｜[文獻與查證狀態](docs/LITERATURE.md)｜[文獻書目查證紀錄](docs/LITERATURE_VERIFICATION.md)｜[競品與既有方案比較](docs/COMPETITIVE_LANDSCAPE.md)｜[實驗計畫](docs/EXPERIMENT_PLAN.md)｜[實驗結果](docs/RESULTS.md)｜[評估協定](docs/EVALUATION_PROTOCOL.md)｜[保留集凍結紀錄](docs/HOLDOUT_FREEZE.md)｜[資料來源登錄](docs/DATASET_SOURCES.md)｜[展示流程](docs/DEMO.md)｜[Demo 影片腳本](docs/DEMO_VIDEO_SCRIPT.md)｜[架構圖](docs/diagrams/README.md)｜[使用者測試計畫](docs/USER_TEST_PLAN.md)｜[進度與測試紀錄](docs/PROGRESS.md)｜[未來研究](docs/FUTURE_RESEARCH.md)
 
-第二階段：[規格（原文）](CyberShield_AI_Phase2.md)｜[規格審查與範圍縮減](docs/PHASE2_REVIEW.md)｜[瀏覽器擴充功能](docs/BROWSER_EXTENSION.md)｜[事件知識庫](docs/INCIDENT_INTELLIGENCE.md)｜[Security Lab](docs/SECURITY_LAB.md)｜[系統自身安全稽核](docs/SELF_SECURITY_AUDIT.md)｜[可用性與安全強化審查](docs/PRODUCT_USABILITY_REVIEW.md)｜[雙模式 UX 設計規劃](docs/DUAL_MODE_UX_DESIGN.md)｜[隱私說明](docs/PRIVACY_POLICY.md)｜**[學習指南](docs/LEARNING_GUIDE.md)**
+第二階段：[規格（原文）](CyberShield_AI_Phase2.md)｜[規格審查與範圍縮減](docs/PHASE2_REVIEW.md)｜[瀏覽器擴充功能](docs/BROWSER_EXTENSION.md)｜[事件知識庫](docs/INCIDENT_INTELLIGENCE.md)｜[Security Lab](docs/SECURITY_LAB.md)｜[系統自身安全稽核](docs/SELF_SECURITY_AUDIT.md)｜[可用性與安全強化審查](docs/PRODUCT_USABILITY_REVIEW.md)｜[雙模式 UX 設計規劃](docs/DUAL_MODE_UX_DESIGN.md)｜[隱私說明](docs/PRIVACY_POLICY.md)｜**[學習指南](docs/LEARNING_GUIDE.md)**｜**[工程與資安案例集](docs/CASEBOOK.md)**｜[資安與工程視覺證據](docs/screenshots/security/README.md)
 
 ## 已知限制
 
