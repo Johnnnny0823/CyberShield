@@ -160,6 +160,7 @@ flowchart LR
 | **F. Cyber Deception** | 尚未實作 | Honeytoken、Honeyfile、誘餌資料庫、AI 合成誘餌、協同 honeypot（Future Research，只在隔離的 Security Lab 與合成資料） |
 | **G. Self-Security & Trustworthiness** | 自我稽核 6 輪、稽核紀錄外部錨定、安全回歸測試（Implemented） | SBOM、Signed Release、Signed Intelligence Feed、CI、fuzz／property-based 測試、漏洞通報政策（Planned）；獨立第三方稽核（Pending External Validation） |
 | **H. Empirical Evaluation** | 165 開發集、AgentDojo、H2／H4 合成資料、H5／H6 模擬（Experimental） | pii-bench-zh、MCPSecBench（Planned）；繁中獨立保留集、獨立標註、使用者測試、真實企業與聯防、成本效益（Pending External Validation） |
+| **I. Engineering Optimization & Developer Experience**（工程效能優化與開發品質） | Next.js Standalone 與 Docker 多階段建置、ESLint、TypeScript、自動化回歸測試（Implemented）；Impeccable UI/UX 審查與 v0.1.3-alpha 局部修正（Implemented，未修項目見 [UI/UX 審查](docs/UI_UX_REVIEW_2026-11-30.md) §6.2） | React＋Vite 與 Next.js 的效能、安全性與架構比較（Planned，僅評估，不遷移）；JS bundle、Docker image、RAM／CPU、網頁載入效能量測（Planned）；Oxlint／Oxfmt 與 ESLint 比較（Planned，僅評估，不更換）；GitHub Actions CI／DevSecOps（Planned，目前沒有 CI）；持續改善 UI/UX、響應式與無障礙品質（Planned） |
 
 ### Future UX Vision
 

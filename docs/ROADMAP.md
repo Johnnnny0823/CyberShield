@@ -38,7 +38,7 @@ CyberShield AI 以 **Cybersecurity Democratization（資安普及化）** 為核
 - CI 自動回歸測試、fuzz／property-based 測試（G3、G9、G10）。
 - 依 `USER_TEST_PLAN.md` 招募非資安背景使用者，做第一輪可用性測試（H8，需受試者）。
 - 補齊文獻：R2、R4、R5、R12、D2 全文核對。
-- 前端與容器資源量測基準、GitHub Actions CI 規劃；React＋Vite、Oxlint 只做比較評估，不遷移（I1–I5）。
+- 前端與容器資源量測基準、GitHub Actions CI 規劃；React＋Vite、Oxlint 只做比較評估，不遷移（I1–I4）；I5 的 Impeccable 審查與局部 UX 修正已於 v0.1.3-alpha 完成，未修項目依使用者測試再排。
 
 ### 2.2 中期（6–18 個月）：研究化與小規模實證
 
@@ -215,7 +215,7 @@ CyberShield AI 以 **Cybersecurity Democratization（資安普及化）** 為核
 
 ### I. Engineering & Frontend Quality Evaluation（工程與前端品質評估）
 
-> 2026-11-30 新增。**全部只是未來評估，尚未實作，也沒有量測數據。** 功能凍結期間不遷移框架、不更換 linter、不重構 UI；任何結論都要先有量測與 ADR，才會進入實作。
+> 2026-11-30 新增。除 I5 的審查與局部修正已完成外，**I1–I4 都只是未來評估，尚未實作，也沒有量測數據**。功能凍結期間不遷移框架、不更換 linter、不重構 UI；任何結論都要先有量測與 ADR，才會進入實作。
 
 | # | 項目 | 狀態 | 現況與評估方式 | 時程 |
 |---|---|---|---|---|
@@ -223,7 +223,7 @@ CyberShield AI 以 **Cybersecurity Democratization（資安普及化）** 為核
 | I2 | 前端與容器資源量測基準 | Planned | 尚未量測。預計量 JS bundle 大小、Docker image 大小、閒置與負載下的 RAM／CPU、主要頁面載入時間（同一台機器、固定示範資料、重複多次取中位數），作為 I1、I3 的比較基準 | 近 |
 | I3 | Oxlint／Oxfmt 與 ESLint 比較 | Planned（僅評估） | 目前使用 ESLint。比較規則覆蓋（特別是安全相關規則）、執行時間與誤報；**不更換 linter** | 中 |
 | I4 | GitHub Actions CI／DevSecOps | Planned | 目前沒有 CI（見 G3）。規劃自動執行後端與擴充功能測試、lint、依賴與秘密掃描；需注意 CI 不得使用真實秘密、不得對外送出原始碼以外的資料 | 近 |
-| I5 | Impeccable skill 的 UI 品質評估 | Experimental（審查中） | 以 `pbakaus/impeccable` 的 critique／audit 做設計審查，只產出改善清單；**不執行 polish、不改程式碼**，是否局部優化待作者確認 | 近 |
+| I5 | Impeccable skill 的 UI 品質評估 | 審查與局部修正：Implemented（v0.1.3-alpha）；其餘：Planned | 已用 `pbakaus/impeccable` 的 critique／audit 完成設計審查（[UI_UX_REVIEW_2026-11-30](UI_UX_REVIEW_2026-11-30.md)）。作者核可後，在 v0.1.3-alpha 修正 P1-1～P1-4、P2-2、P2-3 與部分 P2-8，並以 axe＋五種寬度量測驗收（同文件 §6）。未修項目屬未來規劃：axe `region`／landmark、徽章對比、擴充功能 popup、P2-1、P2-4～P2-7、P3；沒有全站重新設計，也沒有真人或螢幕閱讀器測試 | 近（已完成部分）；其餘依 H8 使用者測試結果 |
 
 ## 4. 已完成的開發歷程（v0.1.0-alpha、v0.1.1-alpha）
 
