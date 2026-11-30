@@ -1,0 +1,178 @@
+# CyberShield CI: runs the repository's existing checks and tests; it adds no new test suites.
+# Every database here is a throwaway service container; all credentials below are CI-only placeholders.
+# No repository secrets are used. Third-party actions are pinned to full commit SHAs (tag in the comment).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.13.7"
+  NODE_VERSION: "22"
+  NEXT_TELEMETRY_DISABLED: "1"
+  # Isolated CI database (service container below). Not production secrets.
+  POSTGRES_USER: cs_admin
+  POSTGRES_PASSWORD: ci-admin-not-secret
+  POSTGRES_DB: cybershield
+  CS_APP_PASSWORD: ci-app-not-secret
+  CS_DATABASE_URL: postgresql+psycopg://cs_app:ci-app-not-secret@127.0.0.1:5432/cybershield
+  CS_ADMIN_DATABASE_URL: postgresql+psycopg://cs_admin:ci-admin-not-secret@127.0.0.1:5432/cybershield
+  PGHOST: 127.0.0.1
+  PGPASSWORD: ci-admin-not-secret
+
+jobs:
+  backend:
+    name: Backend (ruff, migrations, pytest, freeze, pip-audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: cs_admin
+          POSTGRES_PASSWORD: ci-admin-not-secret
+          POSTGRES_DB: cybershield
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U cs_admin -d cybershield" --health-interval 3s --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch the research-freeze tag
+        run: git fetch --no-tags --depth=1 origin "refs/tags/v0.1.0-alpha:refs/tags/v0.1.0-alpha"
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Install dependencies (lockfile)
+        run: uv sync --frozen
+      - name: Ruff lint (includes flake8-bandit S rules)
+        run: uv run ruff check .
+      - name: Ruff format check
+        run: uv run ruff format --check .
+      - name: Research freeze (rules_version + frozen datasets)
+        run: uv run python scripts/check_research_freeze.py
+      - name: Create roles and databases (same script as docker compose)
+        run: sh ../docker/db/init.sh
+      - name: Migrations on an empty database
+        run: uv run alembic upgrade head
+        env:
+          CS_MIGRATION_URL: ${{ env.CS_ADMIN_DATABASE_URL }}
+      - name: pytest (cybershield_test database)
+        run: uv run pytest -rs
+      - name: Dependency audit (pip-audit)
+        run: |
+          uv export --frozen --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit==2.10.1 --disable-pip -r "$RUNNER_TEMP/requirements.txt"
+
+  frontend:
+    name: Frontend (typecheck, lint, build, Playwright E2E)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: cs_admin
+          POSTGRES_PASSWORD: ci-admin-not-secret
+          POSTGRES_DB: cybershield
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U cs_admin -d cybershield" --health-interval 3s --health-retries 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Install dependencies (lockfiles)
+        run: |
+          npm ci --no-audit --no-fund
+          (cd ../backend && uv sync --frozen)
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Dependency audit (npm, high and above)
+        run: npm audit --package-lock-only --audit-level=high
+      - name: Production build (API URL of the E2E server is baked into the rewrites)
+        run: npm run build
+        env:
+          CS_API_URL: http://127.0.0.1:8010
+      - name: Create roles and databases
+        run: sh ../docker/db/init.sh
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Playwright E2E (isolated cybershield_e2e database, reuses the build above)
+        run: npx playwright test
+        env:
+          CS_E2E_PREBUILT: "1"
+      - name: Upload Playwright results on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-e2e-results
+          path: frontend/test-results/
+          retention-days: 7
+
+  extension:
+    name: Extension (typecheck, vitest incl. SF-1..SF-6, build, Chromium E2E)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - name: Install dependencies (lockfile)
+        run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Vitest (unit + SF-1..SF-6 security regression)
+        run: npm test
+      - name: Dependency audit (npm, high and above)
+        run: npm audit --package-lock-only --audit-level=high
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Production + test build, then Chromium E2E (extension, lifecycle, security)
+        run: npm run test:e2e
+      - name: Upload Playwright results on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extension-e2e-results
+          path: extension/test-results/
+          retention-days: 7

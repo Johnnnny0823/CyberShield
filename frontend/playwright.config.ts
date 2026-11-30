@@ -9,6 +9,8 @@ export const DEMO_PASSWORD = process.env.CS_DEMO_PASSWORD ?? "e2e-demo-password-
 //  - CS_E2E_BASE_URL set (e.g. http://127.0.0.1:3000): run against an already-running deployment such as the
 //    docker compose stack (seeded with `app.cli seed-demo`; CS_DEMO_PASSWORD must match). No servers started.
 const external = process.env.CS_E2E_BASE_URL;
+// CI builds once (with CS_API_URL pointing at the E2E API) in its own step; CS_E2E_PREBUILT=1 reuses that build.
+const buildCmd = process.env.CS_E2E_PREBUILT === "1" ? "" : "npx next build && ";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -31,7 +33,7 @@ export default defineConfig({
           env: { CS_DEMO_PASSWORD: DEMO_PASSWORD },
         },
         {
-          command: `npx next build && npx next start -p ${WEB_PORT} -H 127.0.0.1`,
+          command: `${buildCmd}npx next start -p ${WEB_PORT} -H 127.0.0.1`,
           url: `http://127.0.0.1:${WEB_PORT}/login`,
           timeout: 300_000,
           reuseExistingServer: false,
