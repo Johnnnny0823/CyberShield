@@ -3,8 +3,9 @@ FROM node:22-alpine AS build
 WORKDIR /app
 ARG CS_API_URL=http://api:8000
 ENV CS_API_URL=$CS_API_URL NEXT_TELEMETRY_DISABLED=1
-COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+COPY package.json package-lock.json .npmrc ./
+# .npmrc sets ignore-scripts=true (ADR-044); fail the build if the policy is not in effect.
+RUN test "$(npm config get ignore-scripts)" = "true" && npm ci --no-audit --no-fund
 COPY . .
 RUN npx next build
 

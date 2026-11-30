@@ -9,6 +9,12 @@
 - 新增研究凍結檢查 `backend/scripts/check_research_freeze.py`（規則雜湊換行正規化、freeze tag 固定 commit `590787d` 驗證，ADR-043）與頁面載入量測腳本 `frontend/scripts/bench_page_load.mjs`。
 - CI 為部分安全檢查，尚非完整 DevSecOps（無 Docker image 建置驗證、SBOM、repository 秘密掃描）。
 - 評估後保留 ESLint 與 Next.js，不採用 Oxlint／Oxfmt、不做 Vite PoC（`docs/ENGINEERING_MODERNIZATION.md`）。
+- 供應鏈強化（ADR-044，`docs/PACKAGE_MANAGER_SECURITY_EVALUATION.md`）：
+  - 保留 npm 10.9。`frontend/.npmrc`、`extension/.npmrc` 設 `ignore-scripts=true`。
+  - CI 與 Dockerfile 在 `npm ci` 前斷言此政策生效。
+  - CI 新增 `npm audit signatures`：frontend 為阻擋；extension 暫為非阻擋，因為 registry 的 `esbuild@0.28.2` attestation 端點回傳非 JSON。
+  - lockfile 與依賴版本不變；pnpm 評估後延後採用。
+  - 限制安裝腳本不能阻止執行階段的惡意套件。
 
 ## [v0.1.3-alpha] — 2026-11-30 — Reliability & Usability Maintenance Release
 

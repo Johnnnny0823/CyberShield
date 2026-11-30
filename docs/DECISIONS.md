@@ -283,3 +283,25 @@
   - CI 的 `backend/scripts/check_research_freeze.py` 把規則檔換行正規化為 CRLF 後再計算雜湊（因此在任何作業系統都比對同一份**內容**）；v1 資料集正規化為 LF 後比較內容。兩者都是**內容比對，不是逐位元組比對**工作區檔案。
   - 另以固定 commit 驗證：tag `v0.1.0-alpha`（annotated tag `2317374`）必須解析到 `590787d7bc6cab7f0a125a50c95e751c52aa3c05`，凍結內容從該 commit 讀取，不只依賴可移動的 tag。
 - **後果**：保留集資料公布後，應在 `D:\CyberSC`（CRLF 工作區）依 HOLDOUT_FREEZE 執行；若要在其他環境執行或修改 `holdout.py` 的雜湊方式，須另立 ADR，且不得在看過保留集結果後決定。實測：乾淨 worktree 與全新 clone 皆通過；在丟棄式 clone 移動 tag、竄改規則或資料集一個字元皆失敗。
+
+### ADR-044 保留 npm 10.9 並強化安裝政策（ignore-scripts）；pnpm 延後 — Accepted（2026-11-30）
+- **背景**：評估 npm 與 pnpm 的供應鏈安全、相容性、速度與磁碟（[PACKAGE_MANAGER_SECURITY_EVALUATION](PACKAGE_MANAGER_SECURITY_EVALUATION.md)）。
+  - 依賴全部來自 npm registry，全部有 integrity。
+  - 只有 extension 的 `esbuild`（以及 macOS 專用的 `fsevents`）有安裝腳本。
+  - 開發工作區在 exFAT 上，pnpm 預設的 isolated 模式無法安裝，只能用 hoisted。
+- **決策**：
+  - `frontend/.npmrc`、`extension/.npmrc` 設 `ignore-scripts=true`。這是 npm 10.9 實際支援的設定，不使用 10.9 會靜默忽略的 `allow-scripts`、`min-release-age`、`allow-remote`。
+  - CI 在 `npm ci` 前、Dockerfile 在 `npm ci` 前以 `npm config get ignore-scripts` 斷言政策生效。Dockerfile 一併複製 `.npmrc`。
+  - CI 新增 `npm audit signatures`：
+    - frontend 為阻擋。
+    - extension 暫為非阻擋，因為 registry 對 `esbuild@0.28.2` 的 attestation URL 回傳非 JSON，npm 10.9 會以 `FETCH_ERROR` 中止。端點修正或 esbuild 升級後改為阻擋。
+  - 保留既有 `npm audit --audit-level=high`。lockfile 與依賴版本不變。
+  - pnpm 延後採用。重新評估條件見評估文件 §9。
+- **理由**：
+  - 主觀加權分：Hardened npm 4.10，Hardened pnpm（hoisted）3.93，npm 預設 3.50。
+  - 差距小，且對安全分假設敏感：安全分改為 npm 3、pnpm 5 時結果相反。
+  - 依最小變更原則選擇 npm。這**不是**認定 npm 比 pnpm 安全。pnpm 另有安裝時強制的 cooldown、exotic 子依賴阻擋、新增腳本時安裝失敗、信任降級防護（未實測降級情境）。
+- **後果**：
+  - 依賴的安裝腳本不再在安裝時執行；停用 esbuild 腳本後，建置、Vitest 與 E2E 已實測通過。
+  - 新加入需要安裝腳本的依賴時，必須以 `npm rebuild <pkg> --ignore-scripts=false` 顯式處理，並記錄於 PR。
+  - **限制安裝腳本不能阻止套件在 import、建置、測試或執行時的惡意行為。** 簽章與 provenance 只證明發布來源，不證明內容安全。npm 10.9 沒有 cooldown，改以流程規則處理：升級預設只採發布滿 7 天的版本；安全例外須附 GHSA／CVE、只釘精確版本，並由擁有者在 PR 中核准。

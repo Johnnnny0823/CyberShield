@@ -298,13 +298,15 @@ cd frontend; npm ci; npm run dev
 cd extension; npm ci; npm run build
 ```
 
+`frontend/.npmrc` 與 `extension/.npmrc` 設定 `ignore-scripts=true`：`npm ci`／`npm install` 不會執行依賴套件的安裝腳本（ADR-044）。這只限制安裝階段，不能阻止套件在執行時的惡意行為。若新依賴確實需要安裝腳本，用 `npm rebuild <套件> --ignore-scripts=false` 顯式處理，並在 PR 中說明。
+
 在 Chrome 開啟 `chrome://extensions`、啟用開發人員模式，「載入未封裝項目」選擇 `extension/dist`。要回報到 Dashboard，請由管理者在「設定 → 瀏覽器裝置權杖」建立權杖，填入擴充功能設定頁。
 
 程式碼掃描的本機工作區必須位於 `CS_SCAN_WORKSPACE_ROOTS` 指定的根目錄內，且資產需由管理者記錄授權。
 
 ## 測試
 
-每個 pull request 與 `main` 的 push 都會由 [GitHub Actions CI](.github/workflows/ci.yml) 自動執行下表的 lint、型別、後端 pytest、前端獨立 E2E、擴充功能 Vitest 與 Chromium E2E、依賴稽核與研究凍結檢查（Docker 堆疊模式與冒煙測試仍在本機執行，見 [工程現代化評估](docs/ENGINEERING_MODERNIZATION.md) §2）。目前是 CI 加上**部分**安全檢查（ruff `S` 規則、pip-audit、npm audit、研究凍結檢查），**尚未**具備完整 DevSecOps：沒有 Docker image 建置驗證、SBOM 或 repository 秘密掃描。
+每個 pull request 與 `main` 的 push 都會由 [GitHub Actions CI](.github/workflows/ci.yml) 自動執行下表的 lint、型別、後端 pytest、前端獨立 E2E、擴充功能 Vitest 與 Chromium E2E、依賴稽核與研究凍結檢查（Docker 堆疊模式與冒煙測試仍在本機執行，見 [工程現代化評估](docs/ENGINEERING_MODERNIZATION.md) §2）。目前是 CI 加上**部分**安全檢查（ruff `S` 規則、pip-audit、npm audit、npm 安裝腳本政策斷言、`npm audit signatures` registry 簽章與 provenance 檢查、研究凍結檢查；簽章檢查不是惡意套件偵測，見 [套件管理器安全評估](docs/PACKAGE_MANAGER_SECURITY_EVALUATION.md)），**尚未**具備完整 DevSecOps：沒有 Docker image 建置驗證、SBOM 或 repository 秘密掃描。
 
 | 類型 | 指令 | 最近結果（2026-11-30，v0.1.0-alpha，詳見 PROGRESS） |
 |---|---|---|

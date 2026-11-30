@@ -184,7 +184,7 @@ CyberShield AI 以 **Cybersecurity Democratization（資安普及化）** 為核
 |---|---|---|---|---|
 | G1 | Independent Security Audit | Pending External Validation | 目前只有作者自我稽核 6 輪（`SELF_SECURITY_AUDIT.md`） | 長 |
 | G2 | Continuous Threat Modeling | Implemented（人工維護） | `THREAT_MODEL.md`，每個切片更新 | — |
-| G3 | Secure SDLC | Implemented（CI＋部分安全檢查）／Planned（完整 DevSecOps） | GitHub Actions CI 每次 PR／main 自動跑 lint、型別、pytest、前端與擴充功能 E2E、依賴稽核與研究凍結檢查（ADR-042、ADR-043）。**尚未**有 Docker image 建置驗證、SBOM（G4）、repository 秘密掃描 | 近 |
+| G3 | Secure SDLC | Implemented（CI＋部分安全檢查）／Planned（完整 DevSecOps） | GitHub Actions CI 每次 PR／main 自動跑 lint、型別、pytest、前端與擴充功能 E2E、依賴稽核與研究凍結檢查（ADR-042、ADR-043）；npm 安裝腳本停用與 registry 簽章檢查（ADR-044）。**尚未**有 Docker image 建置驗證、SBOM（G4）、repository 秘密掃描 | 近 |
 | G4 | SBOM | Planned | 未產生 | 近 |
 | G5 | Signed Release | Planned | git tag 未簽章 | 近 |
 | G6 | Signed Intelligence Feed | Planned | 同 A10 | 近 |
@@ -224,6 +224,7 @@ CyberShield AI 以 **Cybersecurity Democratization（資安普及化）** 為核
 | I3 | Oxlint／Oxfmt 與 ESLint 比較 | Evaluated — 保留 ESLint，不採用 Oxfmt | Oxlint 快約 70 倍，但 2 條現用規則不支援、React Compiler 規則判準不同，對 CI 時間沒有實質影響；Oxfmt 會產生約 2,900 行純格式變動 | — |
 | I4 | GitHub Actions CI／DevSecOps | CI：Implemented；完整 DevSecOps：Planned | `.github/workflows/ci.yml`：後端、前端、擴充功能三個 job，真實執行全部通過（run 46400991298、46402517199）；最小權限、Action 釘選 SHA、不使用任何 secret、CI 專用資料庫；部分安全檢查（ruff `S`、pip-audit、npm audit、研究凍結檢查）。**尚未**有 Docker image 建置驗證、SBOM、repository 秘密掃描 | 近（其餘 DevSecOps） |
 | I5 | Impeccable skill 的 UI 品質評估 | 審查與局部修正：Implemented（v0.1.3-alpha）；其餘：Planned | 已用 `pbakaus/impeccable` 的 critique／audit 完成設計審查（[UI_UX_REVIEW_2026-11-30](UI_UX_REVIEW_2026-11-30.md)）。作者核可後，在 v0.1.3-alpha 修正 P1-1～P1-4、P2-2、P2-3 與部分 P2-8，並以 axe＋五種寬度量測驗收（同文件 §6）。未修項目屬未來規劃：axe `region`／landmark、徽章對比、擴充功能 popup、P2-1、P2-4～P2-7、P3；沒有全站重新設計，也沒有真人或螢幕閱讀器測試 | 近（已完成部分）；其餘依 H8 使用者測試結果 |
+| I6 | 套件管理器供應鏈安全（npm／pnpm） | Evaluated — 保留 npm 10.9 並強化（ADR-044）；pnpm 延後 | [評估](PACKAGE_MANAGER_SECURITY_EVALUATION.md)：`ignore-scripts=true`、CI／Dockerfile 斷言、`npm audit signatures`（extension 暫非阻擋，registry 端點問題）。pnpm 在 hoisted 模式下的安裝政策實測都生效，但開發碟為 exFAT 時不能用 isolated；信任降級情境未實測。npm 10.9 沒有 cooldown，以 PR 流程規則替代 | 重新評估：依賴需要安裝時強制 cooldown／exotic 阻擋、離開 exFAT、或評估 npm 11/12 時 |
 
 ## 4. 已完成的開發歷程（v0.1.0-alpha、v0.1.1-alpha）
 

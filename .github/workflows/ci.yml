@@ -111,10 +111,14 @@ jobs:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
+      - name: Verify install policy (.npmrc ignore-scripts=true, ADR-044)
+        run: test "$(npm config get ignore-scripts)" = "true"
       - name: Install dependencies (lockfiles)
         run: |
           npm ci --no-audit --no-fund
           (cd ../backend && uv sync --frozen)
+      - name: Registry signatures and provenance (npm audit signatures; not malware detection)
+        run: npm audit signatures
       - name: Typecheck
         run: npm run typecheck
       - name: Lint
@@ -157,8 +161,15 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: extension/package-lock.json
+      - name: Verify install policy (.npmrc ignore-scripts=true, ADR-044)
+        run: test "$(npm config get ignore-scripts)" = "true"
       - name: Install dependencies (lockfile)
         run: npm ci --no-audit --no-fund
+      - name: Registry signatures and provenance (non-blocking, see ADR-044)
+        # The registry advertises provenance for esbuild@0.28.2 but its attestation URL returns
+        # text/plain "OK", so npm 10.9 aborts with FETCH_ERROR. Make this blocking once that resolves.
+        continue-on-error: true
+        run: npm audit signatures
       - name: Typecheck
         run: npm run typecheck
       - name: Vitest (unit + SF-1..SF-6 security regression)
