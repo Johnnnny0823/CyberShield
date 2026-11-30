@@ -143,7 +143,7 @@
 
 | 項目 | 狀態 | 做了什麼 | 證據 |
 |---|---|---|---|
-| P1-1 任務優先等級 | **已修（程式）**；既有資料**尚未回填** | 新增 `priority_from_rank_key()`（`backend/app/risk.py`），任務建立與發現事項 API 共用同一個對照；排序演算法與 `rank_key` 格式不變。新增 `python -m app.cli fix-task-priority`（預設 Dry Run；`--apply` 逐筆寫稽核；`--rollback RUN` 可還原）。只改「仍為 P3、沒有人工改過、未結案」的任務，無法判斷原因的不一致只列出、不覆寫。 | 單元測試在修正前 P1／P2／P4／P5 全部回傳 P3（失敗），修正後通過。整合測試涵蓋 P1–P5、缺漏或無效 rank_key、新任務、Finding／Task 一致、人工優先不被覆寫、多租戶隔離、已結案歷史、Dry Run 不寫入、冪等、回滾不蓋掉之後的人工修改。後端全套 278 passed。開發資料庫只做唯讀 Dry Run：示範企業 A 有 2 筆 `todo` 任務 P3→P2，B、C 無；**未套用**，等作者確認。 |
+| P1-1 任務優先等級 | **已修**（程式＋開發資料庫回填） | 新增 `priority_from_rank_key()`（`backend/app/risk.py`），任務建立與發現事項 API 共用同一個對照；排序演算法與 `rank_key` 格式不變。新增 `python -m app.cli fix-task-priority`（預設 Dry Run；`--apply` 逐筆寫稽核；`--rollback RUN` 可還原）。只改「仍為 P3、沒有人工改過、未結案」的任務，無法判斷原因的不一致只列出、不覆寫。 | 單元測試在修正前 P1／P2／P4／P5 全部回傳 P3（失敗），修正後通過。整合測試涵蓋 P1–P5、缺漏或無效 rank_key、新任務、Finding／Task 一致、人工優先不被覆寫、多租戶隔離、已結案歷史、Dry Run 不寫入、冪等、回滾不蓋掉之後的人工修改。後端全套 278 passed。開發資料庫：先 Dry Run（示範企業 A 2 筆 `todo` 任務 P3→P2，B、C 無），經作者確認後以 `--apply` 套用（run `db1110e8aa1f`）。稽核多 2 筆 `task.priority_backfill`（57→59），再跑一次 Dry Run 顯示全部一致，三個租戶的稽核雜湊鏈驗證都有效。 |
 | P1-2 MFA 提示連結 | 已修 | 提示列內連結改深色 `#4a3300`、粗體、底線，加 `focus-visible` 外框；文字與連結保留。 | axe `link-in-text-block`：修正前 36／42 次量測，修正後 0／105。 |
 | P1-3 手機表格溢出 | 已修 | 事件、掃描（2 張）、知識庫、設定、裝置權杖的表格包進可聚焦、有標籤的捲動區（`TableScroll`：`role="region"`＋`tabIndex=0`）。手機（≤ 720px）時捲動區內的表格最少 600px 寬，改成左右捲動，不再擠成一字一行。設定頁的長 JSON 改用 `overflow-wrap:anywhere` 換行。**沒有**用 `overflow-x:hidden` 遮掉內容。 | 整頁水平溢出：修正前 4 頁（390px）。修正後在 320／390／768／1280／1440 五種寬度、21 個畫面、共 105 次量測中都是 0。 |
 | P1-4 擴充功能設定頁 | 已修 | `#customRules` 加 `<label for>`，格式說明以 `aria-describedby` 連結。原生灰按鈕統一樣式，且 ≥ 30px 高。「本機統計」不再顯示 `{}`：沒有資料時顯示說明文字；有資料時顯示「類別／次數」表格，內建類別中文化，自訂規則標「自訂：名稱」，非正整數略過。只改呈現，不改 Privacy Shield 的蒐集與回報邏輯，不顯示權杖或設定值。 | axe `label`（critical）與 `target-size`：修正前各 1，修正後 0（桌機與手機、空白與有資料兩種狀態）。`extension/tests/privacystats.test.ts` 3 項；擴充功能 vitest 96 passed、`tsc` 通過。 |
@@ -159,7 +159,6 @@
   - 橘色徽章（`needs_confirmation`、`obs-inference`、`sev-medium`）3.1–3.7:1。
 - 擴充功能 popup：在 380px 視窗寬 384px（多 4px），且缺 `<h1>`。本輪未修改 popup，數值與審查當時相同。
 - P2-1、P2-4～P2-7、全部 P3、§4 的候選設計：未動。側邊欄分組、關聯圖重設計、全站雙模式不在本輪範圍。
-- P1-1 既有資料：程式已修，但開發資料庫中 2 筆舊任務仍是 P3。等作者確認後，才執行 `fix-task-priority --apply`。
 
 ### 6.3 驗收方法與限制
 

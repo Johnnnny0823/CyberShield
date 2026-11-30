@@ -13,7 +13,8 @@
 - 改善任務一律存成 P3：`priority_for` 用 `P([1-5])` 比對數字開頭的 `rank_key`。
 - 改用新的 `app.risk.priority_from_rank_key()`，與發現事項 API 共用。排序演算法不變。
 - 新增 `python -m app.cli fix-task-priority`：Dry Run、`--apply`（寫稽核）、`--rollback`。
-- 開發資料庫唯讀 Dry Run 結果：示範企業 A 2 筆 `todo` 任務 P3→P2，B、C 無，沒有人工修改紀錄。稽核筆數前後都是 57（沒有寫入）。**未套用**，等作者確認。
+- 開發資料庫唯讀 Dry Run 結果：示範企業 A 2 筆 `todo` 任務 P3→P2，B、C 無，沒有人工修改紀錄。稽核筆數前後都是 57（沒有寫入）。
+- 作者確認後套用（run `db1110e8aa1f`）：2 筆改為 P2，稽核 57→59；重跑 Dry Run 全部一致；三個租戶的稽核雜湊鏈驗證有效。需要還原時：`fix-task-priority --rollback db1110e8aa1f`。
 
 **測試**
 
@@ -39,7 +40,6 @@
 - P2-1、P2-4～P2-7、P3。
 
 **下一步**
-- 作者確認後，在開發資料庫執行 `fix-task-priority --apply`。
 - 決定是否標記 v0.1.3-alpha。
 - 之後回到功能凍結。
 
