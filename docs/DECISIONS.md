@@ -263,3 +263,13 @@
   - 簡易模式每一類可一鍵替尚無任務的發現事項建立改善任務（`POST /api/dashboard/simple/groups/{key}/tasks`，冪等）。
 - **沒有降低的要求**：多管理者企業的第二人確認、可重新掃描項目只能由重新掃描驗證、手動設「已修補」被拒，全部不變。
 - **後果**：自我確認不是獨立驗證，只是讓單人企業能留下有冷卻期的紀錄；到期是在讀取時處理，沒有背景排程或通知。
+
+### ADR-042 採用 GitHub Actions CI；保留 ESLint 與 Next.js，不採用 Oxlint／Oxfmt、不做 Vite PoC — Accepted（2026-11-30）
+- **背景**：ROADMAP I1–I4 要求先量測再決定工具鏈與框架；專案沒有 CI（G3）。證據見 [`ENGINEERING_MODERNIZATION.md`](ENGINEERING_MODERNIZATION.md)。
+- **決策**：
+  - **CI**：`.github/workflows/ci.yml` 三個 job（後端、前端、擴充功能）只執行既有檢查與測試；權限 `contents: read`、Action 釘選 commit SHA、每個 job 獨立的 PostgreSQL 服務容器、不使用 repository secret。新增唯讀的研究凍結檢查 `backend/scripts/check_research_freeze.py`。
+  - **Lint**：保留 ESLint。Oxlint 快約 70 倍（0.2 秒 vs 14.5 秒），但不支援 2 條現用規則、React Compiler 規則判準不同；省下的時間對 CI 沒有實質影響。
+  - **格式化**：不採用 Oxfmt（會產生約 2,900 行純格式變動，沒有對應問題）。
+  - **框架**：保留 Next.js，不做 Vite PoC。量測（載入約 0.1 秒、建置 8 秒、RAM 87 MiB）沒有顯示問題；遷移須重做 CSP nonce 與同源 API 代理並重新做安全驗收。
+- **沒有降低的要求**：CSP nonce、安全標頭、CSRF、RBAC、RLS、稽核、擴充功能安全控制、HOLDOUT_FREEZE 與凍結資料集全部不變；沒有產品程式碼變更。
+- **後果**：CI 不建置 Docker image、不跑堆疊模式 E2E 與容器內掃描器，這些仍在發布檢查表；尚無 repo 秘密掃描。凍結的 `rules_version` 是對 CRLF 位元組計算（見 ENGINEERING_MODERNIZATION §2.1），CI 檢查以換行正規化處理，`holdout.py` 未修改。重新評估條件：出現具體的建置時間、部署形式或資源限制問題時，以 §4 為基準另做有範圍的 PoC。
