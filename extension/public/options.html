@@ -32,14 +32,16 @@
   </section>
   <section>
     <h2>企業自訂機密規則</h2>
-    <p class="hint">每行一條，格式 <code>名稱=正規表示式</code>，名稱只能用小寫英數與底線。例：<code>project_code=PRJ-\d{4}</code></p>
-    <textarea id="customRules" rows="5"></textarea>
+    <label for="customRules">自訂規則（每行一條）</label>
+    <p id="rules-format" class="hint">格式 <code>名稱=正規表示式</code>，名稱只能用小寫英數與底線。例：<code>project_code=PRJ-\d{4}</code></p>
+    <textarea id="customRules" rows="5" aria-describedby="rules-format rules-msg" spellcheck="false"></textarea>
     <p id="rules-msg" class="hint"></p>
   </section>
   <button id="save" class="btn">儲存</button> <span id="saved" class="hint"></span>
   <section>
     <h2>本機統計（不上傳）</h2>
-    <pre id="stats">—</pre>
+    <p class="hint">AI Privacy Shield 在本機偵測到的次數，依類別統計；只存在這台電腦的瀏覽器。</p>
+    <div id="stats" aria-live="polite">—</div>
   </section>
   <section>
     <h2>隱私說明</h2>

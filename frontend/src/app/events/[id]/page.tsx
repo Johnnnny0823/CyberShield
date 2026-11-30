@@ -6,7 +6,7 @@ import { canWrite, useMe } from "@/components/AppShell";
 import { FindingTable } from "@/components/findings";
 import { ErrorBox, Loading, PageHeader, useApi } from "@/components/ui";
 import { post } from "@/lib/api";
-import { OUTCOME_ZH, fmtTime } from "@/lib/labels";
+import { EVENT_STATUS_ZH, OUTCOME_ZH, fmtTime } from "@/lib/labels";
 import type { FindingBrief } from "@/lib/types";
 
 interface EvDetail {
@@ -27,11 +27,17 @@ export default function EventPage() {
   const [status, setStatus] = useState("confirmed");
   const [err, setErr] = useState<string | null>(null);
   if (loading && !data) return <Loading />;
-  if (error) return <ErrorBox message={error} onRetry={reload} />;
+  if (error)
+    return (
+      <>
+        <PageHeader title="無法開啟這筆事件" desc="資料可能不存在、已被刪除，或不屬於你目前所在的企業。" />
+        <ErrorBox message={error} onRetry={reload} />
+      </>
+    );
   if (!data) return null;
   return (
     <>
-      <PageHeader title={data.title} desc={`類型：${data.kind === "candidate" ? "候選事件（推論）" : "人工確認"} · 狀態：${data.status}`} />
+      <PageHeader title={data.title} desc={`類型：${data.kind === "candidate" ? "候選事件（推論）" : "人工確認"} · 狀態：${EVENT_STATUS_ZH[data.status] ?? data.status}`} />
       <section className="card">
         <h2>關聯依據</h2>
         <pre>{JSON.stringify(data.basis, null, 2)}</pre>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { canWrite, useMe } from "@/components/AppShell";
 import DeviceTokens from "@/components/DeviceTokens";
-import { ErrorBox, Loading, PageHeader, useApi } from "@/components/ui";
+import { ErrorBox, Loading, PageHeader, TableScroll, useApi } from "@/components/ui";
 import { api, patch } from "@/lib/api";
 import type { ToolStatus } from "@/lib/types";
 
@@ -32,6 +32,7 @@ export default function Settings() {
       {msg && <div className="notice">{msg}</div>}
       <section className="card">
         <h2>外部整合狀態</h2>
+        <TableScroll label="外部整合狀態">
         <table>
           <tbody>
             {Object.entries(data.integrations).map(([k, v]) => (
@@ -43,6 +44,7 @@ export default function Settings() {
             ))}
           </tbody>
         </table>
+        </TableScroll>
         <p className="hint">{data.outbound_network}</p>
       </section>
       <section className="card">

@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useEffect } from "react";
 import { AnalysisResult } from "@/components/findings";
 import { ErrorBox, Loading, PageHeader, useApi } from "@/components/ui";
+import { ANALYSIS_STATUS_ZH } from "@/lib/labels";
 import type { Analysis } from "@/lib/types";
 
 export default function AnalysisPage() {
@@ -16,11 +17,17 @@ export default function AnalysisPage() {
     return () => clearInterval(t);
   }, [pending, reload]);
   if (loading && !data) return <Loading />;
-  if (error) return <ErrorBox message={error} onRetry={reload} />;
+  if (error)
+    return (
+      <>
+        <PageHeader title="無法開啟這筆分析結果" desc="資料可能不存在、已被刪除，或不屬於你目前所在的企業。" />
+        <ErrorBox message={error} onRetry={reload} />
+      </>
+    );
   if (!data) return null;
   return (
     <>
-      <PageHeader title={data.title} desc={`狀態：${data.status}`} />
+      <PageHeader title={data.title} desc={`狀態：${ANALYSIS_STATUS_ZH[data.status] ?? data.status}`} />
       {pending && <Loading label="掃描工作執行中（每 3 秒自動更新）…" />}
       {data.job && (
         <section className="card">

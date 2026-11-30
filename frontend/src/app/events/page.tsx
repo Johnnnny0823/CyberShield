@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { canWrite, useMe } from "@/components/AppShell";
 import Graph, { type GEdge, type GNode } from "@/components/Graph";
-import { Empty, ErrorBox, Loading, PageHeader, useApi } from "@/components/ui";
+import { Empty, ErrorBox, Loading, PageHeader, TableScroll, useApi } from "@/components/ui";
 import { post } from "@/lib/api";
-import { fmtTime } from "@/lib/labels";
+import { EVENT_STATUS_ZH, fmtTime } from "@/lib/labels";
 import type { Asset } from "@/lib/types";
 
 interface Ev {
@@ -58,6 +58,7 @@ export default function Events() {
         {events.error && <ErrorBox message={events.error} />}
         {events.data?.length === 0 && <Empty>目前沒有候選事件。</Empty>}
         {!!events.data?.length && (
+          <TableScroll label="候選事件">
           <table>
             <thead>
               <tr>
@@ -81,11 +82,12 @@ export default function Events() {
                   <td className="hint">
                     {fmtTime(e.window_start)} – {fmtTime(e.window_end)}
                   </td>
-                  <td>{e.status}</td>
+                  <td>{EVENT_STATUS_ZH[e.status] ?? e.status}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </TableScroll>
         )}
       </section>
       <section className="card">

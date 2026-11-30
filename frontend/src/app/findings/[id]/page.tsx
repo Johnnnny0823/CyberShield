@@ -35,7 +35,13 @@ export default function FindingPage() {
   }
 
   if (loading && !f) return <Loading />;
-  if (error) return <ErrorBox message={error} onRetry={reload} />;
+  if (error)
+    return (
+      <>
+        <PageHeader title="無法開啟這筆發現事項" desc="資料可能不存在、已被刪除，或不屬於你目前所在的企業。" />
+        <ErrorBox message={error} onRetry={reload} />
+      </>
+    );
   if (!f) return null;
   const evById = Object.fromEntries(f.evidence.map((e, i) => [e.id, i + 1]));
   return (

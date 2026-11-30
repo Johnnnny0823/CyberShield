@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { del, post } from "@/lib/api";
 import { fmtTime } from "@/lib/labels";
-import { ErrorBox, useApi } from "./ui";
+import { ErrorBox, TableScroll, useApi } from "./ui";
 
 interface Token {
   id: string;
@@ -110,6 +110,7 @@ export default function DeviceTokens() {
       {data && data.length === 0 ? (
         <p className="muted" style={{ marginTop: 12 }}>目前沒有已連線的裝置。安裝瀏覽器擴充功能後，按上方「產生綁定碼」，在擴充功能設定頁輸入即可。</p>
       ) : (
+      <TableScroll label="已連線的裝置">
       <table style={{ marginTop: 12 }}>
         <thead>
           <tr>
@@ -145,6 +146,7 @@ export default function DeviceTokens() {
           ))}
         </tbody>
       </table>
+      </TableScroll>
       )}
     </section>
   );

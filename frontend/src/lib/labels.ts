@@ -16,6 +16,17 @@ export const STATUS_ZH: Record<string, string> = {
   remediated: "已修補",
   false_positive: "誤報",
 };
+// Display only: the API / DB values stay as they are (UI_UX_REVIEW_2026-11-30 Phase D).
+export const EVENT_STATUS_ZH: Record<string, string> = { open: "待查", confirmed: "確認相關", dismissed: "不相關" };
+export const ANALYSIS_STATUS_ZH: Record<string, string> = {
+  queued: "排隊中",
+  running: "執行中",
+  succeeded: "完成",
+  completed: "完成",
+  partial: "部分完成",
+  failed: "失敗",
+  timeout: "逾時",
+};
 export const ORIGIN_ZH: Record<string, string> = {
   authorized_real: "授權實際資料",
   synthetic: "合成資料",

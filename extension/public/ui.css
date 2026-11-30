@@ -5,6 +5,9 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 .btn{background:#1f5fbf;color:#fff;border:0;border-radius:6px;padding:7px 12px;cursor:pointer;font:inherit;width:100%}
 .btn.ghost{background:#fff;color:#1f5fbf;border:1px solid #c9d1dc;margin-top:6px}
 .options .btn{width:auto}
+.options button:not(.btn){background:#fff;color:#1f5fbf;border:1px solid #c9d1dc;border-radius:6px;padding:5px 12px;min-height:30px;cursor:pointer;font:inherit}
+.options button:focus-visible,.options .btn:focus-visible{outline:2px solid #1f5fbf;outline-offset:2px}
+.options input[type=text]{box-sizing:border-box;padding:6px 8px;border:1px solid #c9d1dc;border-radius:6px;font:inherit;min-height:30px}
 .hint{color:#5b6676;font-size:12px}
 label{display:block;margin:8px 0}
 input[type=url],input[type=password],textarea{width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #c9d1dc;border-radius:6px;font:inherit}

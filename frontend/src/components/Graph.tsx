@@ -40,7 +40,7 @@ export default function Graph({ nodes, edges }: { nodes: GNode[]; edges: GEdge[]
     else if (t === "analysis") router.push(`/analyses/${id}`);
   };
   return (
-    <div style={{ overflowX: "auto" }}>
+    <div style={{ overflowX: "auto" }} role="region" aria-label="風險關聯圖（可左右捲動）" tabIndex={0}>
       <svg width={width} height={height} role="img" aria-label="風險關聯圖" data-testid="graph">
         {used.map((t, ci) => (
           <text key={t} x={20 + ci * colW} y={18} fontSize={12} fill="#5b6676" fontWeight={700}>

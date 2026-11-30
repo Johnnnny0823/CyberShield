@@ -2,9 +2,39 @@ import { assess, diff, type ExtInfo } from "./lib/extguard";
 import { customRuleProblem, type CustomRule } from "./lib/privacy";
 import { AI_SITES, DEFAULT_SETTINGS, type Settings } from "./settings";
 import { apiBaseProblem, apiUrl } from "./lib/apibase";
+import { EMPTY_STATS_TEXT, describePrivacyStats } from "./lib/privacystats";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 type ModuleKey = keyof Settings["modules"];
+
+/** Local counters as a readable table (category, count) or an explanatory empty state; textContent only. */
+function renderStats(raw: unknown): void {
+  const box = $("stats");
+  box.replaceChildren();
+  const rows = describePrivacyStats(raw);
+  if (!rows.length) {
+    const p = document.createElement("p");
+    p.className = "hint";
+    p.textContent = EMPTY_STATS_TEXT;
+    box.appendChild(p);
+    return;
+  }
+  const table = document.createElement("table");
+  const head = table.createTHead().insertRow();
+  for (const h of ["類別", "次數"]) {
+    const th = document.createElement("th");
+    th.scope = "col";
+    th.textContent = h;
+    head.appendChild(th);
+  }
+  const body = table.createTBody();
+  for (const r of rows) {
+    const tr = body.insertRow();
+    tr.insertCell().textContent = r.label;
+    tr.insertCell().textContent = String(r.count);
+  }
+  box.appendChild(table);
+}
 
 async function load(): Promise<Settings> {
   const s = await chrome.storage.local.get("settings");
@@ -88,7 +118,7 @@ async function init(): Promise<void> {
   $<HTMLInputElement>("deviceToken").value = s.deviceToken;
   $<HTMLInputElement>("autoReport").checked = s.autoReport;
   $<HTMLTextAreaElement>("customRules").value = s.customRules.map((r) => `${r.name}=${r.pattern}`).join("\n");
-  $("stats").textContent = JSON.stringify((await chrome.storage.local.get("privacyStats")).privacyStats ?? {}, null, 1);
+  renderStats((await chrome.storage.local.get("privacyStats")).privacyStats);
   await renderGuardian();
 
   $("pair").addEventListener("click", async () => {

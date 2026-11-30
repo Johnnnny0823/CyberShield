@@ -65,6 +65,8 @@ th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--lin
 th { font-size: 0.8rem; color: var(--muted); font-weight: 600; background: #fafbfd; }
 tr:hover td { background: #fafcff; }
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+/* On phones a wrapped table scrolls sideways instead of squashing columns to one character per line. */
+@media (max-width: 720px) { .table-wrap > table { min-width: 600px; } }
 
 .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; border: 1px solid transparent; white-space: nowrap; }
 .sev-critical { background: var(--crit); color: #fff; }
@@ -99,6 +101,10 @@ textarea.code { font-family: ui-monospace, Consolas, monospace; font-size: 0.85r
 .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
 .row > * { flex: 1; min-width: 160px; }
 .hint { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+/* Links inside muted hint text need a non-colour cue (WCAG 1.4.1, axe link-in-text-block). */
+.hint a { text-decoration: underline; text-underline-offset: 2px; }
+/* Long unbroken values (e.g. the limits JSON on /settings) wrap instead of widening the page on mobile. */
+p.mono { overflow-wrap: anywhere; }
 
 .state { padding: 18px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
 .state.error { color: var(--high); background: #fdedec; border-radius: var(--radius); }
@@ -179,6 +185,9 @@ code.secret { display: inline-block; margin-top: 4px; padding: 4px 8px; backgrou
 .link-box { display: flex; gap: 6px; margin-top: 6px; }
 .link-box input { flex: 1; font-family: ui-monospace, Consolas, monospace; font-size: 0.82rem; }
 .mfa-nudge { background: #fff8e6; border-bottom: 1px solid #f0d48a; color: #6b4a00; padding: 8px 24px; font-size: 0.88rem; }
+/* WCAG 1.4.1/1.4.3: the link must not rely on colour alone (underline) and needs >= 4.5:1 on the amber note. */
+.mfa-nudge a { color: #4a3300; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.mfa-nudge a:focus-visible { outline: 2px solid #4a3300; outline-offset: 2px; border-radius: 2px; }
 
 /* ---------------------------------------------------------------- readable tables */
 .nowrap { white-space: nowrap; }

@@ -113,7 +113,7 @@ export default function AuditLog() {
           顯示最近 {rows.length} 筆
         </span>
       </div>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label="稽核紀錄" tabIndex={0}>
         <table className="audit readable">
           <thead>
             <tr>

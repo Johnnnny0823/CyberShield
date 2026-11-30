@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { IncidentNews, PlaybookView, type PlaybookCase, type PlaybookResp, type TwIncident } from "@/components/Playbook";
-import { ErrorBox, Loading, PageHeader, useApi } from "@/components/ui";
+import { ErrorBox, Loading, PageHeader, TableScroll, useApi } from "@/components/ui";
 import { api } from "@/lib/api";
 
 interface KbOverview {
@@ -172,6 +172,7 @@ export default function Knowledge() {
           <h2>
             資料來源登錄（{data.stats.sources} 個來源、{data.stats.passages} 段原文、{data.stats.cases} 個案例、{data.stats.incidents} 起時間軸事件）
           </h2>
+          <TableScroll label="資料來源登錄">
           <table>
             <thead>
               <tr>
@@ -195,6 +196,7 @@ export default function Knowledge() {
               ))}
             </tbody>
           </table>
+          </TableScroll>
         </section>
       )}
       <TaiwanTimeline />

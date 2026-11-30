@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { canWrite, useMe } from "@/components/AppShell";
 import { AnalysisResult, AssetSelect, OriginSelect } from "@/components/findings";
-import { Empty, ErrorBox, Loading, PageHeader, SeverityBadge, useApi } from "@/components/ui";
+import { Empty, ErrorBox, Loading, PageHeader, SeverityBadge, TableScroll, useApi } from "@/components/ui";
 import { post } from "@/lib/api";
-import { KIND_ZH, fmtTime } from "@/lib/labels";
+import { ANALYSIS_STATUS_ZH, KIND_ZH, fmtTime } from "@/lib/labels";
 import type { Analysis, ToolStatus } from "@/lib/types";
 
 const TOOLS = ["gitleaks", "semgrep", "osv-scanner", "trivy"];
@@ -76,6 +76,7 @@ export default function Scans() {
         {settings.loading ? (
           <Loading />
         ) : (
+          <TableScroll label="掃描工具狀態">
           <table>
             <thead>
               <tr>
@@ -101,6 +102,7 @@ export default function Scans() {
               ))}
             </tbody>
           </table>
+          </TableScroll>
         )}
         <p className="hint">此狀態為 API 伺服器所在環境；實際掃描由 worker 容器執行，以掃描結果中的工具狀態為準。</p>
       </section>
@@ -156,6 +158,7 @@ export default function Scans() {
         {rows.length === 0 ? (
           <Empty>尚無掃描紀錄。</Empty>
         ) : (
+          <TableScroll label="掃描與匯入紀錄">
           <table>
             <thead>
               <tr>
@@ -175,7 +178,7 @@ export default function Scans() {
                   <td>
                     <Link href={`/analyses/${a.id}`}>{a.title}</Link>
                   </td>
-                  <td>{a.status}</td>
+                  <td>{ANALYSIS_STATUS_ZH[a.status] ?? a.status}</td>
                   <td>
                     <SeverityBadge s={a.summary.level} />
                   </td>
@@ -184,6 +187,7 @@ export default function Scans() {
               ))}
             </tbody>
           </table>
+          </TableScroll>
         )}
         <button className="btn small ghost" onClick={() => void history.reload()}>
           重新整理

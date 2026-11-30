@@ -71,6 +71,16 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
   );
 }
 
+/** Wide technical tables scroll inside this box on narrow screens instead of widening the whole page.
+ *  Focusable + labelled so keyboard users can scroll it too (WCAG 2.1.1, axe scrollable-region-focusable). */
+export function TableScroll({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="table-wrap" role="region" aria-label={label} tabIndex={0}>
+      {children}
+    </div>
+  );
+}
+
 export function Empty({ children }: { children: React.ReactNode }) {
   return <div className="state empty">{children}</div>;
 }
