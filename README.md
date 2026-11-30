@@ -24,6 +24,40 @@
 
 > **定位與限制**：本系統用來降低日常資安維運負擔，**不保證安全，也不取代資安專家**、SOC/MDR 或 24 小時監控。所有分析皆為靜態分析，未偵測到風險不代表安全。AI 只依結構化證據產生說明，不會自動執行任何處置。研究成效請以 [docs/RESULTS.md](docs/RESULTS.md) 為準（多數為模擬或尚未驗證）。
 
+## Research Motivation｜研究背景與動機
+
+### Cybersecurity Should Not Be a Luxury
+
+資安不應該只是具備充足預算與專業團隊的大型企業才能享有的能力。以下三份調查的國家、產業與定義都不同，各自說明一個面向，彼此不能直接比較或平均。
+
+- **專責人力少**：Analysys Mason 2025 年第一季調查德國、新加坡、英國與美國的中小企業。員工 0–99 人的受訪企業中，只有 15% 表示組織內有專責資安專家 <sup>[1]</sup>。
+- **由資訊人員兼任**：資策會 MIC《2025 年臺灣 IT Spending 調查－製造業》指出，受訪製造業者中，72.1% 由資訊人員兼任資安工作，20% 設有專責資安人員 <sup>[2]</sup>。
+- **基礎能力缺口**：英國政府 2026 年資安勞動市場研究指出，57% 的英國企業有基礎資安技術能力缺口（2025 年報告為 49%）；在沒有把事件應變委外的企業中，47% 的資安負責人沒有信心處理資安事件或攻擊 <sup>[3]</sup>。
+
+這些調查顯示，企業除了需要資安工具，也面臨人力、專業知識與日常管理能力的挑戰。
+
+CyberShield AI 因此以 Cybersecurity Democratization（資安普及化）為核心理念，探索如何透過證據導向分析、風險排序、白話解釋、應變知識庫與改善驗證機制，協助缺乏專責資安團隊的中小企業，建立更容易理解、操作且可追溯的資安管理流程。
+
+這些調查說明的是問題背景，**不代表已證明 CyberShield 有效**。本系統定位為資安決策支援的研究原型，不取代專業資安團隊、SOC 或 MDR 服務；實際使用效益、成本效益與風險降低程度，仍需後續研究驗證。
+
+**資料來源與限制**
+
+1. Matt Small, Analysys Mason, *SMB cyber-security challenges and solutions*, March 2025.
+   - 公開全文：[Check Point](https://www.checkpoint.com/resources/items/report-analysys-mason-smb-cyber-security-challenges-solutions)（[替代入口](https://www.checkpoint.com/resources/white-paper-11b9/report-analysys-mason-smb-cyber-security-challenges-solutions)）。
+   - 數字位置：報告第 3 頁、Figure 3（第 4 頁）、註腳 6。
+   - 研究由 Check Point 委託。
+   - 1,215 名 IT 決策人員是整體樣本數，不是 0–99 人子群的樣本數。
+   - 題目是「IT 團隊內有專責資安專家」。報告自己也說受訪者對「資安專家」的定義可能較寬，實際比例可能更低。
+   - 沒有專責人員不代表沒有委外資安服務；結果也不代表全球所有中小企業。
+2. 朱師右、劉佳苹，資策會產業情報研究所（MIC），《2025年臺灣IT Spending 調查-製造業》。
+   - 公開內容簡介（同一出版品）：[ITIS](https://www.itis.org.tw/book/BookDetail.aspx?book_type=2&ctgy_idno=1&pk_id=168)、[HyRead 電子書](https://ebook.hyread.com.tw/bookDetail.jsp?id=511101)、[PChome（替代連結）](https://24h.pchome.com.tw/books/prod/DJBR42-D900KC42Q)。數字在「資安人力與資安投資現況」段落。
+   - 調查方式：MIC 於 2024 年底對臺灣 201 家製造業者做初級資料調查。簡介中「雇用 100 人以上」的條件只用於 IT 投資市場規模推估，不是整份調查的抽樣條件。
+   - 依據是公開出版品摘要，不是完整付費報告；資安人力題目的有效樣本數、詳細抽樣方法與報告頁碼尚未確認。
+   - 範圍是受訪製造業者，不能推廣到全部臺灣中小企業或科技公司。
+3. UK Department for Science, Innovation and Technology, [*Cyber security skills in the UK labour market 2026*](https://www.gov.uk/government/publications/cyber-security-skills-in-the-uk-labour-market-2026/cyber-security-skills-in-the-uk-labour-market-2026)。
+   - 數字位置：Skills gaps、Chapter 6。47% 見 Figure 6.4，樣本基礎是 646 家沒有把事件應變職能委外的企業，不是全部受訪企業。
+   - 「技能缺口」指企業內負責資安的人員缺乏特定能力，不等於企業沒有聘請資安團隊。
+
 ### 開發初衷與長期願景
 
 中小企業常常沒有專職資安人員、技術能力或預算。CyberShield AI 想把資安管理串成一條**非資安專業人員也看得懂**的流程：
