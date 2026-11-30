@@ -42,7 +42,7 @@
 | 7 | Controlled Test Environment | [intel-1-options-blocking-enabled.png](intel-1-options-blocking-enabled.png) | 在真實的設定頁勾選自動封鎖、確認後儲存，顯示「自動封鎖已啟用（1 條規則）」；頁尾「本機統計」顯示 #4 偵測到的兩個類別 | 同 #4；mock API 提供合成的 165 清單（`blocked-site.example`、`listed-only.example` 兩個網域） | 清單是合成的，不是警政署資料。比對 `listed-only.example` 時出現 `INTEL-TW165-DOMAIN`（見 capture-results.json）。「自訂：password_assignment」是 UX-08 的另一個表現 |
 | 8 | Controlled Test Environment | [intel-2-popup-status.png](intel-2-popup-status.png) | popup 依實際規則數顯示「已啟用自動封鎖」 | 同 #7 | popup 是用分頁開啟的 `popup.html`，不是點工具列打開的 |
 | 9 | Controlled Test Environment | [intel-3-blocked-navigation.png](intel-3-blocked-navigation.png) | 前往清單上的 `blocked-site.example`，被 Chrome 的 declarativeNetRequest 擋下（`ERR_BLOCKED_BY_CLIENT`） | 同 #7 | 這是 Chromium 內建的封鎖頁 |
-| 10 | — | Casebook 頁面 | — | **未錄製** | 案例集尚未推送；推送後可截 GitHub 上的渲染畫面 |
+| 10 | — | Casebook 頁面 | — | **未錄製** | 尚未錄製 GitHub 渲染畫面 |
 
 `capture-results.json` 是擷取當下的原始輸出，包括：
 
@@ -68,7 +68,7 @@
 |---|---|
 | 真實 Chrome＋真實 AI 網站上的 Privacy Shield | 需要擁有者的瀏覽器與帳號；自動化工具不應登入真實 AI 服務。擁有者已手動驗收並留有文字紀錄 |
 | 點工具列 popup 後的 ScamLens 結果畫面 | headless 環境無法點擊工具列 |
-| Casebook 在 GitHub 上的渲染畫面 | 尚未推送 |
+| Casebook 在 GitHub 上的渲染畫面 | 尚未錄製 GitHub 渲染畫面 |
 
 ## Security & Engineering Deep Dive 分鏡（60–90 秒，僅規劃，未錄製）
 
@@ -79,7 +79,7 @@
 | 22–34 | #6 → #9 合成釣魚頁 → 165 清單封鎖 | 只有使用者同意後才封鎖；比對在瀏覽器內完成 |
 | 34–50 | #3 SF 回歸日誌 | 自我審查找到 SF-1～SF-6，每一項都有會失敗的回歸測試 |
 | 50–64 | #2 Hardened npm 日誌 | 停用安裝腳本＋驗證簽章：能擋什麼、不能擋什麼（SC-01） |
-| 64–80 | RES-01／RES-02 數字 | 負面結果也保留：組合條件沒有優於單一規則，165 召回 0.10% |
+| 64–80 | RES-01／RES-02 數字 | 負面結果也保留：組合條件沒有優於單一規則；165 召回修正前 0.38%、修正後 0.10%（同一分母，無法逐項歸因） |
 | 80–90 | Open 清單 | 仍未解決：SEC-17、SC-02、UX-06、UX-08 |
 
 錄製時只使用上表的真實畫面，不加入模擬的成功畫面。

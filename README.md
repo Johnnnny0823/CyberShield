@@ -200,7 +200,7 @@ flowchart LR
 | [BUG-01](docs/CASEBOOK.md#bug-01) 改善任務的優先等級一律是 P3 | 資料修正要能預覽、留稽核紀錄、能回滾 |
 | [SC-01](docs/CASEBOOK.md#sc-01) 依賴套件的安裝腳本預設會執行 | 先確認控制擋住哪個階段，再談它保護了什麼 |
 | [ENG-01](docs/CASEBOOK.md#eng-01) 凍結的 `rules_version` 依賴 Windows 換行 | 研究凍結與跨平台的可重現性 |
-| [RES-02](docs/CASEBOOK.md#res-02) 165 涉詐網域召回 0.10% | 修誤報會犧牲召回；負面結果也要報告 |
+| [RES-02](docs/CASEBOOK.md#res-02) 165 涉詐網域召回 0.10% | 修誤報可能影響召回；數字變化要確認分母與規則版本，不能過度歸因 |
 
 **仍未解決的問題**
 
@@ -423,7 +423,7 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 
 ## 已知限制
 
-- 真實情資只有 165 涉詐網域（已被停止解析者）；URL 分析不連線、不展開短網址。網址啟發式在 9.7 萬個真實詐騙網域上的主要判定召回只有 0.10%（ADR-039 調整後、開發集；調整前 0.38%），115 年 11 月起的保留集尚未公布、尚未評估，評估版本已凍結（[評估協定](docs/EVALUATION_PROTOCOL.md)、[凍結紀錄](docs/HOLDOUT_FREEZE.md)）。
+- 真實情資只有 165 涉詐網域（已被停止解析者）；URL 分析不連線、不展開短網址。網址啟發式在 9.7 萬個真實詐騙網域上的主要判定召回只有 0.10%（ADR-039 調整後、開發集；調整前 0.38%，兩者分母相同，差異無法逐項歸因，見 [Casebook RES-02](docs/CASEBOOK.md#res-02)），115 年 11 月起的保留集尚未公布、尚未評估，評估版本已凍結（[評估協定](docs/EVALUATION_PROTOCOL.md)、[凍結紀錄](docs/HOLDOUT_FREEZE.md)）。
 - 提示注入偵測（Web Agent Shield、Skill 稽核）在獨立基準 AgentDojo 上整體 24.0%、誤報 0／527，但只認得「忽略先前指示」這類明說句型；AgentDojo 最有效的 important_instructions 攻擊只有 8.1%，禮貌包裝的攻擊幾乎全漏（英文、範本生成資料；結果檔 `docs/results/external/20261129T135523Z_agentdojo.json`）。
 - 獨立資料集：沒有找到可合法使用的繁中詐騙訊息全文、臺灣格式個資、真實 Skill／MCP 設定資料集（[資料來源](docs/DATASET_SOURCES.md)）。
 - 簡易模式與改善任務**沒有真人使用者測試**；測試計畫見 [USER_TEST_PLAN](docs/USER_TEST_PLAN.md)（未實測）。
