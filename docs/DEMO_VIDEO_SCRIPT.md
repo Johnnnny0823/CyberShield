@@ -1,6 +1,12 @@
 # Demo 影片腳本（2–3 分鐘）
 
-> 2026-11-30｜Research Prototype v0.1.2-alpha｜**規劃文件，影片尚未錄製。**
+> 2026-11-30｜原為 v0.1.2-alpha 的規劃文件。**已交付**：v0.1.3-alpha 展示影片（2:50，[GitHub Release](https://github.com/Johnnnny0823/CyberShield/releases/tag/v0.1.3-alpha)），錄製方式見 [demo/RECORDING_GUIDE.md](demo/RECORDING_GUIDE.md)。
+>
+> **與本腳本的差異**
+> - 無旁白，只有繁中字幕：本機語音的公開散布授權不明確，未使用。
+> - 加入開場標題卡、程式碼／Skill／MCP 稽核、Incident Intelligence、架構圖 05 與「目前能力與未來研究方向」卡。
+> - 分鏡 6 改為擴充功能設定頁的 165 情資同步與封鎖，以及 popup 畫面。
+> - 「分析此頁」與 Privacy Shield 即時提醒需在真實 Chrome 由使用者點擊或授權，沒有錄製，影片中以說明卡標示。
 > 用途：研究所申請與作品集展示。完整 15 分鐘展示流程見 [DEMO.md](DEMO.md)；本文只挑最能說明「證據 → 排序 → 處置 → 驗證」的片段。
 > 架構圖見 [docs/diagrams](diagrams/README.md)。
 

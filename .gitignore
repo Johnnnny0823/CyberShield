@@ -16,3 +16,6 @@ graphify-out/
 frontend/test-results/
 frontend/playwright-report/
 backend/.venv/
+
+# Demo video: published as a GitHub Release asset, never committed
+docs/demo/*.mp4

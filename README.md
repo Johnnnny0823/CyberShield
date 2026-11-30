@@ -2,7 +2,7 @@
 
 **中小企業的證據導向資安風險管理平台**｜Evidence-grounded Security Risk Management for SMEs｜研究原型・作品集
 
-> **版本：Research Prototype v0.1.2-alpha**（2026-11-30，擴充功能信任邊界的安全維護版，見 [SECURITY_FINDINGS](docs/SECURITY_FINDINGS.md)；已通過真實 Chrome 安全回歸驗收。v0.1.0-alpha 與 v0.1.1-alpha 保留為歷史版本）｜[CHANGELOG](CHANGELOG.md)｜[發布檢查清單](RELEASE_CHECKLIST.md)｜[展示流程](docs/DEMO.md)｜[路線圖](docs/ROADMAP.md)｜本階段功能開發已結束，之後以研究規劃與驗證為主。
+> **版本：Research Prototype v0.1.3-alpha**（2026-11-30，Reliability & Usability Maintenance Release：修正改善任務優先等級並回填、UI/UX 局部修正，見 [驗收紀錄](docs/RELEASE_ACCEPTANCE_v0.1.3-alpha.md)；v0.1.0～v0.1.2-alpha 保留為歷史版本）｜[CHANGELOG](CHANGELOG.md)｜[發布檢查清單](RELEASE_CHECKLIST.md)｜[展示流程](docs/DEMO.md)｜[路線圖](docs/ROADMAP.md)｜本階段功能開發已結束，之後以研究規劃與驗證為主。
 
 ## 專案概述（Project Overview）
 
@@ -48,8 +48,27 @@
 
 ## 展示（Demo）
 
+[![CyberShield AI 展示影片（2:50，點擊下載 MP4）](docs/demo/demo-cover.png)](https://github.com/Johnnnny0823/CyberShield/releases/download/v0.1.3-alpha/cybershield-demo.mp4)
+
+**[▶ 觀看完整展示影片（MP4，2 分 50 秒，27.6 MB）](https://github.com/Johnnnny0823/CyberShield/releases/download/v0.1.3-alpha/cybershield-demo.mp4)**｜展示版本 v0.1.3-alpha｜1920×1080、繁中字幕、無旁白｜[GitHub Release](https://github.com/Johnnnny0823/CyberShield/releases/tag/v0.1.3-alpha)｜[字幕檔](docs/demo/subtitles.srt)
+
+![操作預覽：訊息／URL 檢查（8 秒）](docs/demo/demo-preview.gif)
+
+**影片內容**
+- 資安總覽的簡易與專業模式。
+- 訊息／URL 檢查。
+- 程式碼、Skill、MCP 稽核。
+- 發現事項的證據、排序理由與引用式建議。
+- 改善任務與完成條件。
+- Chrome 擴充功能的 165 情資同步與封鎖。
+- Incident Intelligence。
+- 企業聯防（單機模擬）。
+- 能力與研究方向。
+
+**錄製方式**：以 Playwright 操作本機 Docker 中的真實系統與正式版擴充功能，畫面為合成示範資料。需要使用者在真實 Chrome 中點擊或授權的畫面（Privacy Shield 即時提醒、ScamLens 分析此頁）沒有錄製，也不以模擬畫面代替。細節見 [錄製說明](docs/demo/RECORDING_GUIDE.md)。
+
 - **15 分鐘展示流程**：[docs/DEMO.md](docs/DEMO.md)（可重複的啟動步驟、合成釣魚訊息、每步要講的重點）。
-- **2–3 分鐘影片腳本**：[docs/DEMO_VIDEO_SCRIPT.md](docs/DEMO_VIDEO_SCRIPT.md)（分鏡、旁白、錄製前後檢查；**影片尚未錄製**）。
+- **影片腳本**：[docs/DEMO_VIDEO_SCRIPT.md](docs/DEMO_VIDEO_SCRIPT.md)（分鏡、旁白、錄製前後檢查）。
 - 展示一律使用標示「示範資料」的合成企業；不造訪真實詐騙網站。
 
 ## 畫面預覽（Screenshots）
