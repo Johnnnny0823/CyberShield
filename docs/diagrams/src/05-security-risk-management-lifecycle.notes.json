@@ -1,0 +1,57 @@
+{
+  "title": "05 資安風險管理生命週期 Security Risk Management Lifecycle",
+  "subtitle": "發現 → 證據 → 排序 → 人工確認 → 改善任務 → 重新掃描／確認 → 已驗證；含接受風險到期、誤報與回歸重開",
+  "status": "implemented",
+  "lines": [
+    [
+      "#087f69",
+      "",
+      "主要路徑（happy path）"
+    ],
+    [
+      "#6d93a5",
+      "",
+      "一般狀態轉移"
+    ],
+    [
+      "#b32f50",
+      "5,5",
+      "需管理者權限＋理由，或驗證失敗"
+    ],
+    [
+      "#6757a8",
+      "4,4",
+      "系統自動觸發（到期、回歸）"
+    ]
+  ],
+  "panels": [
+    {
+      "title": "完成必須經過驗證（ADR-037）",
+      "items": [
+        "不能手動勾選「已修補」：PATCH 狀態為 remediated 回 409",
+        "可重新掃描（程式碼、Skill、MCP 且有資產）：下次掃描同一資產、工具正常執行且未再偵測，才由系統標記已驗證",
+        "不可重掃（訊息、瀏覽器事件）：另一位管理者確認，確認者不得是處理人或提交人",
+        "證據標示「人工確認，未經重新掃描驗證」"
+      ]
+    },
+    {
+      "title": "例外與回歸（ADR-041）",
+      "items": [
+        "接受風險：管理者、理由、risk_until；讀取時到期即改回待處理並寫稽核",
+        "單人企業自我確認：恰好一位管理者、冷卻 3 天、說明 ≥ 20 字，標示未經獨立驗證",
+        "已驗證後再次偵測：重開原發現事項、任務改為驗證未通過，不產生重複項目"
+      ]
+    },
+    {
+      "title": "依據",
+      "items": [
+        "ADR-005、011、018、037、041",
+        "remediation.py、routers/tasks.py"
+      ]
+    }
+  ],
+  "sources": "backend/app/findings_service.py、risk.py、correlation.py、remediation.py、routers/tasks.py、routers/findings.py",
+  "revision": "0f5b741",
+  "date": "2026-11-30",
+  "layout": "wide"
+}

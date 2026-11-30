@@ -1,0 +1,35 @@
+{
+  "title": "06 威脅情資管線 Threat Intelligence Pipeline",
+  "subtitle": "165 涉詐網域：匯入 → 正規化 → 唯讀儲存 → Intel API（ETag、SHA-256）→ 擴充功能本機比對／選用 DNR 封鎖；與未知威脅偵測分開",
+  "status": "implemented",
+  "panels": [
+    {
+      "title": "A 與 B 的差別",
+      "items": [
+        "A 只比對已被警方停止解析的網域；新出現的詐騙網域在列入前一定漏掉",
+        "B 不使用清單；網址啟發式對真實詐騙網域的召回只有 0.10%（開發集，負面結果）",
+        "兩者都沒命中時，畫面寫「未命中不代表安全」"
+      ]
+    },
+    {
+      "title": "完整性與過期",
+      "items": [
+        "SHA-256 只是雜湊，不是數位簽章：伺服器被入侵可送出假清單（情資簽章為規劃中）",
+        "擴充功能驗證數量＋SHA-256；網路、401、404、雜湊不符或中斷時保留上一份",
+        "ETag／If-None-Match 回 304；每 12 小時同步；下載不帶任何網址",
+        "超過 45 天：popup 與分析結果顯示已過期；封鎖不因過期停用",
+        "伺服器端：超過 4 週由每週排程更新"
+      ]
+    },
+    {
+      "title": "依據",
+      "items": [
+        "ADR-038、039、040",
+        "EVALUATION_PROTOCOL §4"
+      ]
+    }
+  ],
+  "sources": "backend/app/intel_feeds.py、cli.py、routers/browser.py、extension/src/lib/intel.ts、background.ts、docs/BROWSER_EXTENSION.md",
+  "revision": "0f5b741",
+  "date": "2026-11-30"
+}

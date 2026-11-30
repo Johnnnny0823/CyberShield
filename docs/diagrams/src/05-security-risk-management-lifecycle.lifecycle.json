@@ -1,0 +1,195 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "資安風險管理生命週期（ADR-037／041）",
+    "locale": "zh-TW",
+    "output": "docs/diagrams/html/05-security-risk-management-lifecycle.html",
+    "visual_preset": "blueprint",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "mainPath": [
+    "found",
+    "ranked",
+    "review",
+    "task",
+    "verify",
+    "verified"
+  ],
+  "states": [
+    {
+      "id": "found",
+      "type": "start",
+      "label": "發現＋證據",
+      "sublabel": "Finding＋Evidence",
+      "tag": "已實作",
+      "step": "01",
+      "explanation": "程式位置：backend/app/findings_service.py"
+    },
+    {
+      "id": "ranked",
+      "type": "active",
+      "label": "風險排序",
+      "sublabel": "序位點數＋資產脈絡",
+      "tag": "已實作",
+      "step": "02",
+      "explanation": "程式位置：backend/app/risk.py、backend/app/correlation.py"
+    },
+    {
+      "id": "review",
+      "type": "decision",
+      "label": "人工確認",
+      "sublabel": "核准／拒絕／待確認",
+      "tag": "已實作",
+      "step": "03",
+      "explanation": "程式位置：backend/app/routers/findings.py"
+    },
+    {
+      "id": "task",
+      "type": "active",
+      "label": "改善任務",
+      "sublabel": "todo→處理中→已提交",
+      "tag": "已實作",
+      "step": "04",
+      "explanation": "程式位置：backend/app/routers/tasks.py、backend/app/remediation.py"
+    },
+    {
+      "id": "verify",
+      "type": "decision",
+      "label": "重新掃描／確認",
+      "sublabel": "可重掃→重掃；否則第二人",
+      "tag": "已實作",
+      "step": "05",
+      "explanation": "程式位置：backend/app/remediation.py（on_rescan_absent／present）"
+    },
+    {
+      "id": "verified",
+      "type": "success",
+      "label": "已驗證",
+      "sublabel": "verified",
+      "tag": "已實作",
+      "step": "06",
+      "explanation": "程式位置：backend/app/remediation.py"
+    },
+    {
+      "id": "fp",
+      "type": "neutral",
+      "label": "誤報",
+      "sublabel": "false_positive・管理者＋理由",
+      "tag": "已實作"
+    },
+    {
+      "id": "risk",
+      "type": "waiting",
+      "label": "接受風險",
+      "sublabel": "risk_accepted・理由＋到期日",
+      "tag": "已實作",
+      "explanation": "程式位置：backend/app/remediation.py（expire_risk_acceptances）"
+    },
+    {
+      "id": "failed",
+      "type": "failure",
+      "label": "驗證未通過",
+      "sublabel": "verification_failed",
+      "tag": "已實作"
+    },
+    {
+      "id": "selfattest",
+      "type": "waiting",
+      "label": "自我確認",
+      "sublabel": "單人企業・冷卻 3 天",
+      "tag": "已實作・未經獨立驗證",
+      "explanation": "程式位置：backend/app/routers/tasks.py（confirm）"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t1",
+      "from": "found",
+      "to": "ranked",
+      "label": "排序"
+    },
+    {
+      "id": "t2",
+      "from": "ranked",
+      "to": "review",
+      "label": "審查"
+    },
+    {
+      "id": "t3",
+      "from": "review",
+      "to": "task",
+      "label": "建立"
+    },
+    {
+      "id": "t4",
+      "from": "task",
+      "to": "verify",
+      "label": "提交"
+    },
+    {
+      "id": "t6",
+      "from": "verify",
+      "to": "verified",
+      "label": "通過",
+      "variant": "emphasis"
+    },
+    {
+      "id": "t7",
+      "from": "review",
+      "to": "fp",
+      "label": "標記誤報",
+      "variant": "security"
+    },
+    {
+      "id": "t8",
+      "from": "task",
+      "to": "risk",
+      "label": "接受風險",
+      "variant": "security"
+    },
+    {
+      "id": "t9",
+      "from": "risk",
+      "to": "task",
+      "label": "到期自動重開",
+      "variant": "dashed"
+    },
+    {
+      "id": "t10",
+      "from": "verify",
+      "to": "failed",
+      "label": "仍偵測到",
+      "variant": "security"
+    },
+    {
+      "id": "t11",
+      "from": "failed",
+      "to": "task",
+      "label": "重新處理"
+    },
+    {
+      "id": "t12",
+      "from": "verified",
+      "to": "failed",
+      "label": "回歸：再次偵測",
+      "variant": "dashed"
+    },
+    {
+      "id": "t13",
+      "from": "verify",
+      "to": "selfattest",
+      "label": "無第二位管理者"
+    },
+    {
+      "id": "t14",
+      "from": "selfattest",
+      "to": "verified",
+      "label": "冷卻後確認"
+    }
+  ]
+}

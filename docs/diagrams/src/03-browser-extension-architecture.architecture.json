@@ -1,0 +1,221 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Chrome Extension 架構（v0.1.2-alpha）",
+    "locale": "zh-TW",
+    "output": "docs/diagrams/html/03-browser-extension-architecture.html",
+    "visual_preset": "blueprint",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "page",
+      "type": "external",
+      "label": "網頁／AI 網站",
+      "sublabel": "不可信 DOM 與腳本",
+      "pos": [
+        40,
+        80
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "content",
+      "type": "frontend",
+      "label": "Content Script",
+      "sublabel": "privacy.ts（需授權才註冊）",
+      "pos": [
+        40,
+        270
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：extension/src/content/privacy.ts"
+    },
+    {
+      "id": "dnr",
+      "type": "security",
+      "label": "Chrome DNR 引擎",
+      "sublabel": "封鎖 165 網域 main/sub_frame",
+      "pos": [
+        40,
+        460
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作・預設關閉",
+      "explanation": "程式位置：extension/src/lib/intel.ts"
+    },
+    {
+      "id": "popup",
+      "type": "frontend",
+      "label": "Popup",
+      "sublabel": "分析此頁・回報・情資狀態",
+      "pos": [
+        640,
+        80
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：extension/src/popup.ts"
+    },
+    {
+      "id": "sw",
+      "type": "backend",
+      "label": "Service Worker",
+      "sublabel": "background.ts・本機分析",
+      "pos": [
+        340,
+        270
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：extension/src/background.ts、extension/src/lib/url.ts、text.ts、page.ts、agent.ts"
+    },
+    {
+      "id": "options",
+      "type": "frontend",
+      "label": "Options",
+      "sublabel": "綁定碼・自動封鎖同意",
+      "pos": [
+        640,
+        460
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：extension/src/options.ts、extension/src/lib/apibase.ts"
+    },
+    {
+      "id": "storage",
+      "type": "database",
+      "label": "Trusted Storage",
+      "sublabel": "storage.local：權杖・設定・清單",
+      "pos": [
+        340,
+        460
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作（SF-2）",
+      "explanation": "程式位置：extension/src/background.ts（setAccessLevel TRUSTED_CONTEXTS）、extension/src/settings.ts"
+    },
+    {
+      "id": "api",
+      "type": "external",
+      "label": "CyberShield API",
+      "sublabel": "/api/browser/*（CORS）",
+      "pos": [
+        940,
+        270
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "explanation": "程式位置：backend/app/routers/browser.py"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Chrome 瀏覽器（使用者裝置）",
+      "wraps": [
+        "page",
+        "content",
+        "dnr",
+        "popup",
+        "sw",
+        "options",
+        "storage"
+      ],
+      "pad": 22
+    },
+    {
+      "kind": "security-group",
+      "label": "不可信：網頁 renderer",
+      "wraps": [
+        "page",
+        "content"
+      ],
+      "pad": 12
+    },
+    {
+      "kind": "security-group",
+      "label": "受信任：TRUSTED_CONTEXTS",
+      "wraps": [
+        "popup",
+        "sw",
+        "options",
+        "storage"
+      ],
+      "pad": 12
+    }
+  ],
+  "connections": [
+    {
+      "from": "page",
+      "to": "content",
+      "label": "輸入（isTrusted）"
+    },
+    {
+      "from": "content",
+      "to": "sw",
+      "label": "privacy-event",
+      "variant": "security"
+    },
+    {
+      "from": "popup",
+      "to": "sw",
+      "label": "分析／回報"
+    },
+    {
+      "from": "options",
+      "to": "sw",
+      "label": "設定／綁定"
+    },
+    {
+      "from": "sw",
+      "to": "storage",
+      "label": "讀寫"
+    },
+    {
+      "from": "sw",
+      "to": "api",
+      "label": "HTTPS・權杖・ETag",
+      "variant": "emphasis"
+    },
+    {
+      "from": "sw",
+      "to": "dnr",
+      "label": "更新 DNR 規則",
+      "variant": "dashed"
+    }
+  ]
+}

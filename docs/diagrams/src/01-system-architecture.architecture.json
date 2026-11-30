@@ -1,0 +1,321 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "CyberShield AI 系統架構（System Architecture）",
+    "locale": "zh-TW",
+    "output": "docs/diagrams/html/01-system-architecture.html",
+    "visual_preset": "blueprint",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "中小企業使用者",
+      "sublabel": "瀏覽器",
+      "icon": "person",
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "ext",
+      "type": "frontend",
+      "label": "Chrome Extension",
+      "sublabel": "MV3・本機分析",
+      "tag": "已實作",
+      "explanation": "程式位置：extension/src/background.ts、extension/build.mjs",
+      "pos": [
+        40,
+        420
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "fe",
+      "type": "frontend",
+      "label": "Next.js / React",
+      "sublabel": "繁中 Dashboard :3000",
+      "tag": "已實作",
+      "explanation": "程式位置：frontend/src/proxy.ts、docker-compose.yml",
+      "pos": [
+        340,
+        230
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "FastAPI API",
+      "sublabel": "認證・RBAC・稽核 :8000",
+      "tag": "已實作",
+      "explanation": "程式位置：backend/app/main.py、backend/app/deps.py、backend/app/audit.py",
+      "pos": [
+        340,
+        420
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "decision",
+      "type": "backend",
+      "label": "Decision Engine",
+      "sublabel": "排序・關聯・改善任務",
+      "tag": "已實作",
+      "explanation": "程式位置：backend/app/risk.py、backend/app/correlation.py、backend/app/remediation.py",
+      "pos": [
+        640,
+        420
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "intel",
+      "type": "backend",
+      "label": "Threat Intelligence",
+      "sublabel": "165 涉詐網域比對",
+      "tag": "已實作",
+      "explanation": "程式位置：backend/app/intel_feeds.py、backend/app/routers/browser.py",
+      "pos": [
+        640,
+        230
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "incident",
+      "type": "backend",
+      "label": "Incident Intelligence",
+      "sublabel": "事件知識庫 pg_trgm",
+      "tag": "已實作",
+      "explanation": "程式位置：backend/app/incidents.py、backend/app/kb_refresh.py",
+      "pos": [
+        940,
+        230
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "security",
+      "label": "Security Worker",
+      "sublabel": "Semgrep・Gitleaks・OSV・Trivy",
+      "tag": "已實作",
+      "explanation": "程式位置：backend/app/worker.py、docker-compose.yml",
+      "pos": [
+        940,
+        610
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL 17",
+      "sublabel": "RLS 租戶隔離",
+      "tag": "已實作",
+      "explanation": "程式位置：backend/migrations/versions/0002_rls_and_privileges.py、backend/app/db.py",
+      "pos": [
+        640,
+        610
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "nodes",
+      "type": "cloud",
+      "label": "Federation Nodes A/B/C",
+      "sublabel": "加法秘密分享",
+      "tag": "實驗性・單機模擬",
+      "explanation": "程式位置：backend/app/federation/node.py、backend/app/federation/coordinator.py",
+      "pos": [
+        340,
+        610
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "gov",
+      "type": "external",
+      "label": "165 開放資料",
+      "sublabel": "data.gov.tw 176455",
+      "pos": [
+        640,
+        40
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "ipas",
+      "type": "external",
+      "label": "臺灣資安事件時間軸",
+      "sublabel": "ipas-quiz（經營者同意）",
+      "pos": [
+        940,
+        40
+      ],
+      "size": [
+        190,
+        76
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Docker Compose 單一主機（連接埠只綁 127.0.0.1）",
+      "wraps": [
+        "fe",
+        "api",
+        "decision",
+        "intel",
+        "incident",
+        "worker",
+        "db",
+        "nodes"
+      ],
+      "pad": 22
+    },
+    {
+      "kind": "security-group",
+      "label": "scan 網路（internal）",
+      "wraps": [
+        "worker"
+      ],
+      "pad": 12
+    },
+    {
+      "kind": "security-group",
+      "label": "federation 網路",
+      "wraps": [
+        "nodes"
+      ],
+      "pad": 12
+    }
+  ],
+  "connections": [
+    {
+      "from": "user",
+      "to": "fe",
+      "label": "HTTP（本機）",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left",
+      "via": [
+        [
+          285,
+          78
+        ],
+        [
+          285,
+          268
+        ]
+      ]
+    },
+    {
+      "from": "user",
+      "to": "ext",
+      "label": "按「分析此頁」"
+    },
+    {
+      "from": "fe",
+      "to": "api",
+      "label": "同源 /api＋CSRF",
+      "variant": "emphasis"
+    },
+    {
+      "from": "ext",
+      "to": "api",
+      "label": "裝置權杖",
+      "variant": "security"
+    },
+    {
+      "from": "api",
+      "to": "decision",
+      "label": "發現事項"
+    },
+    {
+      "from": "decision",
+      "to": "intel",
+      "label": "網域比對"
+    },
+    {
+      "from": "decision",
+      "to": "incident",
+      "label": "引用建議"
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "label": "SQL＋RLS",
+      "variant": "emphasis"
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "label": "取件／寫結果"
+    },
+    {
+      "from": "api",
+      "to": "nodes",
+      "label": "份額 share_j",
+      "variant": "security"
+    },
+    {
+      "from": "gov",
+      "to": "intel",
+      "label": "intel-refresh",
+      "variant": "dashed"
+    },
+    {
+      "from": "ipas",
+      "to": "incident",
+      "label": "kb-refresh",
+      "variant": "dashed"
+    }
+  ]
+}

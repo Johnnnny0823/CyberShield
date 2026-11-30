@@ -1,0 +1,37 @@
+{
+  "title": "02 安全架構 Security Architecture",
+  "subtitle": "AuthN／AuthZ、RBAC、RLS 租戶隔離、CSRF、CSP nonce、稽核紀錄、秘密管理與各信任邊界",
+  "status": "mixed",
+  "panels": [
+    {
+      "title": "控制重點",
+      "items": [
+        "AuthN：argon2id 密碼雜湊；256-bit session 只存 SHA-256；cookie HttpOnly、SameSite=Lax；TOTP；登入依帳號與來源限流",
+        "CSRF：雙重提交 token 並綁定 session",
+        "AuthZ：owner／admin／analyst／viewer，端點宣告權限、預設拒絕",
+        "租戶隔離三層：TenantContext、ORM 條件、PostgreSQL RLS；跨租戶一律 404",
+        "裝置權杖只能寫入事件（browser:report），讀取 API 一律 401",
+        "Worker：internal 網路、非 root、唯讀根目錄、cap_drop ALL、no-new-privileges"
+      ]
+    },
+    {
+      "title": "已知弱點（未修）",
+      "items": [
+        "K3 聯防節點共用 bearer token、無 mTLS",
+        "K4 .env 明文；啟動時拒絕 change-me 值，未接秘密管理服務",
+        "K6 稽核鏈與資料同庫；需人工定期 audit-anchor",
+        "TLS 未內建；Secure cookie 依部署設定"
+      ]
+    },
+    {
+      "title": "依據",
+      "items": [
+        "ADR-003、004、007、017、019、025、033",
+        "SELF_SECURITY_AUDIT 第一～七輪"
+      ]
+    }
+  ],
+  "sources": "backend/app/security.py、deps.py、audit.py、db.py、routers/browser.py、frontend/src/proxy.ts、docker-compose.yml、docs/SELF_SECURITY_AUDIT.md",
+  "revision": "0f5b741",
+  "date": "2026-11-30"
+}

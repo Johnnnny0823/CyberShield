@@ -1,0 +1,36 @@
+{
+  "title": "01 系統架構 System Architecture",
+  "subtitle": "使用者端、Docker Compose 單機部署的服務與資料流；聯防節點為同機模擬的研究原型",
+  "status": "mixed",
+  "revision": "0f5b741",
+  "date": "2026-11-30",
+  "panels": [
+    {
+      "title": "閱讀重點",
+      "items": [
+        "Dashboard 經 Next.js 同源 /api 呼叫 FastAPI，使用 session cookie＋CSRF token",
+        "擴充功能不用 cookie，只用 browser:report 裝置權杖回報事件、下載 165 清單",
+        "Decision Engine、Threat／Incident Intelligence 都是 api 容器內的模組",
+        "Security Worker 只接 scan internal 網路，無法連外（含 DNS）",
+        "165 清單與事件時間軸只由管理者以 CLI 匯入；應用程式角色唯讀",
+        "federation 網路的節點為同機容器，只模擬不同信任域"
+      ]
+    },
+    {
+      "title": "限制",
+      "items": [
+        "Compose 未內建 TLS，連接埠只綁 127.0.0.1；正式部署需由反向代理終止 TLS（未實作）",
+        "AI 說明為確定性範本，外部 LLM 未整合（ADR-020）",
+        "聯防節點與 api 在同一主機，屬模擬信任域，不是跨企業部署"
+      ]
+    },
+    {
+      "title": "依據",
+      "items": [
+        "docker-compose.yml；ARCHITECTURE §2、§9",
+        "ADR-003、004、017、020、021、024、025、038"
+      ]
+    }
+  ],
+  "sources": "docker-compose.yml、backend/app/、frontend/src/、extension/src/、docs/ARCHITECTURE.md、docs/DECISIONS.md"
+}

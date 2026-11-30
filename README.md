@@ -1,22 +1,58 @@
 # CyberShield AI
 
-面向中小企業的主動式資安風險管理與決策支援平台，定位為**個人長期研究原型與作品集**（非商業產品）。核心理念是**資安普及化（Cybersecurity Democratization）**。
+**中小企業的證據導向資安風險管理平台**｜Evidence-grounded Security Risk Management for SMEs｜研究原型・作品集
 
 > **版本：Research Prototype v0.1.2-alpha**（2026-11-30，擴充功能信任邊界的安全維護版，見 [SECURITY_FINDINGS](docs/SECURITY_FINDINGS.md)；已通過真實 Chrome 安全回歸驗收。v0.1.0-alpha 與 v0.1.1-alpha 保留為歷史版本）｜[CHANGELOG](CHANGELOG.md)｜[發布檢查清單](RELEASE_CHECKLIST.md)｜[展示流程](docs/DEMO.md)｜[路線圖](docs/ROADMAP.md)｜本階段功能開發已結束，之後以研究規劃與驗證為主。
 
+## 專案概述（Project Overview）
+
+面向中小企業的主動式資安風險管理與決策支援平台，定位為**個人長期研究原型與作品集**（非商業產品）。核心理念是**資安普及化（Cybersecurity Democratization）**。
+
 系統整合釣魚訊息／URL 靜態分析、AI Skill 與 MCP 設定稽核、授權原始碼與依賴掃描，將**可驗證的證據**轉為依資產脈絡排序的處置建議，並保留人工審核與完整稽核紀錄。另含一個以加法秘密分享實作、**在單機模擬**的跨企業威脅統計原型。
+
+**要解決的問題**：中小企業沒有專職資安人員，也看不懂工具輸出。CyberShield AI 把分析結果整理成一條非資安專業人員也看得懂的流程，而且每一步都留下證據與稽核紀錄。
+
+**設計原則**（詳見 [ARCHITECTURE §1](docs/ARCHITECTURE.md)）：
+
+- **確定性優先**：規則、靜態分析與威脅情資產生發現事項；AI 只負責解釋，不做判斷。
+- **證據可追溯**：每個發現事項都連到證據（來源、工具版本、SHA-256、遮蔽後摘錄）。
+- **未知 ≠ 安全**：缺少證據或工具不可用時，顯示「待確認／無法確認」，不顯示「安全」。
+- **預設不外連、不執行**：不訪問可疑網址、不執行受檢檔案；外部服務由管理者明確設定。
+- **誠實標示**：示範、合成、模擬與實驗資料一律標示；負面結果公開（見[已知限制](#已知限制)）。
 
 > **定位與限制**：本系統用來降低日常資安維運負擔，**不保證安全，也不取代資安專家**、SOC/MDR 或 24 小時監控。所有分析皆為靜態分析，未偵測到風險不代表安全。AI 只依結構化證據產生說明，不會自動執行任何處置。研究成效請以 [docs/RESULTS.md](docs/RESULTS.md) 為準（多數為模擬或尚未驗證）。
 
-## 開發初衷與長期願景
+### 開發初衷與長期願景
 
 中小企業常常沒有專職資安人員、技術能力或預算。CyberShield AI 想把資安管理串成一條**非資安專業人員也看得懂**的流程：
 
 **風險發現 → 證據分析 → 風險排序 → 應變建議 → 改善處置 → 重新驗證 → 隱私保護型協同防禦**
 
-目前它是個人長期 Side Project、研究原型與資訊安全研究所申請作品集；希望進入研究所後，結合指導教授與實驗室資源繼續深化。未來方向見文末 [Future Roadmap](#future-roadmap) 與 [Potential Research Directions](#potential-research-directions)。
+目前它是個人長期 Side Project、研究原型與資訊安全研究所申請作品集；希望進入研究所後，結合指導教授與實驗室資源繼續深化。未來方向見下方 [Future Roadmap](#future-roadmap) 與 [Potential Research Directions](#potential-research-directions)。
 
-## 畫面預覽
+## 主要功能（Key Features）
+
+| 功能 | 說明 | 狀態 |
+|---|---|---|
+| 釣魚訊息／URL 檢查 | 繁中＋英文規則、IDN 同形與仿冒網域；結合 165 涉詐網域情資 | Implemented（網址啟發式召回低，見已知限制） |
+| AI Skill 與 MCP 設定稽核 | 提示注入、外傳、遠端執行、秘密外洩、過寬權限 | Implemented |
+| 授權原始碼與依賴掃描 | Semgrep、Gitleaks、OSV-Scanner、Trivy，在無法連外的 worker 容器執行 | Implemented（OSV／Trivy 需離線漏洞庫） |
+| 證據導向排序與應變建議 | 序位風險排序附理由；建議只引用已查證的官方原文 | Implemented |
+| 改善任務與驗證 | 完成必須經重新掃描或第二人確認；接受風險會到期；回歸自動重開 | Implemented |
+| 瀏覽器擴充功能（MV3） | 本機頁面分析、AI Privacy Shield、165 清單本機比對與選用封鎖 | Implemented（本機載入，未上架商店） |
+| 事件知識庫 | 1,550 起臺灣資安事件時間軸＋官方原文段落，引用式檢索 | Implemented |
+| 多租戶安全基礎 | RBAC、CSRF、CSP nonce、PostgreSQL RLS、TOTP、雜湊鏈稽核紀錄 | Implemented |
+| 隱私保護協同防禦 | n-of-n 加法秘密分享＋安全聚合 | **Experimental**（單機模擬，非跨企業部署） |
+
+完整清單與測試狀態見下方[功能狀態](#功能狀態)。
+
+## 展示（Demo）
+
+- **15 分鐘展示流程**：[docs/DEMO.md](docs/DEMO.md)（可重複的啟動步驟、合成釣魚訊息、每步要講的重點）。
+- **2–3 分鐘影片腳本**：[docs/DEMO_VIDEO_SCRIPT.md](docs/DEMO_VIDEO_SCRIPT.md)（分鏡、旁白、錄製前後檢查；**影片尚未錄製**）。
+- 展示一律使用標示「示範資料」的合成企業；不造訪真實詐騙網站。
+
+## 畫面預覽（Screenshots）
 
 以下截圖取自本機 Docker 部署、登入**合成示範租戶**（畫面上的資產與發現事項皆為標示「示範資料／合成資料」的假資料；事件時間軸為公開新聞彙整）。重新產生：`cd frontend; node scripts/capture-screenshots.mjs --readme`（需設定 `CS_DEMO_PASSWORD`；不加 `--readme` 只輸出到 `frontend/test-output/screenshots/` 供檢查）。
 
@@ -36,7 +72,22 @@
 <img src="docs/screenshots/11-mobile-menu-open.png" alt="手機版選單展開" width="260">
 </p>
 
-## 系統架構
+## 系統架構（Architecture）
+
+![CyberShield AI 系統架構](docs/diagrams/png/01-system-architecture.png)
+
+正式版架構圖（SVG＋高解析 PNG，16:9；依 `main@0f5b741` 的程式與 ADR 繪製，[索引與來源對照](docs/diagrams/README.md)）：
+
+| # | 圖 | 狀態 |
+|---|---|---|
+| 01 | [系統架構](docs/diagrams/svg/01-system-architecture.svg) | 已實作；聯防節點為實驗性 |
+| 02 | [安全架構](docs/diagrams/svg/02-security-architecture.svg)：AuthN／AuthZ、RBAC、RLS、CSRF、CSP nonce、稽核、秘密管理、信任邊界 | 已實作；TLS 為規劃中 |
+| 03 | [瀏覽器擴充功能架構](docs/diagrams/svg/03-browser-extension-architecture.svg)（含 SF-1～SF-6） | 已實作 |
+| 04 | [隱私保護協同防禦](docs/diagrams/svg/04-privacy-preserving-collaborative-defense.svg) | **Experimental・單機模擬** |
+| 05 | [資安風險管理生命週期](docs/diagrams/svg/05-security-risk-management-lifecycle.svg)（ADR-037／041） | 已實作 |
+| 06 | [威脅情資管線](docs/diagrams/svg/06-threat-intelligence-pipeline.svg)（ADR-038／040） | 已實作；情資簽章為規劃中 |
+
+簡化版（Mermaid）：
 
 ```mermaid
 flowchart LR
@@ -74,6 +125,35 @@ flowchart LR
 
 若之後確實需要「加到主畫面」，只加 manifest 與圖示、**不快取任何 API 回應**，風險最低。
 
+## Future Roadmap
+
+以下是**規劃，不是成果**。標為 Planned／Future Research 的項目都還沒有實作，也沒有實驗數據。逐項狀態與近／中／長期時程見 [ROADMAP](docs/ROADMAP.md) §3。
+
+狀態標籤：**Implemented**（已實作、有測試）｜**Experimental**（原型或基準，只在模擬／有限資料驗證，或結果為負面）｜**Planned**｜**Future Research**｜**Pending External Validation**（需要真人、真實企業、合作組織或尚未公布的資料）。
+
+| 主題 | 目前已有 | 接下來 |
+|---|---|---|
+| **A. Unknown Threat & Phishing Detection** | 165 涉詐網域真實情資、已知網域瀏覽器內封鎖（Implemented）；網址啟發式開發集召回 0.10%（Experimental，負面結果） | 165 時間保留集（Pending External Validation）；RDAP／DNS／TLS、URL 分類、視覺仿冒、繁中語意分析（Future Research）；情資數位簽章（Planned） |
+| **B. AI Security & Data Loss Prevention** | AI Privacy Shield 本機偵測與遮罩、Skill／MCP 靜態稽核、企業自訂規則（Implemented）；AgentDojo 靜態基準 24.0%（Experimental） | 傳送前確認、附件分析（Planned）；Context-aware DLP、本地 PII 模型、語意型注入偵測、Agent Runtime Security、MCP 工具呼叫授權（Future Research） |
+| **C. Evidence-grounded AI & RAG** | 確定性範本＋輸出驗證、引用式檢索、Human-in-the-loop（Implemented）；KEV／EPSS fixture（Experimental） | 選用式 LLM Provider、Local LLM、ATT&CK 對應（Planned）；混合檢索、生成式 RAG、知識圖譜（Future Research）；一律以範本為 Baseline 做對照實驗 |
+| **D. SME Adoption & Security Operations** | 一鍵部署與 `/setup`、總覽頁簡易模式、改善任務與驗證、TOTP（Implemented） | 全站簡易／專業雙模式、排程掃描、報告匯出、通知、Gmail／Outlook／LINE、SSO／Passkey、備份（Planned）；Chrome Web Store（Pending External Validation） |
+| **E. Privacy-Preserving Collaborative Defense** | n-of-n 加法秘密分享，**單機多容器模擬**（Experimental；不是真正的跨企業聯防） | mTLS、門檻式分享（Planned）；差分隱私、同態加密、可驗證秘密分享、零知識證明、投毒與串通防禦（Future Research，候選方法，不要求全部實作）；跨組織部署（Pending External Validation） |
+| **F. Cyber Deception** | 尚未實作 | Honeytoken、Honeyfile、誘餌資料庫、AI 合成誘餌、協同 honeypot（Future Research，只在隔離的 Security Lab 與合成資料） |
+| **G. Self-Security & Trustworthiness** | 自我稽核 6 輪、稽核紀錄外部錨定、安全回歸測試（Implemented） | SBOM、Signed Release、Signed Intelligence Feed、CI、fuzz／property-based 測試、漏洞通報政策（Planned）；獨立第三方稽核（Pending External Validation） |
+| **H. Empirical Evaluation** | 165 開發集、AgentDojo、H2／H4 合成資料、H5／H6 模擬（Experimental） | pii-bench-zh、MCPSecBench（Planned）；繁中獨立保留集、獨立標註、使用者測試、真實企業與聯防、成本效益（Pending External Validation） |
+
+### Future UX Vision
+
+**One Security Platform, Two Levels of Understanding.** 目前只有總覽頁有簡易／專業模式；未來規劃把雙模式擴大到發現事項、改善任務、事件、掃描、情資、AI Security、聯防、報告與設定。兩種模式共用相同資料與安全控制，只改變呈現方式，切換模式不改變權限。**Planned，尚未實作、未經真人驗證**；設計規劃見 [DUAL_MODE_UX_DESIGN](docs/DUAL_MODE_UX_DESIGN.md)（ROADMAP D13）。
+
+## Potential Research Directions
+
+四條**候選**碩士研究方向。**尚未經文獻回顧確認具有學術原創性**，實際題目會依指導教授與實驗室方向調整。每條的研究問題、現有技術基礎、未解決限制與評估方法見 [FUTURE_RESEARCH §3](docs/FUTURE_RESEARCH.md#3-候選碩士研究方向potential-masters-research-directions)。
+
+1. **Privacy-aware Unknown Phishing Threat Detection**：不依賴黑名單、不送出瀏覽紀錄，辨識尚未被通報的詐騙網站。
+2. **Evidence-grounded AI Agent Security**：以可追溯證據做提示注入與工具濫用的偵測與授權，並量測受控 Agent 的實際攻擊成功率。
+3. **Privacy-Preserving Collaborative Cyber Defense**：多家中小企業只分享威脅統計時，掉線容忍、隱私與偵測早期性的取捨。
+4. **AI-assisted Cyber Deception**：以 AI 生成的誘餌取得低誤報的異常存取訊號，並在隔離的 Security Lab 量測可信度、誤報與成本。
 ## 功能狀態
 
 | 範圍 | 功能 | 狀態 |
@@ -220,7 +300,7 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 
 ## 文件
 
-[架構](docs/ARCHITECTURE.md)｜[威脅模型](docs/THREAT_MODEL.md)｜[技術決策](docs/DECISIONS.md)｜[規格審查](docs/SPEC_REVIEW.md)｜[路線圖](docs/ROADMAP.md)｜[驗收標準](docs/ACCEPTANCE.md)｜[功能—研究追溯](docs/FEATURE_TRACEABILITY.md)｜[文獻與查證狀態](docs/LITERATURE.md)｜[文獻書目查證紀錄](docs/LITERATURE_VERIFICATION.md)｜[競品與既有方案比較](docs/COMPETITIVE_LANDSCAPE.md)｜[實驗計畫](docs/EXPERIMENT_PLAN.md)｜[實驗結果](docs/RESULTS.md)｜[評估協定](docs/EVALUATION_PROTOCOL.md)｜[保留集凍結紀錄](docs/HOLDOUT_FREEZE.md)｜[資料來源登錄](docs/DATASET_SOURCES.md)｜[展示流程](docs/DEMO.md)｜[使用者測試計畫](docs/USER_TEST_PLAN.md)｜[進度與測試紀錄](docs/PROGRESS.md)｜[未來研究](docs/FUTURE_RESEARCH.md)
+[架構](docs/ARCHITECTURE.md)｜[威脅模型](docs/THREAT_MODEL.md)｜[技術決策](docs/DECISIONS.md)｜[規格審查](docs/SPEC_REVIEW.md)｜[路線圖](docs/ROADMAP.md)｜[驗收標準](docs/ACCEPTANCE.md)｜[功能—研究追溯](docs/FEATURE_TRACEABILITY.md)｜[文獻與查證狀態](docs/LITERATURE.md)｜[文獻書目查證紀錄](docs/LITERATURE_VERIFICATION.md)｜[競品與既有方案比較](docs/COMPETITIVE_LANDSCAPE.md)｜[實驗計畫](docs/EXPERIMENT_PLAN.md)｜[實驗結果](docs/RESULTS.md)｜[評估協定](docs/EVALUATION_PROTOCOL.md)｜[保留集凍結紀錄](docs/HOLDOUT_FREEZE.md)｜[資料來源登錄](docs/DATASET_SOURCES.md)｜[展示流程](docs/DEMO.md)｜[Demo 影片腳本](docs/DEMO_VIDEO_SCRIPT.md)｜[架構圖](docs/diagrams/README.md)｜[使用者測試計畫](docs/USER_TEST_PLAN.md)｜[進度與測試紀錄](docs/PROGRESS.md)｜[未來研究](docs/FUTURE_RESEARCH.md)
 
 第二階段：[規格（原文）](CyberShield_AI_Phase2.md)｜[規格審查與範圍縮減](docs/PHASE2_REVIEW.md)｜[瀏覽器擴充功能](docs/BROWSER_EXTENSION.md)｜[事件知識庫](docs/INCIDENT_INTELLIGENCE.md)｜[Security Lab](docs/SECURITY_LAB.md)｜[系統自身安全稽核](docs/SELF_SECURITY_AUDIT.md)｜[可用性與安全強化審查](docs/PRODUCT_USABILITY_REVIEW.md)｜[雙模式 UX 設計規劃](docs/DUAL_MODE_UX_DESIGN.md)｜[隱私說明](docs/PRIVACY_POLICY.md)｜**[學習指南](docs/LEARNING_GUIDE.md)**
 
@@ -257,33 +337,3 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 11. 擴充功能：Chrome 線上應用程式商店審查、商店安裝時的權限對話框、真正的商店更新——**未測**。真實 Chrome（本機載入）的權限警告、啟用／關閉、重啟與同步已手動驗收（2026-11-30，[紀錄](docs/CHROME_MANUAL_ACCEPTANCE.md)）；12 小時自動同步與模擬更新另以 E2E 驗證。
 
 v0.1.0-alpha 之後的研究工作依五類整理在 [FUTURE_RESEARCH §0](docs/FUTURE_RESEARCH.md#0-v010-alpha-之後的研究工作總覽)：**真人使用者測試**、**獨立資料集**、**AI 模型整合**、**正式企業聯防**、**進階密碼學**。
-
-## Future Roadmap
-
-以下是**規劃，不是成果**。標為 Planned／Future Research 的項目都還沒有實作，也沒有實驗數據。逐項狀態與近／中／長期時程見 [ROADMAP](docs/ROADMAP.md) §3。
-
-狀態標籤：**Implemented**（已實作、有測試）｜**Experimental**（原型或基準，只在模擬／有限資料驗證，或結果為負面）｜**Planned**｜**Future Research**｜**Pending External Validation**（需要真人、真實企業、合作組織或尚未公布的資料）。
-
-| 主題 | 目前已有 | 接下來 |
-|---|---|---|
-| **A. Unknown Threat & Phishing Detection** | 165 涉詐網域真實情資、已知網域瀏覽器內封鎖（Implemented）；網址啟發式開發集召回 0.10%（Experimental，負面結果） | 165 時間保留集（Pending External Validation）；RDAP／DNS／TLS、URL 分類、視覺仿冒、繁中語意分析（Future Research）；情資數位簽章（Planned） |
-| **B. AI Security & Data Loss Prevention** | AI Privacy Shield 本機偵測與遮罩、Skill／MCP 靜態稽核、企業自訂規則（Implemented）；AgentDojo 靜態基準 24.0%（Experimental） | 傳送前確認、附件分析（Planned）；Context-aware DLP、本地 PII 模型、語意型注入偵測、Agent Runtime Security、MCP 工具呼叫授權（Future Research） |
-| **C. Evidence-grounded AI & RAG** | 確定性範本＋輸出驗證、引用式檢索、Human-in-the-loop（Implemented）；KEV／EPSS fixture（Experimental） | 選用式 LLM Provider、Local LLM、ATT&CK 對應（Planned）；混合檢索、生成式 RAG、知識圖譜（Future Research）；一律以範本為 Baseline 做對照實驗 |
-| **D. SME Adoption & Security Operations** | 一鍵部署與 `/setup`、總覽頁簡易模式、改善任務與驗證、TOTP（Implemented） | 全站簡易／專業雙模式、排程掃描、報告匯出、通知、Gmail／Outlook／LINE、SSO／Passkey、備份（Planned）；Chrome Web Store（Pending External Validation） |
-| **E. Privacy-Preserving Collaborative Defense** | n-of-n 加法秘密分享，**單機多容器模擬**（Experimental；不是真正的跨企業聯防） | mTLS、門檻式分享（Planned）；差分隱私、同態加密、可驗證秘密分享、零知識證明、投毒與串通防禦（Future Research，候選方法，不要求全部實作）；跨組織部署（Pending External Validation） |
-| **F. Cyber Deception** | 尚未實作 | Honeytoken、Honeyfile、誘餌資料庫、AI 合成誘餌、協同 honeypot（Future Research，只在隔離的 Security Lab 與合成資料） |
-| **G. Self-Security & Trustworthiness** | 自我稽核 6 輪、稽核紀錄外部錨定、安全回歸測試（Implemented） | SBOM、Signed Release、Signed Intelligence Feed、CI、fuzz／property-based 測試、漏洞通報政策（Planned）；獨立第三方稽核（Pending External Validation） |
-| **H. Empirical Evaluation** | 165 開發集、AgentDojo、H2／H4 合成資料、H5／H6 模擬（Experimental） | pii-bench-zh、MCPSecBench（Planned）；繁中獨立保留集、獨立標註、使用者測試、真實企業與聯防、成本效益（Pending External Validation） |
-
-### Future UX Vision
-
-**One Security Platform, Two Levels of Understanding.** 目前只有總覽頁有簡易／專業模式；未來規劃把雙模式擴大到發現事項、改善任務、事件、掃描、情資、AI Security、聯防、報告與設定。兩種模式共用相同資料與安全控制，只改變呈現方式，切換模式不改變權限。**Planned，尚未實作、未經真人驗證**；設計規劃見 [DUAL_MODE_UX_DESIGN](docs/DUAL_MODE_UX_DESIGN.md)（ROADMAP D13）。
-
-## Potential Research Directions
-
-四條**候選**碩士研究方向。**尚未經文獻回顧確認具有學術原創性**，實際題目會依指導教授與實驗室方向調整。每條的研究問題、現有技術基礎、未解決限制與評估方法見 [FUTURE_RESEARCH §3](docs/FUTURE_RESEARCH.md#3-候選碩士研究方向potential-masters-research-directions)。
-
-1. **Privacy-aware Unknown Phishing Threat Detection**：不依賴黑名單、不送出瀏覽紀錄，辨識尚未被通報的詐騙網站。
-2. **Evidence-grounded AI Agent Security**：以可追溯證據做提示注入與工具濫用的偵測與授權，並量測受控 Agent 的實際攻擊成功率。
-3. **Privacy-Preserving Collaborative Cyber Defense**：多家中小企業只分享威脅統計時，掉線容忍、隱私與偵測早期性的取捨。
-4. **AI-assisted Cyber Deception**：以 AI 生成的誘餌取得低誤報的異常存取訊號，並在隔離的 Security Lab 量測可信度、誤報與成本。

@@ -1,0 +1,226 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "隱私保護協同防禦（Experimental・單機模擬）",
+    "locale": "zh-TW",
+    "output": "docs/diagrams/html/04-privacy-preserving-collaborative-defense.html",
+    "visual_preset": "blueprint",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Dashboard 聯防頁",
+      "sublabel": "合成／示範租戶才可發起",
+      "pos": [
+        640,
+        40
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "實驗性",
+      "explanation": "程式位置：backend/app/routers/federation.py"
+    },
+    {
+      "id": "companies",
+      "type": "backend",
+      "label": "模擬企業 ×N",
+      "sublabel": "合成租戶本機計數",
+      "pos": [
+        40,
+        230
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "實驗性・合成資料",
+      "explanation": "程式位置：backend/app/federation/coordinator.py（client_submit）"
+    },
+    {
+      "id": "n1",
+      "type": "cloud",
+      "label": "Aggregator Node A",
+      "sublabel": "只收 share_1，算局部和",
+      "pos": [
+        340,
+        40
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "實驗性・單機模擬",
+      "explanation": "程式位置：backend/app/federation/node.py"
+    },
+    {
+      "id": "n2",
+      "type": "cloud",
+      "label": "Aggregator Node B",
+      "sublabel": "只收 share_2，算局部和",
+      "pos": [
+        340,
+        230
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "實驗性・單機模擬",
+      "explanation": "程式位置：backend/app/federation/node.py"
+    },
+    {
+      "id": "n3",
+      "type": "cloud",
+      "label": "Aggregator Node C",
+      "sublabel": "只收 share_3，算局部和",
+      "pos": [
+        340,
+        420
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "實驗性・單機模擬",
+      "explanation": "程式位置：backend/app/federation/node.py"
+    },
+    {
+      "id": "coord",
+      "type": "backend",
+      "label": "協調者 Coordinator",
+      "sublabel": "open／finalize_round",
+      "pos": [
+        640,
+        230
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "實驗性",
+      "explanation": "程式位置：backend/app/federation/coordinator.py"
+    },
+    {
+      "id": "result",
+      "type": "frontend",
+      "label": "聚合威脅統計",
+      "sublabel": "類別總數・受影響企業數",
+      "pos": [
+        940,
+        230
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "實驗性",
+      "explanation": "程式位置：backend/app/federation/coordinator.py（finalize_round）、backend/app/federation/sharing.py（reconstruct_vector）"
+    },
+    {
+      "id": "feedback",
+      "type": "backend",
+      "label": "排序回饋",
+      "sublabel": "權重上限（ADR-013）",
+      "pos": [
+        940,
+        420
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "實驗性",
+      "explanation": "程式位置：backend/app/risk.py"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "同一主機（模擬信任域，非跨企業部署）",
+      "wraps": [
+        "ui",
+        "companies",
+        "n1",
+        "n2",
+        "n3",
+        "coord",
+        "result",
+        "feedback"
+      ],
+      "pad": 22
+    },
+    {
+      "kind": "security-group",
+      "label": "federation 網路",
+      "wraps": [
+        "n1",
+        "n2",
+        "n3"
+      ],
+      "pad": 12
+    }
+  ],
+  "connections": [
+    {
+      "from": "ui",
+      "to": "coord",
+      "label": "發起回合"
+    },
+    {
+      "from": "companies",
+      "to": "n1",
+      "label": "share_1",
+      "variant": "security"
+    },
+    {
+      "from": "companies",
+      "to": "n2",
+      "label": "share_2",
+      "variant": "security"
+    },
+    {
+      "from": "companies",
+      "to": "n3",
+      "label": "share_3",
+      "variant": "security"
+    },
+    {
+      "from": "n1",
+      "to": "coord",
+      "label": "a_1"
+    },
+    {
+      "from": "n2",
+      "to": "coord",
+      "label": "a_2"
+    },
+    {
+      "from": "n3",
+      "to": "coord",
+      "label": "a_3"
+    },
+    {
+      "from": "coord",
+      "to": "result",
+      "label": "總和（≥ k_min）",
+      "variant": "emphasis"
+    },
+    {
+      "from": "result",
+      "to": "feedback",
+      "label": "本租戶旗標"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "title": "04 隱私保護協同防禦 Privacy-Preserving Collaborative Defense",
+  "subtitle": "n-of-n 加法秘密分享＋安全聚合的研究原型。全部元件在同一主機：模擬企業、模擬信任域，不是真正的跨企業聯防",
+  "status": "experimental",
+  "panels": [
+    {
+      "title": "協定（ADR-012）",
+      "items": [
+        "每家企業把類別計數 x 切成 m=3 份：share_j 隨機，末份 (x − Σ) mod q",
+        "q = 2^61 − 1，啟動時檢查 N·B < q；另加「計數 > 0」指示位元求受影響企業數",
+        "節點只回傳局部和 a_j；協調者重建總和，參與數 ≥ k_min 才發布",
+        "任一份額缺失、逾時或重複即整輪中止"
+      ]
+    },
+    {
+      "title": "安全假設與限制",
+      "items": [
+        "半誠實、節點互不串通；節點全部串通即可還原",
+        "N−1 方串通可推得剩餘一方；總計數本身仍可能洩漏資訊",
+        "共用 bearer token、無 mTLS；不防投毒；不具差分隱私",
+        "UI 回合只允許合成／示範租戶；回饋只標記呼叫者自己的租戶"
+      ]
+    },
+    {
+      "title": "依據",
+      "items": [
+        "ADR-012、013、021；THREAT_MODEL T17–T20",
+        "docker-compose.yml node-a／b／c"
+      ]
+    }
+  ],
+  "sources": "backend/app/federation/sharing.py、coordinator.py、node.py、routers/federation.py、docker-compose.yml",
+  "revision": "0f5b741",
+  "date": "2026-11-30"
+}

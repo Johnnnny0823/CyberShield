@@ -1,0 +1,339 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "威脅情資管線（165 涉詐網域，ADR-038／040）",
+    "locale": "zh-TW",
+    "output": "docs/diagrams/html/06-threat-intelligence-pipeline.html",
+    "visual_preset": "blueprint",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "src",
+      "type": "external",
+      "label": "165 涉詐網域",
+      "sublabel": "data.gov.tw 176455・每月",
+      "pos": [
+        40,
+        50
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "imp",
+      "type": "backend",
+      "label": "Import",
+      "sublabel": "intel-refresh（管理者）",
+      "pos": [
+        340,
+        50
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：backend/app/intel_feeds.py（import_tw165）、backend/app/cli.py"
+    },
+    {
+      "id": "norm",
+      "type": "backend",
+      "label": "Normalization",
+      "sublabel": "小寫・去 scheme／www／路徑",
+      "pos": [
+        640,
+        50
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：backend/app/intel_feeds.py（_clean_domain）"
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "intel_feeds／domains",
+      "sublabel": "整份取代・檔案 SHA-256",
+      "pos": [
+        940,
+        50
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：backend/migrations/versions/0011_intel_feeds.py、backend/app/intel_feeds.py"
+    },
+    {
+      "id": "enrich",
+      "type": "backend",
+      "label": "後端訊息分析",
+      "sublabel": "命中 INTEL-TW165-DOMAIN",
+      "pos": [
+        640,
+        230
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：backend/app/intel_feeds.py（enrich、feed_status）"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Intel API",
+      "sublabel": "GET intel-bundle・ETag",
+      "pos": [
+        940,
+        230
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：backend/app/routers/browser.py（intel_bundle）"
+    },
+    {
+      "id": "ext",
+      "type": "database",
+      "label": "本機清單副本",
+      "sublabel": "驗證數量＋SHA-256",
+      "pos": [
+        640,
+        410
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：extension/src/lib/intel.ts、extension/src/background.ts（syncIntel）"
+    },
+    {
+      "id": "match",
+      "type": "frontend",
+      "label": "按需本機比對",
+      "sublabel": "按「分析此頁」才比對",
+      "pos": [
+        340,
+        410
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：extension/src/lib/intel.ts"
+    },
+    {
+      "id": "dnr",
+      "type": "security",
+      "label": "DNR 自動封鎖",
+      "sublabel": "1,000 網域／規則",
+      "pos": [
+        340,
+        590
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作・預設關閉",
+      "explanation": "程式位置：extension/src/lib/intel.ts、extension/src/options.ts"
+    },
+    {
+      "id": "stale",
+      "type": "security",
+      "label": "過期處理",
+      "sublabel": "> 45 天：顯示已過期",
+      "pos": [
+        640,
+        590
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：extension/src/lib/intel.ts、backend/app/intel_feeds.py"
+    },
+    {
+      "id": "page",
+      "type": "external",
+      "label": "網頁／訊息",
+      "sublabel": "使用者觸發分析",
+      "pos": [
+        40,
+        790
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "heur",
+      "type": "security",
+      "label": "網址啟發式＋頁面規則",
+      "sublabel": "仿冒・可疑 TLD・DOM",
+      "pos": [
+        340,
+        790
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：backend/app/analyzers/message_url.py、extension/src/lib/url.ts、page.ts"
+    },
+    {
+      "id": "res",
+      "type": "frontend",
+      "label": "風險提示",
+      "sublabel": "未命中 ≠ 安全",
+      "pos": [
+        640,
+        790
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "A. 已知網域比對 Known-domain matching（只涵蓋已列入 165 清單的網域）",
+      "wraps": [
+        "imp",
+        "norm",
+        "store",
+        "enrich",
+        "api",
+        "ext",
+        "match",
+        "dnr",
+        "stale"
+      ],
+      "pad": 24
+    },
+    {
+      "kind": "security-group",
+      "label": "伺服器：PostgreSQL／FastAPI",
+      "wraps": [
+        "imp",
+        "norm",
+        "store",
+        "enrich",
+        "api"
+      ],
+      "pad": 12
+    },
+    {
+      "kind": "security-group",
+      "label": "瀏覽器擴充功能（本機）",
+      "wraps": [
+        "ext",
+        "match",
+        "dnr",
+        "stale"
+      ],
+      "pad": 12
+    },
+    {
+      "kind": "region",
+      "label": "B. 未知威脅偵測 Unknown-threat detection（不使用 165 清單）",
+      "wraps": [
+        "heur",
+        "res"
+      ],
+      "pad": 24
+    }
+  ],
+  "connections": [
+    {
+      "from": "src",
+      "to": "imp",
+      "label": "CSV（HTTPS）",
+      "variant": "dashed",
+      "labelAt": [
+        273,
+        75
+      ]
+    },
+    {
+      "from": "imp",
+      "to": "norm",
+      "label": "欄位檢查"
+    },
+    {
+      "from": "norm",
+      "to": "store",
+      "label": "整份取代",
+      "variant": "emphasis"
+    },
+    {
+      "from": "store",
+      "to": "enrich",
+      "label": "唯讀查詢"
+    },
+    {
+      "from": "store",
+      "to": "api",
+      "label": "排序清單",
+      "variant": "emphasis"
+    },
+    {
+      "from": "api",
+      "to": "ext",
+      "label": "sha256＋數量／304",
+      "variant": "security"
+    },
+    {
+      "from": "ext",
+      "to": "match",
+      "label": "本機比對"
+    },
+    {
+      "from": "ext",
+      "to": "dnr",
+      "label": "使用者同意後",
+      "variant": "dashed"
+    },
+    {
+      "from": "ext",
+      "to": "stale",
+      "label": "期別"
+    },
+    {
+      "from": "page",
+      "to": "heur",
+      "label": "URL／DOM"
+    },
+    {
+      "from": "heur",
+      "to": "res",
+      "label": "規則命中"
+    }
+  ]
+}

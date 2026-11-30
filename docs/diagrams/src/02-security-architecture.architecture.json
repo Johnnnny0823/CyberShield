@@ -1,0 +1,350 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "CyberShield AI 安全架構（Security Architecture）",
+    "locale": "zh-TW",
+    "output": "docs/diagrams/html/02-security-architecture.html",
+    "visual_preset": "blueprint",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "external",
+      "label": "瀏覽器 Dashboard 頁面",
+      "sublabel": "CSP nonce・frame-ancestors",
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：frontend/src/proxy.ts"
+    },
+    {
+      "id": "ext",
+      "type": "frontend",
+      "label": "Chrome Extension",
+      "sublabel": "裝置權杖存於 storage",
+      "pos": [
+        40,
+        230
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：extension/src/background.ts"
+    },
+    {
+      "id": "tls",
+      "type": "external",
+      "label": "TLS 反向代理",
+      "sublabel": "目前未部署；本機 HTTP",
+      "pos": [
+        340,
+        40
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "規劃中"
+    },
+    {
+      "id": "next",
+      "type": "frontend",
+      "label": "Next.js 伺服器",
+      "sublabel": "每請求 CSP nonce・rewrite",
+      "pos": [
+        640,
+        40
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：frontend/src/proxy.ts"
+    },
+    {
+      "id": "secrets",
+      "type": "security",
+      "label": "Secrets 管理",
+      "sublabel": ".env→環境變數（明文 K4）",
+      "pos": [
+        940,
+        40
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "部分實作",
+      "explanation": "程式位置：docker-compose.yml、backend/app/config.py"
+    },
+    {
+      "id": "devtoken",
+      "type": "security",
+      "label": "裝置權杖驗證",
+      "sublabel": "只寫・雜湊・可撤銷・限流",
+      "pos": [
+        340,
+        230
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：backend/app/routers/browser.py"
+    },
+    {
+      "id": "authn",
+      "type": "security",
+      "label": "AuthN＋CSRF",
+      "sublabel": "argon2id・session・TOTP",
+      "pos": [
+        640,
+        230
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：backend/app/security.py、backend/app/mfa.py、backend/app/routers/auth.py"
+    },
+    {
+      "id": "audit",
+      "type": "security",
+      "label": "稽核紀錄 Audit Log",
+      "sublabel": "雜湊鏈・advisory lock",
+      "pos": [
+        940,
+        230
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：backend/app/audit.py"
+    },
+    {
+      "id": "authz",
+      "type": "security",
+      "label": "AuthZ：RBAC",
+      "sublabel": "預設拒絕・TenantContext",
+      "pos": [
+        640,
+        420
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：backend/app/deps.py"
+    },
+    {
+      "id": "anchor",
+      "type": "external",
+      "label": "外部錨定檔",
+      "sublabel": "audit-anchor／verify",
+      "pos": [
+        940,
+        420
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作（需人工定期）",
+      "explanation": "程式位置：backend/app/cli.py"
+    },
+    {
+      "id": "worker",
+      "type": "security",
+      "label": "Security Worker",
+      "sublabel": "非 root・唯讀・cap_drop ALL",
+      "pos": [
+        340,
+        610
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：backend/app/worker.py、docker-compose.yml"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL RLS",
+      "sublabel": "app.tenant_id・app 角色",
+      "pos": [
+        640,
+        610
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "已實作",
+      "explanation": "程式位置：backend/migrations/versions/0002_rls_and_privileges.py、backend/app/db.py"
+    },
+    {
+      "id": "nodes",
+      "type": "cloud",
+      "label": "Federation Nodes",
+      "sublabel": "共用 bearer・無 mTLS",
+      "pos": [
+        940,
+        610
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "實驗性・單機模擬",
+      "explanation": "程式位置：backend/app/federation/node.py"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "信任邊界：使用者裝置（不可信輸入）",
+      "wraps": [
+        "browser",
+        "ext"
+      ],
+      "pad": 18
+    },
+    {
+      "kind": "region",
+      "label": "信任邊界：Docker 主機（應用信任域）",
+      "wraps": [
+        "tls",
+        "next",
+        "secrets",
+        "devtoken",
+        "authn",
+        "audit",
+        "authz",
+        "anchor",
+        "worker",
+        "db",
+        "nodes"
+      ],
+      "pad": 22
+    },
+    {
+      "kind": "security-group",
+      "label": "scan 網路：internal",
+      "wraps": [
+        "worker"
+      ],
+      "pad": 12
+    },
+    {
+      "kind": "security-group",
+      "label": "federation 網路",
+      "wraps": [
+        "nodes"
+      ],
+      "pad": 12
+    }
+  ],
+  "connections": [
+    {
+      "from": "browser",
+      "to": "tls",
+      "label": "HTTPS 規劃",
+      "variant": "dashed",
+      "labelAt": [
+        283,
+        65
+      ]
+    },
+    {
+      "from": "tls",
+      "to": "next",
+      "label": "轉送",
+      "variant": "dashed"
+    },
+    {
+      "from": "next",
+      "to": "authn",
+      "label": "同源 /api＋cookie",
+      "variant": "emphasis"
+    },
+    {
+      "from": "ext",
+      "to": "devtoken",
+      "label": "Bearer 權杖",
+      "variant": "security"
+    },
+    {
+      "from": "authn",
+      "to": "authz",
+      "label": "已驗證 session",
+      "variant": "emphasis"
+    },
+    {
+      "from": "devtoken",
+      "to": "authz",
+      "label": "browser:report"
+    },
+    {
+      "from": "authz",
+      "to": "db",
+      "label": "SET app.tenant_id",
+      "variant": "security"
+    },
+    {
+      "from": "authz",
+      "to": "audit",
+      "label": "稽核事件"
+    },
+    {
+      "from": "audit",
+      "to": "anchor",
+      "label": "鏈尾雜湊",
+      "variant": "dashed"
+    },
+    {
+      "from": "secrets",
+      "to": "authn",
+      "label": "環境變數"
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "label": "DEFINER 取件",
+      "labelAt": [
+        591,
+        635
+      ]
+    },
+    {
+      "from": "authz",
+      "to": "nodes",
+      "label": "份額（bearer）",
+      "variant": "security"
+    }
+  ]
+}
