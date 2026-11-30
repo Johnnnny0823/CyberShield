@@ -46,6 +46,12 @@
 
 完整清單與測試狀態見下方[功能狀態](#功能狀態)。
 
+### 沒有 CyberShield AI vs 有 CyberShield AI
+
+![沒有 CyberShield AI vs 有 CyberShield AI：中小企業日常資安工作的對照](docs/demo/without-vs-with.png)
+
+左欄是常見情境的示意，不是調查或量測結果；右欄只列 v0.1.3-alpha 已實作的功能。本系統不保證安全，限制見[已知限制](#已知限制)。圖片由 [`docs/demo/tools/without_vs_with.mjs`](docs/demo/tools/without_vs_with.mjs) 產生。
+
 ## 展示（Demo）
 
 [![CyberShield AI 展示影片（2:50，點擊下載 MP4）](docs/demo/demo-cover.png)](https://github.com/Johnnnny0823/CyberShield/releases/download/v0.1.3-alpha/cybershield-demo.mp4)
