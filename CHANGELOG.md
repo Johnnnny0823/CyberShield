@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### 開發流程（不影響產品行為）
+- 新增 GitHub Actions CI（`.github/workflows/ci.yml`）：後端 ruff／migration／pytest／pip-audit、前端 tsc／eslint／build／Playwright E2E、擴充功能 tsc／Vitest（含 SF-1～SF-6）／Chromium E2E；最小權限、Action 釘選 SHA、不使用 secret（ADR-042）。
+- 新增研究凍結檢查 `backend/scripts/check_research_freeze.py`（規則雜湊換行正規化、freeze tag 固定 commit `590787d` 驗證，ADR-043）與頁面載入量測腳本 `frontend/scripts/bench_page_load.mjs`。
+- CI 為部分安全檢查，尚非完整 DevSecOps（無 Docker image 建置驗證、SBOM、repository 秘密掃描）。
+- 評估後保留 ESLint 與 Next.js，不採用 Oxlint／Oxfmt、不做 Vite PoC（`docs/ENGINEERING_MODERNIZATION.md`）。
+
 ## [v0.1.3-alpha] — 2026-11-30 — Reliability & Usability Maintenance Release
 
 驗收紀錄見 `docs/RELEASE_ACCEPTANCE_v0.1.3-alpha.md`。

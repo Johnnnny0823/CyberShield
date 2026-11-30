@@ -263,3 +263,23 @@
   - 簡易模式每一類可一鍵替尚無任務的發現事項建立改善任務（`POST /api/dashboard/simple/groups/{key}/tasks`，冪等）。
 - **沒有降低的要求**：多管理者企業的第二人確認、可重新掃描項目只能由重新掃描驗證、手動設「已修補」被拒，全部不變。
 - **後果**：自我確認不是獨立驗證，只是讓單人企業能留下有冷卻期的紀錄；到期是在讀取時處理，沒有背景排程或通知。
+
+### ADR-042 採用 GitHub Actions CI；保留 ESLint 與 Next.js，不採用 Oxlint／Oxfmt、不做 Vite PoC — Accepted（2026-11-30）
+- **背景**：ROADMAP I1–I4 要求先量測再決定工具鏈與框架；專案沒有 CI（G3）。證據見 [`ENGINEERING_MODERNIZATION.md`](ENGINEERING_MODERNIZATION.md)。
+- **決策**：
+  - **CI**：`.github/workflows/ci.yml` 三個 job（後端、前端、擴充功能）只執行既有檢查與測試；權限 `contents: read`、Action 釘選 commit SHA、每個 job 獨立的 PostgreSQL 服務容器、不使用 repository secret。新增唯讀的研究凍結檢查 `backend/scripts/check_research_freeze.py`。
+  - **Lint**：保留 ESLint。Oxlint 快約 70 倍（0.2 秒 vs 14.5 秒），但不支援 2 條現用規則、React Compiler 規則判準不同；省下的時間對 CI 沒有實質影響。
+  - **格式化**：不採用 Oxfmt（會產生約 2,900 行純格式變動，沒有對應問題）。
+  - **框架**：保留 Next.js，不做 Vite PoC。localhost 量測（載入約 0.1 秒、建置 8 秒、RAM 87 MiB）**沒有觀察到迫切的效能瓶頸**；這不代表已證明 Next.js 比 Vite 快（沒有 Vite 數字）。遷移須重做 CSP nonce 與同源 API 代理並重新做安全驗收。
+- **沒有降低的要求**：CSP nonce、安全標頭、CSRF、RBAC、RLS、稽核、擴充功能安全控制、HOLDOUT_FREEZE 與凍結資料集全部不變；沒有產品程式碼變更。
+- **後果**：目前是 CI 加上部分安全檢查（ruff `S` 規則、pip-audit、npm audit、研究凍結檢查），**還不是完整的 DevSecOps**：CI 不建置或驗證 Docker image、不跑堆疊模式 E2E 與容器內掃描器（仍在發布檢查表），沒有 SBOM，也沒有 repository 秘密掃描。換行問題見 ADR-043。重新評估條件：出現具體的建置時間、部署形式或資源限制問題時，以 ENGINEERING_MODERNIZATION §4 為基準另做有範圍的 PoC。
+
+### ADR-043 研究凍結雜湊的換行差異：CI 以正規化比對，holdout.py 與凍結紀錄不變 — Accepted（2026-11-30）
+- **背景**：保留集凍結值 `rules_version = 70b2c99eeeb931ef`（`external_registry.json` 的 `holdout_freeze`、`HOLDOUT_FREEZE.md`）是 2026-11-29 在 Windows 工作區 `D:\CyberSC` 計算，該工作區的規則檔為 **CRLF**。`.gitattributes` 設 `* text=auto eol=lf`，git 內存與全新 checkout 都是 **LF**。
+- **跨平台差異（已實測）**：同一份規則在全新 clone 或 Linux 上算出 `794f02bff4035b2d`；把凍結 commit 上的規則檔轉成 CRLF 後恰為 `70b2c99eeeb931ef`。**規則內容相同，只有換行位元組不同。**
+- **目前限制**：`holdout.py` 直接對工作區位元組計算雜湊，所以只有在檔案為 CRLF 的工作區（目前的 `D:\CyberSC`）才會接受凍結版本；在全新 clone、Linux 或 CI 上會以「規則與凍結版本不同」拒絕執行保留集評估。HOLDOUT_FREEZE §3「從 tag 取出凍結版本」若在全新 clone 執行，也會遇到同一問題。
+- **決策**：
+  - **不修改** `holdout.py`、`HOLDOUT_FREEZE.md`、`external_registry.json`、凍結規則、`fixtures/` 或既有研究結果；凍結值維持 `70b2c99eeeb931ef`。
+  - CI 的 `backend/scripts/check_research_freeze.py` 把規則檔換行正規化為 CRLF 後再計算雜湊（因此在任何作業系統都比對同一份**內容**）；v1 資料集正規化為 LF 後比較內容。兩者都是**內容比對，不是逐位元組比對**工作區檔案。
+  - 另以固定 commit 驗證：tag `v0.1.0-alpha`（annotated tag `2317374`）必須解析到 `590787d7bc6cab7f0a125a50c95e751c52aa3c05`，凍結內容從該 commit 讀取，不只依賴可移動的 tag。
+- **後果**：保留集資料公布後，應在 `D:\CyberSC`（CRLF 工作區）依 HOLDOUT_FREEZE 執行；若要在其他環境執行或修改 `holdout.py` 的雜湊方式，須另立 ADR，且不得在看過保留集結果後決定。實測：乾淨 worktree 與全新 clone 皆通過；在丟棄式 clone 移動 tag、竄改規則或資料集一個字元皆失敗。

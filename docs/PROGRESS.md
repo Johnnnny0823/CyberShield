@@ -2,6 +2,37 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-30 — 工程現代化評估（ROADMAP I1–I4，分支 `chore/engineering-modernization`）
+
+**範圍**：只動 CI、測試設定、量測腳本與文件；產品程式碼、`fixtures/`、HOLDOUT_FREEZE 與 tag 都沒變。細節與數字見 [ENGINEERING_MODERNIZATION](ENGINEERING_MODERNIZATION.md)、ADR-042。
+
+**做了什麼**
+- 新增 `.github/workflows/ci.yml`（後端、前端、擴充功能三個 job）與 `backend/scripts/check_research_freeze.py`。
+- `frontend/playwright.config.ts`：`CS_E2E_PREBUILT=1` 時跳過 `next build`（CI 只建置一次）；未設定時行為不變。
+- 新增 `frontend/scripts/bench_page_load.mjs`（唯讀頁面載入量測）。
+- 評估 Oxlint／Oxfmt 與 React＋Vite：都不採用（ADR-042）。
+
+**測試**
+
+| 指令 | 結果 |
+|---|---|
+| GitHub Actions run 46400991298（commit `294aace`，ubuntu-24.04） | 三個 job 全部通過：pytest 277 passed、1 skipped（Windows PowerShell 測試）；前端 Playwright 19 passed；擴充功能 Vitest 96 passed、Chromium E2E 30 passed；ruff、tsc、eslint 通過；pip-audit／npm audit 0 |
+| 本機 worktree：`ruff check`、`ruff format --check`、前端 `tsc`／`eslint`、擴充功能 `tsc`／`vitest run` | 全部通過；Vitest 96 passed |
+| `uv run python scripts/check_research_freeze.py` | OK（`70b2c99eeeb931ef`）；在臨時 worktree 竄改 `brands.json` 一個位元組 → 失敗（exit 1） |
+| `node scripts/bench_page_load.mjs`（Docker 堆疊，兩次） | 各路由 load 中位數 94–130 ms，皆帶 nonce CSP |
+
+**已知問題**
+- 凍結的 `rules_version` 是對 Windows CRLF 位元組計算，全新 clone 或 Linux 上 `holdout.py` 會算出 `794f02bff4035b2d` 而拒絕執行（內容相同，已驗證）。未修改，待作者決定（ENGINEERING_MODERNIZATION §2.1）。
+- CI 不含 Docker image 建置、堆疊模式 E2E、容器內掃描器與 repo 秘密掃描。
+
+**合併前一致性修正（作者審查後）**
+- 新增 ADR-043：記錄凍結雜湊 `70b2c99eeeb931ef`（CRLF）與全新 checkout `794f02bff4035b2d`（LF）的差異、CI 正規化方式與 `holdout.py` 目前限制；`holdout.py`、HOLDOUT_FREEZE、凍結規則與 fixtures 未修改。
+- 凍結檢查加入固定 commit 驗證：tag `v0.1.0-alpha` 必須解析到 `590787d7bc6cab7f0a125a50c95e751c52aa3c05`，凍結內容從該 commit 讀取。實測：乾淨 worktree、全新 clone → OK；丟棄式 clone 移動 tag → 失敗；資料集多一個字元 → 失敗。
+- 文件措辭：資料集是換行正規化後的內容比對；CI 只是部分安全檢查、非完整 DevSecOps；Next.js 結論改為「未觀察到迫切瓶頸」，不宣稱比 Vite 快。
+- 作者核對第二次 CI run 46402517199 通過。
+
+**下一步**：負載下的資源量測（I2）、Docker 建置驗證、SBOM、秘密掃描列於 ROADMAP，功能凍結期間不實作。
+
 ## 2026-11-30 — UI/UX 審查第二輪：必要錯誤修正與局部 UX 強化
 
 **範圍**
