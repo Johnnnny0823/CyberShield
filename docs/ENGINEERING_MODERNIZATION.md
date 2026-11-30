@@ -1,16 +1,17 @@
 # 工程現代化評估（ROADMAP I1–I4，2026-11-30）
 
-> 範圍：開發體驗、CI 與工具鏈。**沒有新增產品功能、沒有改產品程式碼**（`backend/app`、`frontend/src`、`extension/src` 與 `fixtures/` 與 `main` 相同），沒有改 HOLDOUT_FREEZE、沒有移動或新增 tag。決策見 [ADR-042](DECISIONS.md)。
+> 範圍：開發體驗、CI 與工具鏈。**沒有新增產品功能、沒有改產品程式碼**（`backend/app`、`frontend/src`、`extension/src` 與 `fixtures/` 與 `main` 相同），沒有改 HOLDOUT_FREEZE、沒有移動或新增 tag。決策見 [ADR-042](DECISIONS.md)（換行問題見 ADR-043）。
+> **涵蓋範圍**：目前完成的是 CI 與**部分**安全檢查（ruff `S` 規則、pip-audit、npm audit、研究凍結檢查）。**尚未**具備完整 DevSecOps：沒有 Docker image 建置驗證、沒有 SBOM、沒有 repository 秘密掃描。
 > 原則：先量測、再決定；目前做法可用且替代方案沒有可量測的好處時，保留現狀。
 
 ## 1. 結論
 
 | 項目 | 決定 | 依據（本文各節） |
 |---|---|---|
-| GitHub Actions CI（I4） | **採用** | 第一次真實執行即全部通過，約 2 分鐘（§2） |
+| GitHub Actions CI（I4） | **採用**（CI＋部分安全檢查，不是完整 DevSecOps） | 第一次真實執行即全部通過，約 2 分鐘（§2） |
 | Oxlint 取代 ESLint（I3） | **不採用**，保留 ESLint | 快 70 倍但 ESLint 暖機只要 14.5 秒；React Compiler 規則行為不同；2 條規則不支援（§3.1） |
 | Oxfmt（I3） | **不採用** | 會改寫 46 個檔案、約 2,900 行，純格式變動，沒有觀察到格式不一致造成的問題（§3.2） |
-| React＋Vite 取代 Next.js（I1） | **不遷移，也不做 PoC** | 量測沒有顯示效能或維護問題（§4）；遷移要重做 CSP nonce 與同源 API 代理 |
+| React＋Vite 取代 Next.js（I1） | **不遷移，也不做 PoC** | localhost 量測沒有觀察到迫切的效能瓶頸（§4），但**沒有證明 Next.js 比 Vite 快**；遷移要重做 CSP nonce 與同源 API 代理 |
 | 資源量測基準（I2） | **完成** | §4 的數字與可重跑腳本 |
 
 ## 2. CI（`.github/workflows/ci.yml`）
@@ -26,7 +27,7 @@
 - **權限**：workflow 層級只有 `contents: read`；checkout 設 `persist-credentials: false`。
 - **第三方 Action 釘選到完整 commit SHA**（註解標版本）：checkout v7.0.1、setup-node v7.1.0、setup-uv v10.4.0、upload-artifact v7.0.2。SHA 由 GitHub API 從官方 repo 的 tag 取得，皆為輕量 tag 直接指向 commit。
 - **避免重複**：沒有 matrix；前端只建置一次（`CS_E2E_PREBUILT=1` 讓 Playwright 跳過自己的 `next build`，預設行為不變）；npm 與 uv 依 lockfile 快取。
-- **研究凍結檢查** `backend/scripts/check_research_freeze.py`（唯讀、不連網、不碰資料庫）：規則檔雜湊＝registry 的 `holdout_freeze.rules_version`＝`HOLDOUT_FREEZE.md` 記載值＝tag `v0.1.0-alpha` 上的規則檔雜湊；兩個 v1 資料集與 tag 內容相同。實測竄改一個位元組即失敗。
+- **研究凍結檢查** `backend/scripts/check_research_freeze.py`（唯讀、不連網、不碰資料庫）：規則檔雜湊（換行正規化為 CRLF 後）＝registry 的 `holdout_freeze.rules_version`＝`HOLDOUT_FREEZE.md` 記載值；tag `v0.1.0-alpha` 必須解析到固定 commit `590787d7bc6cab7f0a125a50c95e751c52aa3c05`，凍結內容從該 commit 讀取；兩個 v1 資料集在**換行正規化後內容相同**（不是逐位元組比對工作區檔案）。實測：竄改規則或資料集一個字元、在丟棄式 clone 移動 tag，皆失敗。
 
 **真實執行結果**（run [46400991298](https://github.com/Johnnnny0823/CyberShield/actions/runs/46400991298)，commit `294aace`，2026-11-30）：
 
@@ -39,7 +40,7 @@
 **限制（沒有假裝涵蓋）**
 - `test_setup_scripts.py` 的 Windows PowerShell 測試在 Linux runner 上 skip（Windows 本機則是另一項 POSIX sh 測試 skip）；`setup.ps1` 仍只在本機驗證。
 - CI **不建置 Docker image、不跑 docker compose 堆疊模式的 E2E**，也不跑 worker 容器內的掃描器（Semgrep、Gitleaks、OSV、Trivy）；這些仍依發布檢查表在本機執行。
-- ROADMAP I4 提到的**秘密掃描**目前專案沒有既有的 repo 掃描流程，CI 沒有新增，列為後續。
+- ROADMAP I4 提到的**秘密掃描**目前專案沒有既有的 repo 掃描流程，CI 沒有新增，列為後續；也沒有產生 SBOM。
 - `npm audit` 以 high 為門檻，moderate／low 不會讓 CI 失敗（目前三者皆為 0）。
 - 兩個 job 共用同一個 uv 快取鍵，後完成的 job 會顯示 "Unable to reserve cache"，只是警告。
 
@@ -48,7 +49,7 @@
 凍結值 `70b2c99eeeb931ef` 是對 **Windows 工作區（CRLF）** 的位元組計算的；git 內存為 LF（`.gitattributes` `eol=lf`），所以**全新 clone 或 Linux 上**的同一份規則會算出 `794f02bff4035b2d`，`holdout.py` 會拒絕執行。已驗證：把 tag 上的規則檔換成 CRLF 後雜湊恰為 `70b2c99eeeb931ef`，**規則內容沒有變**。
 
 - CI 檢查改用「換行正規化為 CRLF 後」比對，因此在任何作業系統都檢查同一份內容。
-- **沒有改** `holdout.py`、`external_registry.json` 或 `HOLDOUT_FREEZE.md`（凍結期間不得變更）。保留集公布後要在原本的 Windows 工作區（`D:\CyberSC`）執行，或由作者另立 ADR 決定如何處理換行，這是作者的決定。
+- **沒有改** `holdout.py`、`external_registry.json` 或 `HOLDOUT_FREEZE.md`（凍結期間不得變更）。完整紀錄與 `holdout.py` 目前的限制見 **ADR-043**：保留集公布後要在原本的 Windows 工作區（`D:\CyberSC`）執行；若要改變雜湊方式須另立 ADR。
 
 ## 3. Oxc 工具鏈評估（同一個 commit、同一台機器）
 
@@ -99,7 +100,7 @@
 
 **保留 Next.js，不做 Vite PoC。**
 
-- 量測沒有顯示需要解決的問題：載入約 0.1 秒、建置 8 秒、RAM 87 MiB。Vite 可能省下的是 Next.js 執行環境的數十 KB 與部分 RAM，對本機或區網部署的中小企業工具沒有實質差異。
+- 目前**沒有觀察到迫切的效能瓶頸**：localhost 上載入約 0.1 秒、建置 8 秒、RAM 87 MiB。這**不代表已證明 Next.js 比 Vite 快**——沒有做 Vite 量測，慢速網路、低階設備與負載下也都沒有量。Vite 可能省下 Next.js 執行環境的數十 KB 與部分 RAM，但在目前量測範圍內看不到需要它解決的問題。
 - 遷移成本落在安全面：同源 API 代理要改由另一個伺服器（如 nginx）提供；CSP 要改成靜態政策並重新驗證；`proxy.ts`、21 個畫面的路由、E2E 都要調整。這些都可以做到而不加入 `unsafe-inline`／`unsafe-eval`，但需要重新做安全驗收，換來的效益無法量測。
 - 依 PoC 規則，不拿精簡 Vite 示範與完整 Next.js 比較；因此沒有 Vite 數字，也不宣稱任何改善。
 - 若未來出現具體問題（例如必須部署成純靜態檔、或低記憶體設備），再以本文 §4 為基準做有範圍的 PoC 並另立 ADR。

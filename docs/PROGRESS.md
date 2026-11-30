@@ -25,7 +25,13 @@
 - 凍結的 `rules_version` 是對 Windows CRLF 位元組計算，全新 clone 或 Linux 上 `holdout.py` 會算出 `794f02bff4035b2d` 而拒絕執行（內容相同，已驗證）。未修改，待作者決定（ENGINEERING_MODERNIZATION §2.1）。
 - CI 不含 Docker image 建置、堆疊模式 E2E、容器內掃描器與 repo 秘密掃描。
 
-**下一步**：作者審查 PR 後決定是否合併；負載下的資源量測（I2）仍待做。
+**合併前一致性修正（作者審查後）**
+- 新增 ADR-043：記錄凍結雜湊 `70b2c99eeeb931ef`（CRLF）與全新 checkout `794f02bff4035b2d`（LF）的差異、CI 正規化方式與 `holdout.py` 目前限制；`holdout.py`、HOLDOUT_FREEZE、凍結規則與 fixtures 未修改。
+- 凍結檢查加入固定 commit 驗證：tag `v0.1.0-alpha` 必須解析到 `590787d7bc6cab7f0a125a50c95e751c52aa3c05`，凍結內容從該 commit 讀取。實測：乾淨 worktree、全新 clone → OK；丟棄式 clone 移動 tag → 失敗；資料集多一個字元 → 失敗。
+- 文件措辭：資料集是換行正規化後的內容比對；CI 只是部分安全檢查、非完整 DevSecOps；Next.js 結論改為「未觀察到迫切瓶頸」，不宣稱比 Vite 快。
+- 作者核對第二次 CI run 46402517199 通過。
+
+**下一步**：負載下的資源量測（I2）、Docker 建置驗證、SBOM、秘密掃描列於 ROADMAP，功能凍結期間不實作。
 
 ## 2026-11-30 — UI/UX 審查第二輪：必要錯誤修正與局部 UX 強化
 

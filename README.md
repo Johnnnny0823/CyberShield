@@ -168,7 +168,7 @@ flowchart LR
 | **F. Cyber Deception** | 尚未實作 | Honeytoken、Honeyfile、誘餌資料庫、AI 合成誘餌、協同 honeypot（Future Research，只在隔離的 Security Lab 與合成資料） |
 | **G. Self-Security & Trustworthiness** | 自我稽核 6 輪、稽核紀錄外部錨定、安全回歸測試、GitHub Actions CI（Implemented） | SBOM、Signed Release、Signed Intelligence Feed、repo 秘密掃描、fuzz／property-based 測試、漏洞通報政策（Planned）；獨立第三方稽核（Pending External Validation） |
 | **H. Empirical Evaluation** | 165 開發集、AgentDojo、H2／H4 合成資料、H5／H6 模擬（Experimental） | pii-bench-zh、MCPSecBench（Planned）；繁中獨立保留集、獨立標註、使用者測試、真實企業與聯防、成本效益（Pending External Validation） |
-| **I. Engineering Optimization & Developer Experience**（工程效能優化與開發品質） | Next.js Standalone 與 Docker 多階段建置、ESLint、TypeScript、自動化回歸測試（Implemented）；Impeccable UI/UX 審查與 v0.1.3-alpha 局部修正（Implemented，未修項目見 [UI/UX 審查](docs/UI_UX_REVIEW_2026-11-30.md) §6.2）；GitHub Actions CI、Next.js 資源與載入基準、Oxlint／Oxfmt 與 React＋Vite 評估（2026-11-30，結論：保留 ESLint 與 Next.js，見 [工程現代化評估](docs/ENGINEERING_MODERNIZATION.md)） | 負載下的 RAM／CPU 量測、repo 秘密掃描（Planned）；持續改善 UI/UX、響應式與無障礙品質（Planned） |
+| **I. Engineering Optimization & Developer Experience**（工程效能優化與開發品質） | Next.js Standalone 與 Docker 多階段建置、ESLint、TypeScript、自動化回歸測試（Implemented）；Impeccable UI/UX 審查與 v0.1.3-alpha 局部修正（Implemented，未修項目見 [UI/UX 審查](docs/UI_UX_REVIEW_2026-11-30.md) §6.2）；GitHub Actions CI、Next.js 資源與載入基準、Oxlint／Oxfmt 與 React＋Vite 評估（2026-11-30，結論：保留 ESLint 與 Next.js；localhost 量測未觀察到迫切效能瓶頸，未與 Vite 實測比較，見 [工程現代化評估](docs/ENGINEERING_MODERNIZATION.md)） | 完整 DevSecOps：Docker image 建置驗證、SBOM、repository 秘密掃描；負載下的 RAM／CPU 量測（Planned）；持續改善 UI/UX、響應式與無障礙品質（Planned） |
 
 ### Future UX Vision
 
@@ -304,7 +304,7 @@ cd extension; npm ci; npm run build
 
 ## 測試
 
-每個 pull request 與 `main` 的 push 都會由 [GitHub Actions CI](.github/workflows/ci.yml) 自動執行下表的 lint、型別、後端 pytest、前端獨立 E2E、擴充功能 Vitest 與 Chromium E2E、依賴稽核與研究凍結檢查（Docker 堆疊模式與冒煙測試仍在本機執行，見 [工程現代化評估](docs/ENGINEERING_MODERNIZATION.md) §2）。
+每個 pull request 與 `main` 的 push 都會由 [GitHub Actions CI](.github/workflows/ci.yml) 自動執行下表的 lint、型別、後端 pytest、前端獨立 E2E、擴充功能 Vitest 與 Chromium E2E、依賴稽核與研究凍結檢查（Docker 堆疊模式與冒煙測試仍在本機執行，見 [工程現代化評估](docs/ENGINEERING_MODERNIZATION.md) §2）。目前是 CI 加上**部分**安全檢查（ruff `S` 規則、pip-audit、npm audit、研究凍結檢查），**尚未**具備完整 DevSecOps：沒有 Docker image 建置驗證、SBOM 或 repository 秘密掃描。
 
 | 類型 | 指令 | 最近結果（2026-11-30，v0.1.0-alpha，詳見 PROGRESS） |
 |---|---|---|

@@ -38,7 +38,7 @@ CyberShield AI 以 **Cybersecurity Democratization（資安普及化）** 為核
 - ~~CI 自動回歸測試~~（2026-11-30 完成，ADR-042）；fuzz／property-based 測試、repo 秘密掃描（G3、G9、G10）。
 - 依 `USER_TEST_PLAN.md` 招募非資安背景使用者，做第一輪可用性測試（H8，需受試者）。
 - 補齊文獻：R2、R4、R5、R12、D2 全文核對。
-- I1–I4 已於 2026-11-30 評估（[ENGINEERING_MODERNIZATION](ENGINEERING_MODERNIZATION.md)、ADR-042）：採用 GitHub Actions CI，保留 ESLint 與 Next.js；負載下的資源量測仍待做；I5 的 Impeccable 審查與局部 UX 修正已於 v0.1.3-alpha 完成，未修項目依使用者測試再排。
+- I1–I4 已於 2026-11-30 評估（[ENGINEERING_MODERNIZATION](ENGINEERING_MODERNIZATION.md)、ADR-042）：採用 GitHub Actions CI（尚非完整 DevSecOps），保留 ESLint 與 Next.js；負載下的資源量測、Docker 建置驗證、SBOM、秘密掃描仍待做；I5 的 Impeccable 審查與局部 UX 修正已於 v0.1.3-alpha 完成，未修項目依使用者測試再排。
 
 ### 2.2 中期（6–18 個月）：研究化與小規模實證
 
@@ -184,7 +184,7 @@ CyberShield AI 以 **Cybersecurity Democratization（資安普及化）** 為核
 |---|---|---|---|---|
 | G1 | Independent Security Audit | Pending External Validation | 目前只有作者自我稽核 6 輪（`SELF_SECURITY_AUDIT.md`） | 長 |
 | G2 | Continuous Threat Modeling | Implemented（人工維護） | `THREAT_MODEL.md`，每個切片更新 | — |
-| G3 | Secure SDLC | Implemented（CI）／Planned（秘密掃描、映像檔建置） | GitHub Actions CI 每次 PR／main 自動跑 lint、型別、pytest、前端與擴充功能 E2E、依賴稽核與研究凍結檢查（ADR-042）；CI 不建置 Docker image、沒有 repo 秘密掃描 | 近 |
+| G3 | Secure SDLC | Implemented（CI＋部分安全檢查）／Planned（完整 DevSecOps） | GitHub Actions CI 每次 PR／main 自動跑 lint、型別、pytest、前端與擴充功能 E2E、依賴稽核與研究凍結檢查（ADR-042、ADR-043）。**尚未**有 Docker image 建置驗證、SBOM（G4）、repository 秘密掃描 | 近 |
 | G4 | SBOM | Planned | 未產生 | 近 |
 | G5 | Signed Release | Planned | git tag 未簽章 | 近 |
 | G6 | Signed Intelligence Feed | Planned | 同 A10 | 近 |
@@ -219,10 +219,10 @@ CyberShield AI 以 **Cybersecurity Democratization（資安普及化）** 為核
 
 | # | 項目 | 狀態 | 現況與評估方式 | 時程 |
 |---|---|---|---|---|
-| I1 | React＋Vite 與現有 Next.js 比較 | Evaluated — 保留 Next.js | 量測沒有顯示效能或維護問題（載入約 0.1 秒、建置 8 秒、RAM 87 MiB）；遷移須重做 CSP nonce 與同源 API 代理。**未做 Vite PoC、沒有 Vite 數字**；出現具體問題時再以 I2 基準做有範圍的 PoC 並另立 ADR | — |
+| I1 | React＋Vite 與現有 Next.js 比較 | Evaluated — 保留 Next.js | localhost 量測沒有觀察到迫切的效能瓶頸（載入約 0.1 秒、建置 8 秒、RAM 87 MiB），**不代表已證明 Next.js 比 Vite 快**；遷移須重做 CSP nonce 與同源 API 代理。**未做 Vite PoC、沒有 Vite 數字**；出現具體問題時再以 I2 基準做有範圍的 PoC 並另立 ADR | — |
 | I2 | 前端與容器資源量測基準 | Implemented（閒置）／Planned（負載下） | JS、image 大小、閒置 RAM、6 個路由載入時間（5 次冷快取中位數，localhost），腳本 `frontend/scripts/bench_page_load.mjs`。**負載下的 RAM／CPU 尚未量測** | 近（負載部分） |
 | I3 | Oxlint／Oxfmt 與 ESLint 比較 | Evaluated — 保留 ESLint，不採用 Oxfmt | Oxlint 快約 70 倍，但 2 條現用規則不支援、React Compiler 規則判準不同，對 CI 時間沒有實質影響；Oxfmt 會產生約 2,900 行純格式變動 | — |
-| I4 | GitHub Actions CI／DevSecOps | Implemented（秘密掃描：Planned） | `.github/workflows/ci.yml`：後端、前端、擴充功能三個 job，首次真實執行全部通過（run 46400991298）；最小權限、Action 釘選 SHA、不使用任何 secret、CI 專用資料庫。尚未包含 repo 秘密掃描與 Docker image 建置 | 近（秘密掃描） |
+| I4 | GitHub Actions CI／DevSecOps | CI：Implemented；完整 DevSecOps：Planned | `.github/workflows/ci.yml`：後端、前端、擴充功能三個 job，真實執行全部通過（run 46400991298、46402517199）；最小權限、Action 釘選 SHA、不使用任何 secret、CI 專用資料庫；部分安全檢查（ruff `S`、pip-audit、npm audit、研究凍結檢查）。**尚未**有 Docker image 建置驗證、SBOM、repository 秘密掃描 | 近（其餘 DevSecOps） |
 | I5 | Impeccable skill 的 UI 品質評估 | 審查與局部修正：Implemented（v0.1.3-alpha）；其餘：Planned | 已用 `pbakaus/impeccable` 的 critique／audit 完成設計審查（[UI_UX_REVIEW_2026-11-30](UI_UX_REVIEW_2026-11-30.md)）。作者核可後，在 v0.1.3-alpha 修正 P1-1～P1-4、P2-2、P2-3 與部分 P2-8，並以 axe＋五種寬度量測驗收（同文件 §6）。未修項目屬未來規劃：axe `region`／landmark、徽章對比、擴充功能 popup、P2-1、P2-4～P2-7、P3；沒有全站重新設計，也沒有真人或螢幕閱讀器測試 | 近（已完成部分）；其餘依 H8 使用者測試結果 |
 
 ## 4. 已完成的開發歷程（v0.1.0-alpha、v0.1.1-alpha）
