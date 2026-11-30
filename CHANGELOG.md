@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### 修正（介面）
+
+- Dashboard 簡易／專業切換鈕只在總覽頁顯示。原本每頁頂端都有切換鈕，但只有總覽會依模式改變，其他頁看起來像切換無效（`docs/PRODUCT_USABILITY_REVIEW.md` §2）。
+  - `cs_view_mode` 的記憶與預設（分析人員為專業、其他角色為簡易）不變；離開總覽再回來仍保留先前選擇。
+  - E2E `p0-flow.spec.ts` 新增回歸測試（桌機與手機版）。
+  - 沒有修改後端、安全控制、風險判定或凍結的保留集規則。
+- 全站簡易／專業雙模式列入 `docs/ROADMAP.md` D13（Planned），本次不實作。
+
 ### 文件
 
 - Future Roadmap 與研究方向整理：

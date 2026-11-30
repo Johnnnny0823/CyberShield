@@ -44,6 +44,32 @@ test("dashboard shows seeded demo data clearly labelled, in simple and expert mo
   await expect(page.getByTestId("simple-summary")).toBeVisible();
 });
 
+test("simple/expert switch appears only on the dashboard and the choice survives navigation (desktop and mobile)", async ({ page }) => {
+  await login(page);
+  const modeSwitch = page.getByTestId("mode-switch");
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await page.getByRole("button", { name: "專業", exact: true }).click();
+    await expect(page.getByTestId("stat-active")).toBeVisible();
+    // pages without a simple view do not show a switch that would do nothing
+    for (const url of ["/findings", "/tasks", "/events", "/knowledge", "/federation", "/settings"]) {
+      await page.goto(url);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(modeSwitch).toHaveCount(0);
+    }
+    // back on the dashboard the earlier choice is kept (client-side navigation, not just a reload)
+    if (viewport.width <= 900) await page.getByRole("button", { name: "展開選單" }).click();
+    await page.getByRole("navigation", { name: "主選單" }).getByRole("link", { name: "總覽", exact: true }).click();
+    await expect(modeSwitch).toBeVisible();
+    await expect(page.getByRole("button", { name: "專業", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("stat-active")).toBeVisible();
+    await page.getByRole("button", { name: "簡易", exact: true }).click();
+    await expect(page.getByTestId("simple-summary")).toBeVisible();
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+});
+
 test("create asset, analyse a synthetic phishing message, inspect evidence, record a decision", async ({ page }) => {
   await login(page);
   await page.getByRole("link", { name: "企業資產" }).click();
