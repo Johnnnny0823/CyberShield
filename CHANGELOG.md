@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+## [v0.1.3-alpha] — 2026-11-30 — Reliability & Usability Maintenance Release
+
+驗收紀錄見 `docs/RELEASE_ACCEPTANCE_v0.1.3-alpha.md`。
+
 ### 修正（改善任務優先等級，P1-1）
 
 - 改善任務建立時一律存成 P3，與發現事項的 P1–P5 不一致。

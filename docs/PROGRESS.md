@@ -39,9 +39,10 @@
 - 擴充功能 popup 寬 4px 溢出。
 - P2-1、P2-4～P2-7、P3。
 
-**下一步**
-- 決定是否標記 v0.1.3-alpha。
-- 之後回到功能凍結。
+**發布**
+- 正式 Docker 環境驗收與真實 Chrome 驗收都已通過，紀錄見 `docs/RELEASE_ACCEPTANCE_v0.1.3-alpha.md`。
+- 標記 `v0.1.3-alpha`（Reliability & Usability Maintenance Release）；既有 tag 沒有移動。
+- 恢復功能凍結。
 
 ## 2026-11-30 — v0.1.2-alpha Security Maintenance（擴充功能信任邊界）
 
