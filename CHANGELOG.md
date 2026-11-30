@@ -12,7 +12,8 @@
 - 供應鏈強化（ADR-044，`docs/PACKAGE_MANAGER_SECURITY_EVALUATION.md`）：
   - 保留 npm 10.9。`frontend/.npmrc`、`extension/.npmrc` 設 `ignore-scripts=true`。
   - CI 與 Dockerfile 在 `npm ci` 前斷言此政策生效。
-  - CI 新增 `npm audit signatures`：frontend 為阻擋；extension 暫為非阻擋，因為 registry 的 `esbuild@0.28.2` attestation 端點回傳非 JSON。
+  - CI 新增 `npm audit signatures`，frontend 與 extension 都是阻擋步驟。
+  - 開發機曾出現 `esbuild@0.28.2` attestation 的 `FETCH_ERROR`；在 CI 上驗證成功。
   - lockfile 與依賴版本不變；pnpm 評估後延後採用。
   - 限制安裝腳本不能阻止執行階段的惡意套件。
 

@@ -165,10 +165,9 @@ jobs:
         run: test "$(npm config get ignore-scripts)" = "true"
       - name: Install dependencies (lockfile)
         run: npm ci --no-audit --no-fund
-      - name: Registry signatures and provenance (non-blocking, see ADR-044)
-        # The registry advertises provenance for esbuild@0.28.2 but its attestation URL returns
-        # text/plain "OK", so npm 10.9 aborts with FETCH_ERROR. Make this blocking once that resolves.
-        continue-on-error: true
+      - name: Registry signatures and provenance (npm audit signatures; not malware detection)
+        # Blocking. If it fails (e.g. the esbuild@0.28.2 attestation FETCH_ERROR seen locally, ADR-044),
+        # keep the log and do not merge; never re-add a blanket continue-on-error.
         run: npm audit signatures
       - name: Typecheck
         run: npm run typecheck

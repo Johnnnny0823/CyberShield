@@ -27,7 +27,7 @@
 | 依賴安裝腳本 | 預設執行（實測） | `.npmrc` 的 `ignore-scripts=true` 全部阻擋（實測）。**沒有逐套件允許清單**：`allowScripts` 欄位 10.9 不認得，實測仍會執行。需要時以 `npm rebuild <pkg> --ignore-scripts=false` 顯式放行（實測） | 預設阻擋，且安裝以 `ERR_PNPM_IGNORED_BUILDS` 失敗，迫使逐一審查（實測）。可用 `allowBuilds` 逐套件允許或拒絕（實測） |
 | 最小發布期（cooldown） | 無 | **無**：`--min-release-age` 在 10.9 被靜默忽略（實測）。只有 `--before=<日期>`，屬絕對日期，不適合日常使用 | `minimumReleaseAge`（文件預設 1440 分）。設定值實測有效；以 `minimumReleaseAgeExclude: [pkg@x.y.z]` 精確版本例外實測有效 |
 | tarball integrity | 有 | 有（竄改 lockfile → `EINTEGRITY`，實測） | 有（實測失敗） |
-| Registry 簽章／provenance | `npm audit signatures`（手動） | CI 執行 `npm audit signatures`（§4） | `pnpm audit signatures`（實測可用） |
+| Registry 簽章／provenance | `npm audit signatures`（手動） | CI 對兩個專案都以阻擋方式執行 `npm audit signatures`（§4） | `pnpm audit signatures`（實測可用） |
 | 信任降級防護 | 無 | 無 | `trustPolicy: no-downgrade`。**只驗證到設定被接受；真正的降級情境未實測**，因為無法在本機無害地偽造 provenance 降級 |
 | lockfile 一致性 | `npm ci` 不一致即失敗 | 同左 | `--frozen-lockfile` |
 | 遞移依賴隔離 | 無（扁平） | 無 | **hoisted 模式也無**。isolated 模式才有，但在 exFAT 無法使用 |
@@ -73,13 +73,20 @@
 
 ## 4. `npm audit signatures` 納入 CI
 
-- **frontend：** 349 個套件有 verified registry signatures，83 個有 verified attestations。**列為阻擋步驟。**
-- **extension：** registry 對 `esbuild@0.28.2` 公布了 provenance，但該版本的 attestation URL 固定回傳 HTTP 200 `text/plain "OK"`。npm 10.9 因此以 `FETCH_ERROR` 中止，整個 extension 樹都無法完成驗證。
-  - 重試多次結果相同。
-  - 相鄰的 `esbuild@0.28.1`，以及 `@esbuild/win32-x64`、`@esbuild/linux-x64` 的 `0.28.2` 都正常。
-  - 處理方式：列為**非阻擋**步驟（`continue-on-error`），並註明原因。待 registry 修正，或 esbuild 升級時，改為阻擋。
-  - 不以升級套件來繞過：本次不做與問題無關的依賴變動。
-- **失敗處理政策：** 發生 registry 暫時性錯誤時，重跑 job。出現 `invalid` 或 `missing` 簽章時，視為阻擋，必須調查後才能合併。
+兩個 job 都是**阻擋**步驟。簽章驗證失敗時預設不合併，不使用全面性的 `continue-on-error`（fail-open）。
+
+| 環境 | frontend | extension |
+|---|---|---|
+| 開發機（npm 10.9.0，Windows） | 349 個 verified registry signatures、83 個 verified attestations | **`FETCH_ERROR`**：registry 對 `esbuild@0.28.2` 公布了 provenance，但從開發機的網路取得該 attestation URL 時，固定回傳 HTTP 200 `text/plain "OK"`，npm 10.9 中止整個驗證。多次重試結果相同，2026-11-30 22:51 仍是如此 |
+| GitHub Actions（run 46442485786，ubuntu-24.04，npm 10.9.9） | 354 個 verified registry signatures、88 個 verified attestations | **成功**：48 個 verified registry signatures、25 個 verified attestations |
+
+- 開發機上，相鄰的 `esbuild@0.28.1`，以及 `@esbuild/win32-x64`、`@esbuild/linux-x64` 的 `0.28.2` 都正常。
+- 同一個端點在 CI 成功、在開發機失敗，代表問題與網路路徑或環境有關，**不能視為 registry 已永久修正**。
+- **失敗處理政策：**
+  - CI 的簽章驗證失敗時，保留日誌、停止合併、調查原因。
+  - 不得自動恢復 `continue-on-error`，也不以升級或移除套件繞過。
+  - `invalid` 或 `missing` 簽章一律視為阻擋。
+- 開發機不要求執行此步驟。
 - 這一步**不是惡意套件偵測**（見 §2）。
 
 ## 5. 效能與磁碟（單次量測，USB HDD exFAT，±30% 視為雜訊）
@@ -153,4 +160,4 @@ npm 10.9 沒有工具層的 cooldown，所以改用流程規則：
    - npm 11 起有 `min-release-age`；
    - npm 12 預設阻擋依賴安裝腳本，並把 `allow-git`／`allow-remote` 預設為 `none`，但需要 Node ^22.22.2。CI 與 Docker 的 22.23.5 符合，開發機的 22.12.0 不符合。
    - 可能以「升級 npm」取得大部分額外防護，不必更換 package manager。
-4. `esbuild@0.28.2` 的 attestation 端點修正，或 esbuild 升級後，把 extension 的 `npm audit signatures` 改為阻擋。
+4. 若 CI 的 `npm audit signatures` 再出現 provenance 錯誤，先依 §4 停止合併並調查，再決定處理方式。

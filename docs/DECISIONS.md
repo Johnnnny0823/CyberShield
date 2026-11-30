@@ -292,9 +292,10 @@
 - **決策**：
   - `frontend/.npmrc`、`extension/.npmrc` 設 `ignore-scripts=true`。這是 npm 10.9 實際支援的設定，不使用 10.9 會靜默忽略的 `allow-scripts`、`min-release-age`、`allow-remote`。
   - CI 在 `npm ci` 前、Dockerfile 在 `npm ci` 前以 `npm config get ignore-scripts` 斷言政策生效。Dockerfile 一併複製 `.npmrc`。
-  - CI 新增 `npm audit signatures`：
-    - frontend 為阻擋。
-    - extension 暫為非阻擋，因為 registry 對 `esbuild@0.28.2` 的 attestation URL 回傳非 JSON，npm 10.9 會以 `FETCH_ERROR` 中止。端點修正或 esbuild 升級後改為阻擋。
+  - CI 新增 `npm audit signatures`，frontend 與 extension 都是**阻擋**步驟；失敗時預設不合併，不使用全面性的 `continue-on-error`（fail-open）。
+    - 本機曾發生、且在 2026-11-30 22:51 重試時仍發生：registry 對 `esbuild@0.28.2` 的 attestation URL 回傳 `text/plain "OK"`，npm 10.9 以 `FETCH_ERROR` 中止。
+    - 同日在 GitHub Actions（run 46442485786，ubuntu-24.04，npm 10.9.9）上，extension 驗證成功：48 個套件有 verified registry signatures、25 個有 verified attestations。frontend 為 354 個與 88 個。
+    - 這個問題與網路路徑或環境有關，**不視為 registry 已永久修正**。若 CI 再出現 provenance 錯誤：保留日誌、停止合併、調查原因，不得自動恢復 `continue-on-error`。
   - 保留既有 `npm audit --audit-level=high`。lockfile 與依賴版本不變。
   - pnpm 延後採用。重新評估條件見評估文件 §9。
 - **理由**：

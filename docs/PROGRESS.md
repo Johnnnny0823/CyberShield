@@ -9,7 +9,7 @@
 **做了什麼**
 - `frontend/.npmrc`、`extension/.npmrc`：設定 `ignore-scripts=true`。
 - `frontend/Dockerfile`：複製 `.npmrc`，`npm ci` 前斷言政策生效。
-- CI：兩個 job 都在 `npm ci` 前斷言政策；`npm ci` 後跑 `npm audit signatures`（frontend 阻擋、extension 非阻擋）。
+- CI：兩個 job 都在 `npm ci` 前斷言政策；`npm ci` 後跑 `npm audit signatures`（兩者都阻擋）。
 - 評估 npm／Hardened npm／Hardened pnpm（hoisted）：保留 npm（ADR-044）。
 
 **測試（本機 worktree，Node 22.12.0／npm 10.9.0；`npm ci` 不加參數，政策只來自 `.npmrc`）**
@@ -23,13 +23,14 @@
 | frontend `npm ci`；`typecheck`；`lint`；`build`；`npx playwright test` | 通過；Playwright 19 passed |
 | `npm audit --package-lock-only --audit-level=high`（兩者） | 0 |
 | `npm audit signatures` frontend | 通過（349 verified registry signatures、83 verified attestations） |
-| `npm audit signatures` extension | **失敗**：`FETCH_ERROR`，registry 的 `esbuild@0.28.2` attestation URL 回傳 `text/plain "OK"`（重試相同；相鄰版本與平台套件正常）→ CI 設為非阻擋 |
+| `npm audit signatures` extension | **失敗**：`FETCH_ERROR`，registry 的 `esbuild@0.28.2` attestation URL 回傳 `text/plain "OK"`（重試相同；相鄰版本與平台套件正常）。初版 CI 暫設非阻擋 |
 | `docker build --check frontend` | 無警告 |
+| GitHub Actions run 46442485786（commit `cb1c62a`） | 三個 job 全部通過；`npm audit signatures` frontend 354／88、**extension 48 個 verified registry signatures、25 個 verified attestations（成功）** → extension 改為阻擋；本機重試仍是 `FETCH_ERROR`，判定與網路路徑或環境有關，不視為已永久修正 |
 | `docker build frontend`（Node 22.23.5／npm 10.9.9，獨立 tag，不覆蓋執行中映像）；容器冒煙測試 | 通過：政策斷言通過、`npm ci`、`next build` 成功（62 秒）；`GET /login` 200 且有 CSP nonce。另以 tmpfs 容器執行同一組指令：`ignore-scripts=true`、355 packages、standalone 產出。驗證用映像已刪除 |
 
 **已知問題**
 - 以 D:（exFAT）bind mount 在容器內執行 `npm ci` 會因無法建立 `.bin` symlink 而失敗（EPERM）。這是測試方式造成的，與政策無關；正式映像建置不受影響。`docker compose` 堆疊模式 E2E 本次未重跑。
-- extension 的簽章檢查暫為非阻擋；pnpm 信任降級情境未實測。
+- 簽章檢查兩者都阻擋；若 CI 再出現 provenance 錯誤，保留證據並停止合併。pnpm 信任降級情境未實測。
 - 限制安裝腳本不能阻止執行階段的惡意套件。
 
 ## 2026-11-30 — 工程現代化評估（ROADMAP I1–I4，分支 `chore/engineering-modernization`）
