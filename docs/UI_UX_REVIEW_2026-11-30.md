@@ -2,6 +2,8 @@
 
 > 2026-11-30｜對象：`main@0f5b741` 的 Docker 堆疊（`127.0.0.1:3000`）與 `extension/dist`｜**只審查，沒有修改任何程式碼**（功能凍結中）。
 > 是否執行 polish、修哪幾項，等作者確認本清單後再決定。
+>
+> **2026-11-30 後續**：作者核可「必要錯誤修正與局部 UX 強化」後，P1-1～P1-4、P2-2、P2-3 與 P2-8 的一部分已修正；修正狀態與驗收證據見 §6。§0–§5 保留審查當時的原文，未修的項目仍有效。
 
 ⚠️ DEGRADED: single-context（Impeccable 規定用兩個獨立 sub-agent 分別做設計審查與偵測器檢查；本次依作者「不要大量平行派 agent」的要求，在同一個對話中依序完成。Impeccable 的 `impeccable detect` 偵測器需要下載預編譯執行檔，未經同意所以沒有安裝；改用 Playwright＋axe-core 4.x 做自動檢查，並逐張人工看截圖。）
 
@@ -132,3 +134,40 @@
 5. 其餘 P2／P3 依使用者測試（ROADMAP H8）結果再決定，避免在沒有使用者回饋前大改版面。
 
 所有修改都不涉及權限、CSRF、CSP、RLS、稽核或 HOLDOUT_FREEZE；P2-3 只改文案，不改「跨租戶一律 404」的行為。
+
+## 6. 修正狀態與驗收證據（2026-11-30 第二輪）
+
+範圍依作者指示：只修必要錯誤與局部 UX，維持功能凍結；不改資料庫 Enum、API 狀態值、權限、CSRF、CSP、RLS、稽核或 HOLDOUT_FREEZE。
+
+### 6.1 各項狀態
+
+| 項目 | 狀態 | 做了什麼 | 證據 |
+|---|---|---|---|
+| P1-1 任務優先等級 | **已修（程式）**；既有資料**尚未回填** | 新增 `priority_from_rank_key()`（`backend/app/risk.py`），任務建立與發現事項 API 共用同一個對照；排序演算法與 `rank_key` 格式不變。新增 `python -m app.cli fix-task-priority`（預設 Dry Run；`--apply` 逐筆寫稽核；`--rollback RUN` 可還原）。只改「仍為 P3、沒有人工改過、未結案」的任務，無法判斷原因的不一致只列出、不覆寫。 | 單元測試在修正前 P1／P2／P4／P5 全部回傳 P3（失敗），修正後通過。整合測試涵蓋 P1–P5、缺漏或無效 rank_key、新任務、Finding／Task 一致、人工優先不被覆寫、多租戶隔離、已結案歷史、Dry Run 不寫入、冪等、回滾不蓋掉之後的人工修改。後端全套 278 passed。開發資料庫只做唯讀 Dry Run：示範企業 A 有 2 筆 `todo` 任務 P3→P2，B、C 無；**未套用**，等作者確認。 |
+| P1-2 MFA 提示連結 | 已修 | 提示列內連結改深色 `#4a3300`、粗體、底線，加 `focus-visible` 外框；文字與連結保留。 | axe `link-in-text-block`：修正前 36／42 次量測，修正後 0／105。 |
+| P1-3 手機表格溢出 | 已修 | 事件、掃描（2 張）、知識庫、設定、裝置權杖的表格包進可聚焦、有標籤的捲動區（`TableScroll`：`role="region"`＋`tabIndex=0`）。手機（≤ 720px）時捲動區內的表格最少 600px 寬，改成左右捲動，不再擠成一字一行。設定頁的長 JSON 改用 `overflow-wrap:anywhere` 換行。**沒有**用 `overflow-x:hidden` 遮掉內容。 | 整頁水平溢出：修正前 4 頁（390px）。修正後在 320／390／768／1280／1440 五種寬度、21 個畫面、共 105 次量測中都是 0。 |
+| P1-4 擴充功能設定頁 | 已修 | `#customRules` 加 `<label for>`，格式說明以 `aria-describedby` 連結。原生灰按鈕統一樣式，且 ≥ 30px 高。「本機統計」不再顯示 `{}`：沒有資料時顯示說明文字；有資料時顯示「類別／次數」表格，內建類別中文化，自訂規則標「自訂：名稱」，非正整數略過。只改呈現，不改 Privacy Shield 的蒐集與回報邏輯，不顯示權杖或設定值。 | axe `label`（critical）與 `target-size`：修正前各 1，修正後 0（桌機與手機、空白與有資料兩種狀態）。`extension/tests/privacystats.test.ts` 3 項；擴充功能 vitest 96 passed、`tsc` 通過。 |
+| P2-2 原始狀態值 | 已修 | 新增顯示用對照：<br>• `EVENT_STATUS_ZH`：open 待查、confirmed 確認相關、dismissed 不相關，與事件決策選單用詞一致。<br>• `ANALYSIS_STATUS_ZH`：queued 排隊中、running 執行中、succeeded／completed 完成、partial 部分完成、failed 失敗、timeout 逾時。<br>用在事件列表與明細、掃描紀錄、分析明細；查不到對照時顯示原值。API 與資料庫值不變。 | 截圖人工檢視（事件列表手機版）。 |
+| P2-3 錯誤與 404 | 已修（文案） | 新增 `frontend/src/app/not-found.tsx`：繁中、保留側邊欄、提供「回到總覽」「查看發現事項」。發現事項、事件、分析明細載入失敗時，加上 `<h1>`「無法開啟這筆…」，說明文字不透露資料是否存在。跨租戶一律回 404 的行為不變。 | axe `page-has-heading-one`：修正前 2，修正後 0。 |
+| P2-8 axe 其他項 | **部分** | 已修 `scrollable-region-focusable`：事件關聯圖容器、稽核紀錄與各表格捲動區。發現事項明細說明文字內的連結加底線。 | `scrollable-region-focusable` 3→0；`link-in-text-block` 全數清除。 |
+
+### 6.2 仍未修（保留）
+
+- `region`（每頁 1 項）與登入頁 `landmark-one-main`：頂部列不在 landmark 內，需要調整 `AppShell` 結構，留待後續（P2-8）。
+- `color-contrast`（每種寬度 6 個畫面）：全站徽章色票對比不足，修改會影響整體視覺，留待後續（P2-8）。
+  - 綠色徽章（`origin-real`、`.ok`）約 4.2:1。
+  - 橘色徽章（`needs_confirmation`、`obs-inference`、`sev-medium`）3.1–3.7:1。
+- 擴充功能 popup：在 380px 視窗寬 384px（多 4px），且缺 `<h1>`。本輪未修改 popup，數值與審查當時相同。
+- P2-1、P2-4～P2-7、全部 P3、§4 的候選設計：未動。側邊欄分組、關聯圖重設計、全站雙模式不在本輪範圍。
+- P1-1 既有資料：程式已修，但開發資料庫中 2 筆舊任務仍是 P3。等作者確認後，才執行 `fix-task-priority --apply`。
+
+### 6.3 驗收方法與限制
+
+- **環境**：隔離的 e2e 資料庫（`cybershield_e2e`）與 `next dev`（`127.0.0.1:3021`），不是審查時的 Docker 堆疊。兩者的示範資料筆數不同，因此以「每次量測」為單位比較，不直接比總數。
+- **量測次數**
+  - 修正前：21 個畫面 × 2 種寬度（1440、390）＝ 42 次。
+  - 修正後：21 個畫面 × 5 種寬度（320、390、768、1280、1440）＝ 105 次。
+- **原始結果與截圖**：都在 `D:/cs-scratch/uiaudit/`，截圖在 `shots-after/`，不放進 repo。
+  - 網頁：`results-web.json`（修正前）、`results-web-after.json`（修正後）。
+  - 擴充功能：`results-ext.json`、`results-ext-after.json`。
+- **限制**：axe 只能抓到部分無障礙問題；本輪沒有螢幕閱讀器或真人實測。「已修」只代表上表列出的自動檢查與截圖人工檢視通過。

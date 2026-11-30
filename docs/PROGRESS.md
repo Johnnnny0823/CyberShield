@@ -2,6 +2,47 @@
 
 > 新紀錄加在最上方。每筆：日期、切片、做了什麼、測試指令與結果、已知問題、下一步。
 
+## 2026-11-30 — UI/UX 審查第二輪：必要錯誤修正與局部 UX 強化
+
+**範圍**
+- 依作者核可修正 `docs/UI_UX_REVIEW_2026-11-30.md` 的 P1-1～P1-4、P2-2、P2-3 與 P2-8 一部分，維持功能凍結。
+- 沒有改資料庫 Enum、API 狀態值、權限、CSRF、CSP、RLS 或稽核；沒有建立或移動 tag。
+- 修正狀態與前後量測見該文件 §6。
+
+**P1-1 任務優先等級（後端錯誤修正）**
+- 改善任務一律存成 P3：`priority_for` 用 `P([1-5])` 比對數字開頭的 `rank_key`。
+- 改用新的 `app.risk.priority_from_rank_key()`，與發現事項 API 共用。排序演算法不變。
+- 新增 `python -m app.cli fix-task-priority`：Dry Run、`--apply`（寫稽核）、`--rollback`。
+- 開發資料庫唯讀 Dry Run 結果：示範企業 A 2 筆 `todo` 任務 P3→P2，B、C 無，沒有人工修改紀錄。稽核筆數前後都是 57（沒有寫入）。**未套用**，等作者確認。
+
+**測試**
+
+| 指令 | 結果 |
+|---|---|
+| `cd backend; uv run pytest -rs`（修正前，新單元測試） | P1／P2／P4／P5 全部回傳 P3，失敗 |
+| `cd backend; uv run pytest -rs`（修正後，全套） | 278 passed |
+| `cd extension; npx tsc --noEmit`；`npx vitest run` | 通過；96 passed（新增 `privacystats.test.ts` 3 項） |
+| `cd extension; npm run test:e2e` | 30 passed（含 SF-1～SF-6 安全回歸） |
+| `cd frontend; npm run lint`；`npm run typecheck` | 通過 |
+| `cd frontend; npx playwright test` | 19 passed |
+| Playwright＋axe 復測（21 個畫面 × 320／390／768／1280／1440） | 整頁水平溢出 0／105。`link-in-text-block`、`scrollable-region-focusable`、`page-has-heading-one`、擴充功能 `label`／`target-size` 全數清零 |
+
+後端 pytest 與前端 Playwright 依序執行，沒有同時跑。
+
+**凍結檢查**
+- `git diff v0.1.2-alpha -- fixtures docs/HOLDOUT_FREEZE.md` 及 message_url 規則檔沒有輸出。
+
+**已知問題（未修）**
+- axe `region`、`landmark-one-main`：頂部列不在 landmark 內。
+- 徽章 `color-contrast` 3.1–4.3:1。
+- 擴充功能 popup 寬 4px 溢出。
+- P2-1、P2-4～P2-7、P3。
+
+**下一步**
+- 作者確認後，在開發資料庫執行 `fix-task-priority --apply`。
+- 決定是否標記 v0.1.3-alpha。
+- 之後回到功能凍結。
+
 ## 2026-11-30 — v0.1.2-alpha Security Maintenance（擴充功能信任邊界）
 
 **範圍**

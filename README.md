@@ -225,6 +225,7 @@ docker compose exec api python -m app.cli seed-demo
 ### 其他說明
 
 - `migrate` 服務會自動執行資料庫 migration 並匯入事件知識庫。臺灣事件時間軸約每週更新：`cd backend && uv run python -m app.cli kb-refresh-incidents` 後再重啟 migrate（見 `docs/INCIDENT_INTELLIGENCE.md` §4.1）。
+- 從 v0.1.2-alpha（含）以前的資料升級：舊版建立的改善任務優先等級一律是 P3（P1-1）。先執行 `docker compose exec api python -m app.cli fix-task-priority` 查看會改哪些任務（Dry Run，不寫入），確認後加 `--apply`；需要還原時用 `--rollback <run>`。人工設定過的優先等級不會被覆寫。
 - 不想用安裝腳本時，可複製 `.env.example` 為 `.env` 並把所有 `change-me-*` 換成隨機值；**API 啟動時若偵測到仍是範例值會拒絕啟動**。
 
 建立真實企業的擁有者帳號：
