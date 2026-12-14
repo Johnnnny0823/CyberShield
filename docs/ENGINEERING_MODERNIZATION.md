@@ -113,3 +113,25 @@ cd frontend; $env:CS_DEMO_PASSWORD='<.env 的值>'; node scripts/bench_page_load
 ```
 
 原始量測檔（lint 計時、ESLint／Oxlint 規則對照、Oxfmt 差異範例、頁面載入 JSON、CI log）存放在 repo 外的 `D:\AI-Workspace\benchmarks\CyberShield\` 與 `D:\AI-Workspace\logs\CyberShield\`，沒有 commit。
+
+## 7. 2026-12-14 Vite 遷移與 Oxc 採用（ADR-046）
+
+同一台機器、同一天量測；Next.js 數字取自 main（416f1d8）在同一個 worktree 的建置，頁面載入取自正在執行的 v0.1.3 compose 堆疊（Next.js 容器）與 Vite 映像（同一個 API、同一個示範租戶，各路由 5 次冷快取的中位數）。
+
+| 項目 | Next.js 16.4.6 | Vite 8.4.3 |
+|---|---|---|
+| 正式建置時間（3 次） | 38.7／56.4／57.6 秒 | 2.7／2.4／2.3 秒 |
+| 輸出 | `.next/static` JS 742 KB（32 檔）＋standalone 29.3 MB | `dist/` 398 KB；JS 378 KB（gzip 115.6 KB，1 檔） |
+| 前端 `node_modules` | 427.6 MB、351 個套件 | 143.7 MB、306 個套件（遷移後、加入 Oxc 前） |
+| 容器映像 | 86.0 MB（node:22-alpine） | 23.2 MB（nginx-unprivileged） |
+| 容器記憶體（閒置） | 140.7–143.7 MiB | 13.6 MiB |
+| 頁面 TTFB 中位數 | 12–23 ms | 5–8 ms |
+| DOMContentLoaded 中位數 | 42–57 ms | 57–68 ms |
+| 傳輸 JS（壓縮後） | 141–144 KB、7 檔 | 132 KB、1 檔 |
+| CSP `script-src` | `'self' 'nonce-…' 'strict-dynamic'` | `'self'` |
+| Lint | ESLint 全部規則 14.5 秒（§3.1） | Oxlint 0.3–0.4 秒＋ESLint（只跑 React Hooks）7.6–8.0 秒 |
+
+- `load` 事件不可直接比較：Next.js 會預取 RSC 路由資料（每頁 39–51 個請求），Vite 版每頁 4–8 個請求，資料在畫面掛載後才由 API 取得。以上量測都不包含 API 資料回來後的完整渲染時間。
+- 建置時間差異主要影響開發與 CI；使用者端的差異很小（TTFB 較低，DOMContentLoaded 較晚），**不宣稱使用者體驗有顯著改善**。
+- 原始檔：`D:\AI-Workspace\benchmarks\vite-migration-*`（建置 log、頁面載入 JSON、E2E log、截圖比對），沒有 commit。
+

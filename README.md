@@ -77,7 +77,7 @@ CyberShield AI 因此以 Cybersecurity Democratization（資安普及化）為�
 | 改善任務與驗證 | 完成必須經重新掃描或第二人確認；接受風險會到期；回歸自動重開 | Implemented |
 | 瀏覽器擴充功能（MV3） | 本機頁面分析、AI Privacy Shield、165 清單本機比對與選用封鎖 | Implemented（本機載入，未上架商店） |
 | 事件知識庫 | 1,550 起臺灣資安事件時間軸＋官方原文段落，引用式檢索 | Implemented |
-| 多租戶安全基礎 | RBAC、CSRF、CSP nonce、PostgreSQL RLS、TOTP、雜湊鏈稽核紀錄 | Implemented |
+| 多租戶安全基礎 | RBAC、CSRF、CSP（`script-src 'self'`）、PostgreSQL RLS、TOTP、雜湊鏈稽核紀錄 | Implemented |
 | 隱私保護協同防禦 | n-of-n 加法秘密分享＋安全聚合 | **Experimental**（單機模擬，非跨企業部署） |
 
 完整清單與測試狀態見下方[功能狀態](#功能狀態)。
@@ -153,7 +153,7 @@ CyberShield AI 因此以 Cybersecurity Democratization（資安普及化）為�
 ```mermaid
 flowchart LR
   subgraph Client["使用者端"]
-    UI["Next.js 繁中 Dashboard<br/>（響應式網頁）"]
+    UI["React + Vite 繁中 Dashboard<br/>（響應式網頁）"]
     EXT["Chrome MV3 擴充功能<br/>ScamLens／Privacy Shield／Web Agent Shield"]
   end
   subgraph Server["本機或自架伺服器（Docker Compose）"]
@@ -442,7 +442,7 @@ cd extension; npm ci; npm run build
 
 ```
 backend/        FastAPI API、分析器、掃描 worker、聯防原型、事件知識庫、Alembic migrations、tests、experiments、scripts
-frontend/       Next.js 16（App Router）繁中 UI、Playwright E2E
+frontend/       React 19 + Vite + react-router 繁中 UI（nginx 容器）、Playwright E2E
 extension/      Chrome MV3 擴充功能（esbuild＋TypeScript）、Vitest、Playwright 擴充功能 E2E
 fixtures/       intel（fixture 情資）、rules（前後端共用規則與測試向量）、kb（知識庫原文與案例）、datasets（H2/H4）、lab（Security Lab 情境）、code（刻意含弱點的合成程式）
 docker/         PostgreSQL 初始化（建立最小權限角色 cs_app）

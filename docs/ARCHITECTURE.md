@@ -16,7 +16,7 @@
 ```mermaid
 flowchart LR
   subgraph Browser
-    UI[Next.js 前端<br/>繁中 UI]
+    UI[React + Vite 前端<br/>繁中 UI]
   end
   subgraph App["應用信任域（單一企業部署或多租戶 SaaS）"]
     API[FastAPI API<br/>認證・租戶範圍・RBAC]
@@ -60,7 +60,7 @@ backend/                 FastAPI（Python 3.12，uv 管理，lockfile 鎖版）
     jobs/                DB 佇列、worker 進入點、子行程沙箱封裝
   tests/{unit,integration,security}
 （實作上：routers 位於 backend/app/routers/；排序、關聯、AI、稽核、情資等為 backend/app/ 下的單一模組（risk.py、correlation.py、ai.py、audit.py、intel.py、intel_feeds.py、incidents.py、remediation.py）；migrations 為 backend/alembic/versions/ 0001–0012；聯防程式位於 backend/app/federation/，實驗位於 backend/experiments/）
-frontend/                Next.js（App Router、TypeScript）
+frontend/                React 19＋Vite＋react-router（TypeScript），nginx 容器（ADR-046）
   e2e/                   Playwright
 fixtures/                合成資料集（每個子目錄附 DATASET_CARD.md）
 docs/                    本文件群
@@ -120,7 +120,7 @@ Govern＝租戶/權限/稽核；Identify＝資產/依賴；Protect＝事前稽�
 
 | 組成 | 現有實作 | 第二階段新增 | 狀態 |
 |---|---|---|---|
-| Dashboard | `frontend/`（Next.js）＋ `backend/app/routers` | 裝置權杖與綁定碼、瀏覽器事件、知識庫查詢頁、改善任務、簡易模式 | ✅ |
+| Dashboard | `frontend/`（React＋Vite）＋ `backend/app/routers` | 裝置權杖與綁定碼、瀏覽器事件、知識庫查詢頁、改善任務、簡易模式 | ✅ |
 | Browser | 無 | `extension/`：單一 MV3 擴充功能，模組可開關（ADR-024）；165 情資同步與需明確啟用的 DNR 封鎖（預設關閉，ADR-040） | ✅ |
 | Security Scanner | `backend/app/analyzers`、worker | 供擴充功能共用的規則 JSON（`fixtures/rules`） | ✅ |
 | Incident Intelligence | 無 | `backend/app/incidents.py`、`kb_refresh.py`：來源 adapter、案例模型、pg_trgm 檢索（ADR-026、027）；時間軸 1,550 起 | ✅ |

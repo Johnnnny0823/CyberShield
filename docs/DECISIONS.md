@@ -306,3 +306,25 @@
   - 依賴的安裝腳本不再在安裝時執行；停用 esbuild 腳本後，建置、Vitest 與 E2E 已實測通過。
   - 新加入需要安裝腳本的依賴時，必須以 `npm rebuild <pkg> --ignore-scripts=false` 顯式處理，並記錄於 PR。
   - **限制安裝腳本不能阻止套件在 import、建置、測試或執行時的惡意行為。** 簽章與 provenance 只證明發布來源，不證明內容安全。npm 10.9 沒有 cooldown，改以流程規則處理：升級預設只採發布滿 7 天的版本；安全例外須附 GHSA／CVE、只釘精確版本，並由擁有者在 PR 中核准。
+
+### ADR-046 前端改用 React＋Vite＋react-router，採用 Oxlint／Oxfmt，CI 加入映像標頭檢查與秘密掃描 — Proposed（2026-12-14，分支 `refactor/vite-frontend`，尚未合併）
+- **背景**：專案負責人在 Unified Development GOAL V2.0 正式要求採用 React＋Vite、Oxlint、Oxfmt。這推翻 [ADR-042](#adr-042-採用-github-actions-ci保留-eslint-與-nextjs不採用-oxlintoxfmt不做-vite-poc--accepted2026-11-30) 的「保留 Next.js、不採用 Oxlint／Oxfmt」。ADR-042 的理由（沒有效能瓶頸、遷移須重做 CSP nonce 與 API 代理）仍然成立；本 ADR 是負責人的選型決定，不是因為出現新的效能問題。量測見 [ENGINEERING_MODERNIZATION §7](ENGINEERING_MODERNIZATION.md#7-2026-12-14-vite-遷移與-oxc-採用adr-046)。
+- **盤點結果**：31 個前端檔案都是 `"use client"`，沒有 Server Actions、API Routes、SSR 資料讀取或伺服器端 Cookie 存取。Next.js 只負責三件事：`src/proxy.ts` 的每次請求 CSP nonce、`next.config.ts` 的 `/api` 改寫與靜態安全標頭、standalone Node 伺服器。工作階段、CSRF、RBAC、RLS 都在 FastAPI，沒有移到瀏覽器。
+- **決策**：
+  - **框架**：Vite 8.4.3＋`@vitejs/plugin-react` 6.3.1＋react-router 8.5.4（皆 MIT，固定版本）。網址與頁面不變；`src/lib/router.tsx` 讓既有的 `Link href`、`useRouter`、`usePathname` 呼叫方式不變，頁面邏輯不改。
+  - **CSP**：建置結果沒有 inline script，因此改為靜態 `script-src 'self'`，不再需要 nonce 與 `'strict-dynamic'`。這比原本嚴格：DOM 動態插入的 inline `<script>` 現在也會被擋（E2E 已驗證）。`style-src 'unsafe-inline'` 維持不變（理由同 K1）。標頭只有一個來源 `security-headers.mjs`，同時供 `vite preview`（E2E）與 nginx 映像使用。
+  - **部署**：前端容器改為 `nginxinc/nginx-unprivileged:1.29-alpine`（NGINX 官方、非 root uid 101），負責靜態檔、SPA fallback、`/api` 同源代理，並只對靜態檔 gzip；API 回應不壓縮，避免 BREACH 類長度洩漏。compose 的唯讀根檔案系統、`cap_drop: ALL`、`no-new-privileges` 不變。
+  - **開發模式**：Vite dev server 不送 CSP，因為 Fast Refresh 需要 inline 前導程式。原本 Next.js dev 也放寬為 `'unsafe-eval'`。正式建置與 preview 一律送完整標頭。
+  - **Lint**：Oxlint 1.98.0 執行原 `eslint-config-next` 啟用的 TypeScript、React、jsx-a11y、import 規則（45 條）。ESLint 只保留 `eslint-plugin-react-hooks`：React Compiler 規則以官方實作為準，因為 Oxlint 的重新實作判準不同（ENGINEERING_MODERNIZATION §3.1）。`@next/next` 規則隨框架移除。擴充功能第一次有 linter（Oxlint 預設規則；偵測程式刻意比對控制字元，因此關閉 `no-control-regex`、`no-misleading-character-class`）。
+  - **格式化**：Oxfmt 0.83.0，`printWidth` 120。格式化是獨立 commit，已列入 `.git-blame-ignore-revs`。lockfile 與擴充功能測試 fixture 不格式化。
+  - **CI**：新增 format check、nginx 映像建置與標頭驗證、gitleaks v8.30.0 秘密掃描（官方映像以 digest 固定，掃描完整歷史）。3 個已審查的誤報（引用文獻的 `"key"` 欄位、標示為 E2E 專用的 MFA 金鑰）列在 `.gitleaksignore`。
+  - **依賴修補**：`cross-spawn` 7.0.6 升到 7.1.2（GHSA-ghv9-86vm-4v8m，critical，只經由 ESLint 的開發依賴）。main 上也有這個問題，須另外處理。
+- **沒有降低的要求**：CSRF（double-submit）、HttpOnly 工作階段、RBAC、RLS、稽核、擴充功能安全控制、`ignore-scripts`、`npm audit signatures`、研究凍結與保留集全部不變；後端與擴充功能的程式邏輯沒有改動。
+- **驗證**：前端 E2E 20/20（原 19 項，加上 1 項 nginx 標頭來源檢查）；擴充功能 Vitest 96/96、E2E 30/30；tsc、Oxlint、ESLint、Oxfmt check 皆通過。容器以 uid 101、唯讀根檔案系統執行，實測標頭、SPA fallback 與 `/api` 代理正常。12 張頁面截圖中，8 張與 Next.js 版逐像素相同；4 張的差異經檢查是截圖腳本本身新增資料造成的。
+- **後果與限制**：
+  - 所有頁面打包成單一 JS（gzip 約 132 KB，原本每頁約 141–144 KB），沒有依路由分割。
+  - DOMContentLoaded 比 Next.js 晚約 10 ms（57–68 ms 對 42–57 ms）。
+  - nginx 在啟動時解析 `api` 主機名稱，API 容器必須先可解析，compose 的 `depends_on: service_healthy` 已保證。
+  - 架構圖 01／02 仍畫 Next.js 與 CSP nonce，須重新產生。
+  - 與 `feat/exposure-advisor`（ADR-045、`frontend/src/app/exposure`）合併時，須把新頁面加入 `src/main.tsx` 的路由表並改用 `@/lib/router`。
+  - **回滾**：還原本分支的 commit 即可回到 Next.js；資料庫與 API 沒有變更。
