@@ -1,7 +1,7 @@
 "use client";
 
 import FilePicker from "@/components/FilePicker";
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { useState } from "react";
 import { canWrite, useMe } from "@/components/AppShell";
 import { AnalysisResult, AssetSelect, OriginSelect } from "@/components/findings";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { useState } from "react";
 import PasswordField, { MIN_PASSWORD, pwLength } from "@/components/PasswordField";
 import { useApi } from "@/components/ui";

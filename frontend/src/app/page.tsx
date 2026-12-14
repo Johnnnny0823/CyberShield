@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { useViewMode } from "@/components/AppShell";
 import { FindingTable } from "@/components/findings";
 import SimpleDashboard from "@/components/SimpleDashboard";

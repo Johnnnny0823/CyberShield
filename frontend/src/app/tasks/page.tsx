@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { useState } from "react";
 import { TASK_STATUS_CLASS, type Task } from "@/components/RemediationCard";
 import { Empty, ErrorBox, Loading, PageHeader, SeverityBadge, useApi } from "@/components/ui";

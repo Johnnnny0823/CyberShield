@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { useState } from "react";
 import { ApiError, post } from "@/lib/api";
 import { ErrorBox, Loading, PageHeader, SeverityBadge, useApi } from "./ui";

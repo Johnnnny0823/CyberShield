@@ -2,7 +2,7 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { DEMO_PASSWORD } from "../playwright.config";
 
-const FIXTURES = path.resolve(__dirname, "../../fixtures");
+const FIXTURES = path.resolve(import.meta.dirname, "../../fixtures");
 // Unique per run so the suite can also run against a persistent deployment (CS_E2E_BASE_URL).
 const RUN = Date.now().toString(36);
 const MAILBOX = `E2E 客服信箱 ${RUN}`;

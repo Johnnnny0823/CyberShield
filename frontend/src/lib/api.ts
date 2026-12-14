@@ -33,7 +33,6 @@ async function parse(res: Response) {
           : `請求失敗（${res.status}）`;
     if (res.status === 401 && typeof window !== "undefined" && !location.pathname.startsWith("/login")) {
       // Outside React tree: hard redirect on expired session.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       location.href = "/login";
     }
     throw new ApiError(res.status, msg);

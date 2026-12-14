@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { KIND_ZH, MODULE_ZH, fmtTime } from "@/lib/labels";
 import type { Analysis, Asset, FindingBrief } from "@/lib/types";
 import { Empty, Limitations, OriginBadge, SeverityBadge, StatusBadge, useApi } from "./ui";

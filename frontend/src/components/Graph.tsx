@@ -3,7 +3,7 @@
 // Deterministic layered layout: one column per node type. Edges drawn solid for observed facts,
 // dashed for inferences (ADR-006: every edge is either evidenced or marked as inference).
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/router";
 
 export interface GNode {
   id: string;

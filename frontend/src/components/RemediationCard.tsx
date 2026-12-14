@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { useState } from "react";
 import { canWrite, useMe } from "./AppShell";
 import { ErrorBox, Loading, useApi } from "./ui";

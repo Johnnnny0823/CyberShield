@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/lib/router";
 
 // zh-TW 404 for unmatched URLs and notFound() (UI_UX_REVIEW_2026-11-30 Phase D). Wording only: it does not
 // say whether a record exists in another company, so cross-tenant 404 behaviour is unchanged.

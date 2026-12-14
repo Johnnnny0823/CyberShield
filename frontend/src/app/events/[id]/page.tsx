@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams } from "@/lib/router";
 import { useState } from "react";
 import { canWrite, useMe } from "@/components/AppShell";
 import { FindingTable } from "@/components/findings";

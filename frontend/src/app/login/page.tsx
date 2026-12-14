@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "@/lib/router";
+import { useRouter } from "@/lib/router";
 import { useState } from "react";
 import { useApi } from "@/components/ui";
 import { post } from "@/lib/api";

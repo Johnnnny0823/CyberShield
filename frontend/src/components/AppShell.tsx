@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { Link } from "@/lib/router";
+import { usePathname, useRouter } from "@/lib/router";
 import { createContext, useContext, useEffect, useState } from "react";
 import { api, post } from "@/lib/api";
 import { ORIGIN_ZH, ROLE_ZH } from "@/lib/labels";
@@ -91,7 +91,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   async function switchTenant(id: string) {
     await post("/api/auth/switch-tenant", { tenant_id: id });
     // Full reload on tenant switch so no state from the previous tenant survives.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     location.href = "/";
   }
 
