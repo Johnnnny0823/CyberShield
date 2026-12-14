@@ -322,6 +322,7 @@
   - **依賴修補**：`cross-spawn` 7.0.6 升到 7.1.2（GHSA-ghv9-86vm-4v8m，critical，只經由 ESLint 的開發依賴）。main 上也有這個問題，須另外處理。
 - **沒有降低的要求**：CSRF（double-submit）、HttpOnly 工作階段、RBAC、RLS、稽核、擴充功能安全控制、`ignore-scripts`、`npm audit signatures`、研究凍結與保留集全部不變；後端與擴充功能的程式邏輯沒有改動。
 - **驗證**：前端 E2E 20/20（原 19 項，加上 1 項 nginx 標頭來源檢查）；擴充功能 Vitest 96/96、E2E 30/30；tsc、Oxlint、ESLint、Oxfmt check 皆通過。容器以 uid 101、唯讀根檔案系統執行，實測標頭、SPA fallback 與 `/api` 代理正常。12 張頁面截圖中，8 張與 Next.js 版逐像素相同；4 張的差異經檢查是截圖腳本本身新增資料造成的。
+- **勘誤（同日，UI/UX 修正時發現）**：上一行「Oxfmt check 通過」與重跑結果不符。在 commit `b4746ff`（前端程式自 `f5e1568` 後未變）執行 `oxfmt --check .`，`src/app/findings/[id]/page.tsx` 一個檔案不符格式，連續三次結果相同；推測是當時記錄的檢查與實際提交內容不一致，原因未確認。若照原樣推上 GitHub，CI 的 Oxfmt 步驟會失敗。已在 UI/UX 修正的 commit 中重新格式化該檔（只有換行），之後 `format:check` 通過。
 - **第二輪驗證（2026-12-14，V2.1 P0）**：
   - 後端完整測試在本分支重跑：278 passed、0 failed（後端程式未修改）。
   - 部署層回歸 `frontend/scripts/verify-deployment.mjs` 對 nginx 容器執行，18/18 通過：
