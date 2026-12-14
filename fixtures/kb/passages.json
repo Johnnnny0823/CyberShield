@@ -67,6 +67,27 @@
      "text": "Rebuild systems based on prioritization of critical services", "truncated": true},
     {"id": "CISA-REC-RESTORE", "source": "cisa-stopransomware", "locator": "Part 2 › Recovery and Post Incident Activity", "phase": "recovery", "tags": ["ransomware", "data_leak"],
      "applies_to": "所有組織。",
-     "text": "Reconnect systems and restore data from offline, encrypted backups based on a prioritization of critical services.", "truncated": false}
+     "text": "Reconnect systems and restore data from offline, encrypted backups based on a prioritization of critical services.", "truncated": false},
+    {"id": "CISA-PREV-NOEXPOSE", "source": "cisa-stopransomware", "locator": "Part 1 › Initial Access Vector: Internet-Facing Vulnerabilities and Misconfigurations", "phase": "prevention", "tags": ["ransomware", "all"],
+     "applies_to": "有對外開放服務（遠端桌面、檔案分享、VPN、網站等）的組織。",
+     "text": "Do not expose services, such as remote desktop protocol, on the web.", "truncated": false},
+    {"id": "CISA-PREV-RDP-LIMIT", "source": "cisa-stopransomware", "locator": "Part 1 › Initial Access Vector: Internet-Facing Vulnerabilities and Misconfigurations", "phase": "prevention", "tags": ["ransomware", "all"],
+     "applies_to": "有對外開放服務（遠端桌面、檔案分享、VPN、網站等）的組織。",
+     "text": "Limit the use of RDP and other remote desktop services.", "truncated": false},
+    {"id": "CISA-PREV-VPN-MFA", "source": "cisa-stopransomware", "locator": "Part 1 › Initial Access Vector: Internet-Facing Vulnerabilities and Misconfigurations", "phase": "prevention", "tags": ["ransomware", "all"],
+     "applies_to": "有對外開放服務（遠端桌面、檔案分享、VPN、網站等）的組織。",
+     "text": "Implement MFA on all VPN connections to increase security.", "truncated": false},
+    {"id": "CISA-PREV-SMB-EXTERNAL", "source": "cisa-stopransomware", "locator": "Part 1 › Initial Access Vector: Internet-Facing Vulnerabilities and Misconfigurations", "phase": "prevention", "tags": ["ransomware", "all"],
+     "applies_to": "有對外開放服務（遠端桌面、檔案分享、VPN、網站等）的組織。",
+     "text": "Block external access of SMB to and from organization networks by blocking TCP port 445", "truncated": true},
+    {"id": "CISA-PREV-SMB-INTERNAL", "source": "cisa-stopransomware", "locator": "Part 1 › Initial Access Vector: Internet-Facing Vulnerabilities and Misconfigurations", "phase": "prevention", "tags": ["ransomware", "all"],
+     "applies_to": "有對外開放服務（遠端桌面、檔案分享、VPN、網站等）的組織。",
+     "text": "Block or limit internal SMB traffic so that communications only occur between systems requiring it.", "truncated": false},
+    {"id": "CISA-PREV-VULNSCAN", "source": "cisa-stopransomware", "locator": "Part 1 › Initial Access Vector: Internet-Facing Vulnerabilities and Misconfigurations", "phase": "prevention", "tags": ["ransomware", "all"],
+     "applies_to": "有對外開放服務（遠端桌面、檔案分享、VPN、網站等）的組織。",
+     "text": "Conduct regular vulnerability scanning to identify and address vulnerabilities,", "truncated": true},
+    {"id": "CISA-PREV-PATCH-INTERNET", "source": "cisa-stopransomware", "locator": "Part 1 › Initial Access Vector: Internet-Facing Vulnerabilities and Misconfigurations", "phase": "prevention", "tags": ["ransomware", "all"],
+     "applies_to": "有對外開放服務（遠端桌面、檔案分享、VPN、網站等）的組織。",
+     "text": "Prioritize timely patching of internet-facing servers—that operate software for processing internet data,", "truncated": true}
   ]
 }

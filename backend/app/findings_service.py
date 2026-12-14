@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session, selectinload
 from app.analyzers import mcp_audit as _mcp
 from app.analyzers import skill_audit as _skill
 from app.analyzers.base import AnalyzerResult, FindingDraft, overall_level
+from app.analyzers.exposure.reconcile import Item, reconcile
+from app.analyzers.exposure.scope import covered
 from app.intel import get_intel
 from app.models import Analysis, Asset, Evidence, Finding, GraphEdge, Indicator, now
 from app.remediation import on_regression, on_rescan_absent, on_rescan_present
@@ -118,6 +120,8 @@ def persist(
     rescan = asset is not None and (
         (module == "code_scan" and kind == "code_scan")
         or (module in ("skill_audit", "mcp_audit") and kind == module.split("_")[0])
+        # ADR-045: an imported exposure/vulnerability report is a rescan only where it covered the location
+        or (module == "exposure" and kind == "exposure_import")
     )
     prior: dict[str, Finding] = {}
     if rescan:
@@ -131,18 +135,25 @@ def persist(
                     Finding.asset_id == asset.id,
                     Finding.source_module == module,
                     Finding.analysis_id != analysis.id,
-                    Finding.status.in_(("open", "needs_confirmation", "remediated")),
+                    # decided findings are included so a rescan does not duplicate them (they keep their decision)
+                    Finding.status.in_(("open", "needs_confirmation", "remediated", "accepted_risk", "false_positive")),
                 )
             ).all()
         }
+    held: set[str] = set()  # prior fingerprints that may continue in a renamed/re-keyed item: no absence verdict
+    pending_new: dict[int, list[tuple[str, str]]] = {}
+    if rescan and module == "exposure":
+        prior, pending_new, held = _exposure_reconcile(tenant_id, asset, result, prior)
     seen: set[str] = set()
-    for d in result.findings:
+    for idx, d in enumerate(result.findings):
         fp = fingerprint(tenant_id, module, d, asset.id if asset else None)
         if fp in prior:
             existing = prior[fp]
             seen.add(fp)
             if existing.status == "remediated":
                 on_regression(db, existing, analysis.id)  # fixed earlier, observed again: reopen, no duplicate
+            elif existing.status in ("accepted_risk", "false_positive"):
+                pass  # still observed, as expected after the decision; expiry (ADR-041) or reopen handles review
             else:
                 on_rescan_present(db, existing, analysis.id)
             existing.analysis_id = analysis.id
@@ -162,7 +173,7 @@ def persist(
             severity=d.severity,
             confidence=d.confidence,
             exposure=asset.exposure if asset else "unknown",
-            status="needs_confirmation" if d.confidence in ("possible", "unknown") else "open",
+            status="needs_confirmation" if d.confidence in ("possible", "unknown") or idx in pending_new else "open",
             fingerprint=fp,
             data_origin=data_origin,
         )
@@ -200,8 +211,29 @@ def persist(
                     data_origin="fixture",
                 )
             )
+        for old_fp, reason in pending_new.get(idx, []):
+            f.evidence.append(
+                Evidence(
+                    tenant_id=tenant_id,
+                    observation="inference",
+                    source_type="reconcile",
+                    tool="cybershield-reconcile",
+                    tool_version="0.1.0",
+                    rule_id=d.rule_id,
+                    location=f"finding:{prior[old_fp].id}",
+                    content_sha256=sha256_hex(f"{analysis.id}|{fp}|{old_fp}"),
+                    redacted_excerpt=f"可能與既有發現事項相同（{reason}），請人工確認是否為同一項",
+                    detail=f"既有項目：{prior[old_fp].title[:200]}",
+                    data_origin=data_origin,
+                )
+            )
         db.add(f)
         db.flush()
+        for old_fp, _ in pending_new.get(idx, []):
+            add_edge(db, tenant_id, "finding", f.id, "finding", prior[old_fp].id, "possible_match", "inference")
+            add_edge(
+                db, tenant_id, "analysis", analysis.id, "finding", prior[old_fp].id, "reconcile_pending", "inference"
+            )
         apply_rank(f, asset, d.known_exploited or is_known_exploited(f))
         add_edge(db, tenant_id, "analysis", analysis.id, "finding", f.id, "produced", "fact")
         if asset:
@@ -225,8 +257,24 @@ def persist(
             ok_tools.add(BUILTIN_TOOL[module])
         for fp, f in prior.items():
             tools = {e.tool for e in f.evidence}
-            if fp in seen or f.status == "remediated" or not tools or not tools <= ok_tools:
+            if (
+                fp in seen
+                or f.status != "open"
+                and f.status != "needs_confirmation"
+                or not tools
+                or not tools <= ok_tools
+            ):
                 continue
+            if module == "exposure":
+                if fp in held or not any(
+                    covered(result.meta.get("coverage"), e.location)
+                    for e in f.evidence
+                    if e.source_type in ("exposure_scan", "vuln_report")
+                ):
+                    continue  # absence outside the new report's coverage, or of a possibly re-keyed item, proves nothing
+                if not any(e.source_type == "exposure_scan" for e in f.evidence):
+                    _absent_unconfirmed(db, tenant_id, analysis, f, fp, tools, data_origin)
+                    continue
             f.status = "remediated"
             f.evidence.append(
                 Evidence(
@@ -238,7 +286,11 @@ def persist(
                     rule_id=f.rule_id,
                     location=f"analysis:{analysis.id}",
                     content_sha256=sha256_hex(f"{analysis.id}|{fp}"),
-                    redacted_excerpt=f"重新掃描未再偵測到此項（工具：{', '.join(sorted(tools))} 本次正常執行）",
+                    redacted_excerpt=(
+                        f"新匯入的報告涵蓋此位置但未再列出（工具：{', '.join(sorted(tools))}）"
+                        if module == "exposure"
+                        else f"重新掃描未再偵測到此項（工具：{', '.join(sorted(tools))} 本次正常執行）"
+                    ),
                     detail="依重新掃描自動標記為已修補；建議人工確認修補內容。",
                     data_origin=data_origin,
                 )
@@ -250,3 +302,49 @@ def persist(
 
     correlate(db, tenant_id)
     return analysis
+
+
+def _exposure_reconcile(tenant_id, asset, result: AnalyzerResult, prior: dict[str, Finding]):
+    """ADR-045 review: same-source prior only; flag possible matches between unmatched old and new items."""
+    tools = set(result.tool_status or {})
+    prior = {fp: f for fp, f in prior.items() if {e.tool for e in f.evidence} & tools}
+    new_fps = [fingerprint(tenant_id, "exposure", d, asset.id) for d in result.findings]
+
+    def item(key, rule_id, title, evidence) -> Item | None:
+        ev = next((e for e in evidence if e.source_type in ("exposure_scan", "vuln_report")), None)
+        if ev is None:
+            return None
+        name = title.split("] ", 1)[-1].split("\u3000", 1)[0]  # vuln title: "[source] name<ideographic space>loc"
+        return Item(key, rule_id, ev.location, name, ev.source_type)
+
+    current = set(new_fps)
+    old = [item(fp, f.rule_id, f.title, f.evidence) for fp, f in prior.items() if fp not in current]
+    new = [
+        item(str(i), d.rule_id, d.title, d.evidence) for i, d in enumerate(result.findings) if new_fps[i] not in prior
+    ]
+    matches = reconcile([o for o in old if o], [n for n in new if n])
+    pending = {int(k): v for k, v in matches.items()}
+    held = {old_fp for v in matches.values() for old_fp, _ in v}
+    return prior, pending, held
+
+
+def _absent_unconfirmed(db: Session, tenant_id, analysis: Analysis, f: Finding, fp: str, tools, data_origin) -> None:
+    """A vulnerability list that no longer lists an item does not prove the check ran: record it, do not close."""
+    if any(e.source_type == "rescan_absent" and e.location == f"analysis:{analysis.id}" for e in f.evidence):
+        return
+    f.evidence.append(
+        Evidence(
+            tenant_id=tenant_id,
+            observation="inference",
+            source_type="rescan_absent",
+            tool="cybershield-rescan",
+            tool_version="0.1.0",
+            rule_id=f.rule_id,
+            location=f"analysis:{analysis.id}",
+            content_sha256=sha256_hex(f"absent|{analysis.id}|{fp}"),
+            redacted_excerpt=f"同來源新報告涵蓋此主機但未再列出（來源：{', '.join(sorted(tools))}）；待人工確認",
+            detail="無法得知該檢查項目在複測時確實執行，因此不自動標記為已修補。",
+            data_origin=data_origin,
+        )
+    )
+    add_edge(db, tenant_id, "analysis", analysis.id, "finding", f.id, "absent_unconfirmed", "inference")

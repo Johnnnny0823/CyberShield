@@ -44,6 +44,7 @@ export const MODULE_ZH: Record<string, string> = {
   mcp_audit: "MCP 稽核",
   code_scan: "程式碼掃描",
   browser: "瀏覽器擴充功能",
+  exposure: "外部曝險報告",
 };
 export const KIND_ZH: Record<string, string> = {
   message: "訊息/URL 檢查",
@@ -51,6 +52,7 @@ export const KIND_ZH: Record<string, string> = {
   mcp: "MCP 稽核",
   code_scan: "程式碼掃描",
   sarif_import: "SARIF 匯入",
+  exposure_import: "曝險報告匯入",
   browser: "瀏覽器回報",
 };
 export const ASSET_TYPE_ZH: Record<string, string> = {
@@ -105,6 +107,8 @@ export const AUDIT_ACTION_ZH: Record<string, string> = {
   "analysis.skill_rejected": "Skill 上傳被拒",
   "analysis.mcp": "MCP 稽核",
   "analysis.sarif": "匯入 SARIF",
+  "analysis.exposure_import": "匯入曝險／弱點報告",
+  "report.exposure": "產生曝險改善報告",
   "scan.queued": "排入程式碼掃描",
   "scan.finished": "程式碼掃描完成",
   "finding.status": "變更發現事項狀態",

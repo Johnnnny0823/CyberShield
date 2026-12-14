@@ -9,6 +9,7 @@ import AuditSkill from "@/app/audit/skill/page";
 import AuditMcp from "@/app/audit/mcp/page";
 import Scans from "@/app/scans/page";
 import AnalysisDetail from "@/app/analyses/[id]/page";
+import Exposure from "@/app/exposure/page";
 import Findings from "@/app/findings/page";
 import FindingDetail from "@/app/findings/[id]/page";
 import Assets from "@/app/assets/page";
@@ -36,6 +37,7 @@ const ROUTES: [string, React.ComponentType][] = [
   ["/audit/mcp", AuditMcp],
   ["/scans", Scans],
   ["/analyses/:id", AnalysisDetail],
+  ["/exposure", Exposure],
   ["/findings", Findings],
   ["/findings/:id", FindingDetail],
   ["/assets", Assets],

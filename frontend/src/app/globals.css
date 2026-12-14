@@ -1074,3 +1074,64 @@ a.btn.block {
   display: block;
   text-align: center;
 }
+/* ADR-045 exposure report */
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.report-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.report h3 {
+  margin-top: 22px;
+}
+.report th {
+  white-space: nowrap;
+}
+.hint.overdue {
+  color: var(--crit);
+  font-weight: 600;
+}
+.vendor-block {
+  border-left: 3px solid var(--line);
+  padding-left: 12px;
+  margin-bottom: 12px;
+}
+.watermark {
+  color: var(--muted);
+  font-size: 0.78rem;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  margin-top: 20px;
+}
+@media print {
+  .sidebar,
+  .topbar,
+  .no-print,
+  .page-header,
+  .mfa-nudge {
+    display: none !important;
+  }
+  .shell,
+  .main {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .card {
+    border: none;
+    padding: 0;
+  }
+  .report table {
+    font-size: 0.8rem;
+  }
+  .report tr {
+    break-inside: avoid;
+  }
+}
