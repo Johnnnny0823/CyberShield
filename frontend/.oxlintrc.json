@@ -1,11 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [
-    "react",
-    "typescript",
-    "jsx-a11y",
-    "import"
-  ],
+  "plugins": ["react", "typescript", "jsx-a11y", "import"],
   "categories": {
     "correctness": "off"
   },
@@ -56,10 +51,5 @@
     "typescript/prefer-namespace-keyword": "error",
     "typescript/triple-slash-reference": "error"
   },
-  "ignorePatterns": [
-    "dist/**",
-    "test-results/**",
-    "test-output/**",
-    "playwright-report/**"
-  ]
+  "ignorePatterns": ["dist/**", "test-results/**", "test-output/**", "playwright-report/**"]
 }
