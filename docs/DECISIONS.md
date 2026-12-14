@@ -309,6 +309,7 @@
 
 ### ADR-046 前端改用 React＋Vite＋react-router，採用 Oxlint／Oxfmt，CI 加入映像標頭檢查與秘密掃描 — Proposed（2026-12-14，分支 `refactor/vite-frontend`，尚未合併）
 - **背景**：專案負責人在 Unified Development GOAL V2.0 正式要求採用 React＋Vite、Oxlint、Oxfmt。這推翻 [ADR-042](#adr-042-採用-github-actions-ci保留-eslint-與-nextjs不採用-oxlintoxfmt不做-vite-poc--accepted2026-11-30) 的「保留 Next.js、不採用 Oxlint／Oxfmt」。ADR-042 的理由（沒有效能瓶頸、遷移須重做 CSP nonce 與 API 代理）仍然成立；本 ADR 是負責人的選型決定，不是因為出現新的效能問題。量測見 [ENGINEERING_MODERNIZATION §7](ENGINEERING_MODERNIZATION.md#7-2026-12-14-vite-遷移與-oxc-採用adr-046)。
+- **選型目的**：降低建置時間、部署體積與執行資源，簡化前端執行環境：正式環境不再需要 Node.js 伺服器，只剩靜態檔與 nginx。統一工具鏈（Vite、Oxc）。**不是**為了解決使用者端效能問題；量測顯示使用者端差異很小，DOMContentLoaded 反而變慢約 10 ms。
 - **盤點結果**：31 個前端檔案都是 `"use client"`，沒有 Server Actions、API Routes、SSR 資料讀取或伺服器端 Cookie 存取。Next.js 只負責三件事：`src/proxy.ts` 的每次請求 CSP nonce、`next.config.ts` 的 `/api` 改寫與靜態安全標頭、standalone Node 伺服器。工作階段、CSRF、RBAC、RLS 都在 FastAPI，沒有移到瀏覽器。
 - **決策**：
   - **框架**：Vite 8.4.3＋`@vitejs/plugin-react` 6.3.1＋react-router 8.5.4（皆 MIT，固定版本）。網址與頁面不變；`src/lib/router.tsx` 讓既有的 `Link href`、`useRouter`、`usePathname` 呼叫方式不變，頁面邏輯不改。
@@ -321,7 +322,23 @@
   - **依賴修補**：`cross-spawn` 7.0.6 升到 7.1.2（GHSA-ghv9-86vm-4v8m，critical，只經由 ESLint 的開發依賴）。main 上也有這個問題，須另外處理。
 - **沒有降低的要求**：CSRF（double-submit）、HttpOnly 工作階段、RBAC、RLS、稽核、擴充功能安全控制、`ignore-scripts`、`npm audit signatures`、研究凍結與保留集全部不變；後端與擴充功能的程式邏輯沒有改動。
 - **驗證**：前端 E2E 20/20（原 19 項，加上 1 項 nginx 標頭來源檢查）；擴充功能 Vitest 96/96、E2E 30/30；tsc、Oxlint、ESLint、Oxfmt check 皆通過。容器以 uid 101、唯讀根檔案系統執行，實測標頭、SPA fallback 與 `/api` 代理正常。12 張頁面截圖中，8 張與 Next.js 版逐像素相同；4 張的差異經檢查是截圖腳本本身新增資料造成的。
+- **第二輪驗證（2026-12-14，V2.1 P0）**：
+  - 後端完整測試在本分支重跑：278 passed、0 failed（後端程式未修改）。
+  - 部署層回歸 `frontend/scripts/verify-deployment.mjs` 對 nginx 容器執行，18/18 通過：
+    - 深層連結與重新整理回傳 SPA 與完整標頭。
+    - 未登入導向 `/login`，session cookie 為 HttpOnly＋SameSite=Lax，CSRF cookie 可由頁面讀取。
+    - 重新整理後 session 保持；缺 CSRF 標頭的寫入請求回 403。
+    - 外來 Origin 沒有任何 CORS 授權標頭（後端未啟用 CORS）。
+    - 12 MB 請求回 413；未知 API 資源回 JSON 404；正常使用沒有 CSP 違規；登出後 session 失效。
+    - 第一次執行時，重新整理那一項因為檢查早於頁面重新驗證 session 而失敗，改為等待標題後通過；不是產品缺陷。
+  - **CI 權限檢查**：
+    - workflow 層級仍是 `contents: read`，新 job 沒有提高權限，也不使用 repository secret。
+    - gitleaks 映像以 digest 固定；checkout 使用 `persist-credentials: false`。
+    - nginx 映像檢查只在 runner 本機以 `--read-only`、`--cap-drop ALL` 執行。
+    - 每個新步驟對應一個本 ADR 引入的風險：格式漂移、nginx 設定與標頭不一致、秘密進入歷史。
+  - **CI 狀態**：新 CI 只在本機逐步演練過，**尚未在 GitHub Actions 執行**，不能視為 CI 已通過。
 - **後果與限制**：
+  - 未知網址的 HTTP 狀態由 404 變成 200：nginx 一律回 SPA，由前端顯示「找不到這個頁面」。畫面與文字相同，但爬蟲與監控看到的是 200。
   - 所有頁面打包成單一 JS（gzip 約 132 KB，原本每頁約 141–144 KB），沒有依路由分割。
   - DOMContentLoaded 比 Next.js 晚約 10 ms（57–68 ms 對 42–57 ms）。
   - nginx 在啟動時解析 `api` 主機名稱，API 容器必須先可解析，compose 的 `depends_on: service_healthy` 已保證。
