@@ -93,16 +93,25 @@ export function AssetSelect({
   onChange,
   filter,
   required,
+  id,
 }: {
   value: string;
   onChange: (v: string) => void;
   filter?: (a: Asset) => boolean;
   required?: boolean;
+  /** When set, the page's own <label htmlFor> names the control instead of the generic aria-label. */
+  id?: string;
 }) {
   const { data } = useApi<Asset[]>("/api/assets");
   const rows = (data ?? []).filter(filter ?? (() => true));
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} required={required} aria-label="關聯資產">
+    <select
+      id={id}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      required={required}
+      aria-label={id ? undefined : "關聯資產"}
+    >
       <option value="">{required ? "請選擇資產" : "（不關聯資產）"}</option>
       {rows.map((a) => (
         <option key={a.id} value={a.id}>
@@ -114,9 +123,9 @@ export function AssetSelect({
   );
 }
 
-export function OriginSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function OriginSelect({ value, onChange, id }: { value: string; onChange: (v: string) => void; id?: string }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label="資料來源">
+    <select id={id} value={value} onChange={(e) => onChange(e.target.value)} aria-label={id ? undefined : "資料來源"}>
       <option value="authorized_real">授權實際資料</option>
       <option value="synthetic">合成資料（測試）</option>
       <option value="demo">示範資料</option>

@@ -7,6 +7,99 @@ import { del, post } from "@/lib/api";
 import { ASSET_TYPE_ZH, EXPOSURE_ZH } from "@/lib/labels";
 import type { Asset } from "@/lib/types";
 
+const NETWORK_TYPES = ["server", "domain", "web_app", "other"];
+
+function AuthorizePanel({
+  asset,
+  busy,
+  onCancel,
+  onSubmit,
+}: {
+  asset: Asset;
+  busy: boolean;
+  onCancel: () => void;
+  onSubmit: (scope: string) => void;
+}) {
+  const [scope, setScope] = useState(asset.authorized ? asset.authorization_scope : "");
+  const [attest, setAttest] = useState(false);
+  const [preview, setPreview] = useState<{ text: string; targets: string; empty: boolean } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const network = NETWORK_TYPES.includes(asset.type);
+  const checked = preview !== null && preview.text === scope;
+  async function check() {
+    setErr(null);
+    try {
+      const r = await post<{ targets: string; empty: boolean }>("/api/assets/scope-preview", { scope });
+      setPreview({ text: scope, ...r });
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  }
+  return (
+    <form
+      className="card"
+      aria-labelledby="auth-title"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit(scope);
+      }}
+    >
+      <h2 id="auth-title">
+        {asset.authorized ? "更新授權範圍" : "記錄授權"}：{asset.name}
+      </h2>
+      <label htmlFor="auth-scope">授權範圍說明（至少 5 個字）</label>
+      <textarea
+        id="auth-scope"
+        rows={3}
+        value={scope}
+        maxLength={2000}
+        autoFocus
+        onChange={(e) => setScope(e.target.value)}
+        aria-describedby="auth-scope-hint"
+      />
+      <p className="hint" id="auth-scope-hint">
+        {network
+          ? "外部曝險報告只會匯入這裡寫明的 IP、網段或主機名稱。例如：公司對外 IP 203.0.113.0/28、erp.example.com（依 2026-12 弱點檢測授權書）。"
+          : "例如：本公司自有程式碼 repo，僅本地靜態掃描。若之後要匯入外部曝險報告，需寫明 IP、網段或主機名稱。"}
+      </p>
+      <div className="btn-row">
+        <button
+          type="button"
+          className="btn small ghost"
+          disabled={scope.trim().length < 5}
+          onClick={() => void check()}
+        >
+          檢視系統辨識結果
+        </button>
+      </div>
+      {err && <ErrorBox message={err} />}
+      {checked && (
+        <div className="notice" role="status">
+          {preview.empty
+            ? `沒有辨識到 IP、網段或主機名稱。這份授權可用於本地程式碼掃描，但${network ? "無法" : "不能用來"}匯入外部曝險報告。`
+            : `系統辨識到的匯入範圍：${preview.targets}。報告中不在此範圍的主機會被略過，且不保存其位址。`}
+        </div>
+      )}
+      <label className="check-line">
+        <input type="checkbox" checked={attest} onChange={(e) => setAttest(e.target.checked)} />
+        我確認此資產為本企業所有，或已取得明確書面授權。授權內容與確認人會寫入稽核紀錄。
+      </label>
+      <p className="hint">
+        授權後系統仍不會主動掃描；只允許對此資產執行本地程式碼掃描或匯入範圍內的既有報告。範圍有誤時，管理者可再次更新，舊範圍會保留在稽核紀錄。
+      </p>
+      <div className="btn-row">
+        <button className="btn" type="submit" disabled={busy || !attest || !checked || scope.trim().length < 5}>
+          確認授權
+        </button>
+        <button type="button" className="btn ghost" onClick={onCancel}>
+          取消
+        </button>
+      </div>
+      {!checked && scope.trim().length >= 5 && <p className="hint">確認前請先按「檢視系統辨識結果」。</p>}
+    </form>
+  );
+}
+
 const EMPTY = {
   type: "web_app",
   name: "",
@@ -23,6 +116,7 @@ export default function Assets() {
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [authFor, setAuthFor] = useState<Asset | null>(null);
 
   async function run(fn: () => Promise<unknown>) {
     setBusy(true);
@@ -37,11 +131,11 @@ export default function Assets() {
     }
   }
 
-  function authorize(a: Asset) {
-    const scope = prompt(`請說明「${a.name}」的授權範圍（例如：本公司自有程式碼，僅本地靜態掃描）`);
-    if (!scope) return;
-    if (!confirm("確認此資產為本企業所有，或已取得明確書面授權？此確認將寫入稽核紀錄。")) return;
-    void run(() => post(`/api/assets/${a.id}/authorize`, { scope, attest: true }));
+  function authorize(a: Asset, scope: string) {
+    void run(async () => {
+      await post(`/api/assets/${a.id}/authorize`, { scope, attest: true });
+      setAuthFor(null);
+    });
   }
 
   return (
@@ -128,6 +222,15 @@ export default function Assets() {
         </form>
       )}
       {msg && <ErrorBox message={msg} />}
+      {authFor && (
+        <AuthorizePanel
+          key={authFor.id}
+          asset={authFor}
+          busy={busy}
+          onCancel={() => setAuthFor(null)}
+          onSubmit={(scope) => authorize(authFor, scope)}
+        />
+      )}
       {loading && !data && <Loading />}
       {error && <ErrorBox message={error} onRetry={reload} />}
       {data && data.length === 0 && <Empty>尚未登錄資產。先新增資產，風險排序才能考量資產重要性與暴露程度。</Empty>}
@@ -157,9 +260,14 @@ export default function Assets() {
                   <td>{EXPOSURE_ZH[a.exposure]}</td>
                   <td>
                     {a.authorized ? (
-                      <span className="badge origin-real" title={a.authorization_scope}>
-                        已授權
-                      </span>
+                      <>
+                        <span className="badge origin-real">已授權</span>
+                        <div className="hint wrap-anywhere">
+                          {a.authorization_targets
+                            ? `可匯入：${a.authorization_targets}`
+                            : "未辨識到 IP／主機（僅適用程式碼掃描）"}
+                        </div>
+                      </>
                     ) : (
                       <span className="badge neutral">未授權</span>
                     )}
@@ -168,9 +276,9 @@ export default function Assets() {
                     <OriginBadge o={a.data_origin} />
                   </td>
                   <td style={{ whiteSpace: "nowrap" }}>
-                    {canWrite(me, "admin") && !a.authorized && (
-                      <button className="btn small ghost" disabled={busy} onClick={() => authorize(a)}>
-                        記錄授權
+                    {canWrite(me, "admin") && (
+                      <button className="btn small ghost" disabled={busy} onClick={() => setAuthFor(a)}>
+                        {a.authorized ? "更新授權範圍" : "記錄授權"}
                       </button>
                     )}{" "}
                     {canWrite(me, "admin") && (

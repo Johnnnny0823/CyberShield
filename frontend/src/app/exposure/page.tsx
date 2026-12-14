@@ -77,9 +77,11 @@ const SECTION_HINT: Record<SectionKey, string> = {
   still_open: "同一來源的複測仍列出。",
   conflict: "不同來源對同一檢查項目、同一位置的結論不一致，請對照證據確認。",
   pending: "清單未再列出、或欄位改變而無法確定是否為同一項；需人工確認，系統不會自動結案。",
-  undetermined: "同一來源較新的報告沒有涵蓋此位置，無法判定。",
+  undetermined:
+    "同一來源較新的報告沒有足夠證據：nmap 未回報此連接埠為 closed（未掃描、被過濾或主機無回應），或廠商清單沒有涵蓋此主機。缺少證據不代表已修補。",
   not_retested: "此來源只有一份報告，尚未複測。",
-  verified_fixed: "只限 nmap 服務曝險：較新的掃描涵蓋該主機與連接埠且不再開放。",
+  verified_fixed:
+    "只限 nmap 服務曝險：較新的 nmap 報告明確回報該連接埠為 closed（連線被拒絕）。這只代表當次觀測時服務不再開放，不代表底層弱點已修補或主機整體安全。",
   false_positive: "",
   accepted_risk: "",
 };
@@ -97,10 +99,25 @@ const FORMATS = [
   {
     v: "vuln_table",
     label: "弱點清單表格（CSV）",
-    hint: "廠商報告的弱點清單、Nessus 或 OpenVAS 匯出的 CSV。Excel 請另存為 CSV（UTF-8 或 Big5 皆可）。",
+    hint:
+      "廠商報告的弱點清單 CSV（需有弱點名稱、IP/URL、風險等級等欄位；Excel 請另存為 CSV，UTF-8 或 Big5 皆可）。" +
+      "相容性：中文廠商清單欄位已以測試資料驗證；Nessus／OpenVAS 的欄位名稱只依公開文件對應，尚未以真實匯出檔驗證；" +
+      "Greenbone 25 的自訂 CSV（VT Name、數值 Severity）目前不支援，匯入會被拒絕。",
   },
-  { v: "nmap_xml", label: "nmap XML 報告", hint: "以 nmap -oX 產生的檔案。只會讀取報告內容，系統不會執行掃描。" },
+  {
+    v: "nmap_xml",
+    label: "nmap XML 報告",
+    hint: "以 nmap -oX 產生的檔案（已用 nmap 7.99 的實際輸出驗證）。只會讀取報告內容，系統不會執行掃描。",
+  },
 ];
+
+/** Pick the format from the file name; the user can still change it. */
+function formatFor(name: string): string | null {
+  const n = name.toLowerCase();
+  if (n.endsWith(".xml")) return "nmap_xml";
+  if (n.endsWith(".csv") || n.endsWith(".txt")) return "vuln_table";
+  return null;
+}
 
 function ItemTable({ items, label, extra }: { items: Item[]; label: string; extra?: "reason" | "vendor" }) {
   if (items.length === 0) return <Empty>無。</Empty>;
@@ -285,6 +302,13 @@ function ExposureReport({ assetId }: { assetId: string }) {
         ))
       )}
 
+      <h3>名詞說明</h3>
+      <ul className="hint">
+        <li>nmap：常見的連接埠掃描工具；它的報告列出哪些服務對外開放。本系統只讀取報告，不執行掃描。</li>
+        <li>連接埠（例如 3389/tcp）：服務接受連線的編號，tcp 是連線方式。</li>
+        <li>closed／filtered：closed 表示連線被拒絕（服務已不在）；filtered 表示沒有回應，無法判斷服務是否還在。</li>
+        <li>CVE：公開弱點的國際編號，例如 CVE-2024-6387。</li>
+      </ul>
       <h3>說明與限制</h3>
       <ul className="hint">
         {d.limitations.map((l) => (
@@ -339,14 +363,18 @@ export default function Exposure() {
     <>
       <PageHeader
         title="外部曝險改善"
-        desc="匯入你已經拿到的弱點或曝險報告（廠商報告、Nessus、OpenVAS、nmap），整理成改善任務；修補後匯入同來源的新報告，系統比對前後差異並產生報告。本頁不執行任何掃描。"
+        desc="匯入你已經拿到的弱點清單（CSV）或 nmap XML 報告，整理成改善任務；修補後匯入同來源的新報告，系統比對前後差異並產生報告。本頁不執行任何掃描。"
       />
       <form className="card no-print" onSubmit={submit}>
         <h2>匯入報告</h2>
         <div className="row">
           <div>
-            <label>資產（必須已授權，且授權範圍需填 IP、網段或主機名稱）</label>
+            <label htmlFor="exp-asset">
+              資產（必須已授權，且授權範圍需填 IP、網段或主機名稱；可到<Link href="/assets">企業資產</Link>
+              記錄或更新授權）
+            </label>
             <AssetSelect
+              id="exp-asset"
               value={asset}
               onChange={setAsset}
               required
@@ -364,8 +392,8 @@ export default function Exposure() {
             </select>
           </div>
           <div>
-            <label>資料來源標記</label>
-            <OriginSelect value={origin} onChange={setOrigin} />
+            <label htmlFor="exp-origin">資料來源標記</label>
+            <OriginSelect id="exp-origin" value={origin} onChange={setOrigin} />
           </div>
         </div>
         <p className="hint">{FORMATS.find((f) => f.v === fmt)?.hint}</p>
@@ -373,9 +401,13 @@ export default function Exposure() {
           <div>
             <FilePicker
               label="報告檔案"
-              accept={fmt === "nmap_xml" ? ".xml" : ".csv,.txt"}
+              accept=".xml,.csv,.txt"
               file={file}
-              onChange={setFile}
+              onChange={(f) => {
+                setFile(f);
+                const guess = f && formatFor(f.name);
+                if (guess) setFmt(guess);
+              }}
             />
           </div>
           {fmt === "vuln_table" && (
@@ -383,6 +415,7 @@ export default function Exposure() {
               <label htmlFor="tool">報告來源（廠商或工具名稱）</label>
               <input
                 id="tool"
+                type="text"
                 style={{ width: "100%" }}
                 value={tool}
                 maxLength={80}
@@ -405,7 +438,10 @@ export default function Exposure() {
             onChange={(e) => setCovered(e.target.value)}
             placeholder="203.0.113.4, erp.example.com"
           />
-          <p className="hint">只有列在這裡、且在授權範圍內的主機，先前的發現事項才會因為「未再列出」被標記為已修補。</p>
+          <p className="hint">
+            只有列在這裡、且在授權範圍內的主機，先前的發現事項若未再列出，會標記為「待確認」，需由人工對照報告確認後才結案；
+            弱點清單未再列出不會自動標記為已修補。
+          </p>
         </details>
         <div className="btn-row" style={{ marginTop: 16 }}>
           <button className="btn" type="submit" disabled={busy || !asset || !file || !canWrite(me)}>

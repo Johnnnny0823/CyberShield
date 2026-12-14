@@ -102,6 +102,7 @@ export const AUDIT_ACTION_ZH: Record<string, string> = {
   "asset.update": "更新資產",
   "asset.delete": "刪除資產",
   "asset.authorize": "記錄掃描授權",
+  "asset.reauthorize": "更新授權範圍",
   "analysis.message": "訊息 / URL 檢查",
   "analysis.skill": "Skill 稽核",
   "analysis.skill_rejected": "Skill 上傳被拒",

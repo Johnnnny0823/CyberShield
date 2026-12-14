@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import audit
+from app.analyzers.exposure.scope import Scope
 from app.config import get_settings
 from app.db import get_db
 from app.deps import Ctx, current_ctx, not_found, writer
@@ -56,6 +57,8 @@ def to_dict(a: Asset) -> dict:
         "authorized": a.authorized,
         "authorized_at": a.authorized_at.isoformat() if a.authorized_at else None,
         "authorization_scope": a.authorization_scope,
+        # what the exposure import will accept, as read from the free-text scope (empty = no IP / host recognised)
+        "authorization_targets": Scope(a.authorization_scope).describe() if a.authorized else "",
         "workspace_path": a.workspace_path,
         "data_origin": a.data_origin,
         "created_at": a.created_at.isoformat(),
@@ -142,6 +145,17 @@ def update_asset(
     return to_dict(asset)
 
 
+class ScopePreviewIn(BaseModel):
+    scope: str = Field(max_length=2000)
+
+
+@router.post("/scope-preview")
+def scope_preview(body: ScopePreviewIn, ctx: Ctx = Depends(writer("admin"))):
+    """What an authorization text would allow for report imports. Pure parsing: nothing is stored or contacted."""
+    s = Scope(body.scope)
+    return {"targets": s.describe(), "empty": s.empty}
+
+
 @router.post("/{asset_id}/authorize")
 def authorize_asset(
     asset_id: uuid.UUID, body: AuthorizeIn, ctx: Ctx = Depends(writer("admin")), db: Session = Depends(get_db)
@@ -149,16 +163,21 @@ def authorize_asset(
     if not body.attest:
         raise HTTPException(422, "必須確認擁有或已取得授權")
     asset = get_asset(db, ctx, asset_id)
+    # Re-authorizing replaces the current scope; the earlier one stays in the hash-chained audit log.
+    previous = asset.authorization_scope if asset.authorized else None
     asset.authorized, asset.authorized_by, asset.authorized_at = True, ctx.user.id, now()
     asset.authorization_scope = body.scope
+    details = {"scope": body.scope, "targets": Scope(body.scope).describe()}
+    if previous is not None:
+        details["previous_scope"] = previous
     audit.record(
         db,
-        "asset.authorize",
+        "asset.reauthorize" if previous is not None else "asset.authorize",
         tenant_id=ctx.tenant_id,
         actor_user_id=ctx.user.id,
         target_type="asset",
         target_id=asset.id,
-        details={"scope": body.scope},
+        details=details,
         ip=ctx.ip,
     )
     db.commit()

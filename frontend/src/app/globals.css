@@ -937,6 +937,11 @@ table.audit .col-hash {
   cursor: pointer;
   color: var(--brand);
   font-size: 0.9rem;
+  min-height: 24px;
+  padding: 4px 0;
+}
+.notice a {
+  text-decoration: underline;
 }
 .anchor-box {
   margin-top: 8px;
@@ -1134,4 +1139,22 @@ a.btn.block {
   .report tr {
     break-inside: avoid;
   }
+}
+.check-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: 400;
+  margin: 12px 0 4px;
+  min-height: 24px;
+}
+.check-line input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+.wrap-anywhere {
+  overflow-wrap: anywhere;
+  max-width: 28ch;
 }

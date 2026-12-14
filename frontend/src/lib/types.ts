@@ -19,6 +19,7 @@ export interface Asset {
   authorized: boolean;
   authorized_at: string | null;
   authorization_scope: string;
+  authorization_targets?: string;
   workspace_path: string;
   data_origin: Origin;
   created_at: string;

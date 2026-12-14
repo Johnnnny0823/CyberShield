@@ -147,16 +147,21 @@ test("Skill and MCP static audits detect risks and never echo secrets", async ({
 
 test("authorized code scan runs in the worker and shows evidence + tool availability", async ({ page }) => {
   await login(page);
-  page.on("dialog", async (d) =>
-    d.type() === "prompt" ? d.accept("本公司自有合成測試程式碼，僅靜態掃描") : d.accept(),
-  );
   await page.getByRole("link", { name: "企業資產" }).click();
   await page.getByLabel("名稱").fill(REPO);
   await page.getByLabel("類型").selectOption("repository");
   await page.getByRole("button", { name: "新增" }).click();
   const row = page.getByTestId("asset-row").filter({ hasText: REPO });
   await row.getByRole("button", { name: "記錄授權" }).click();
+  // In-page form (no browser prompt): the scope must be previewed and attested before it can be confirmed.
+  await page.getByLabel("授權範圍說明（至少 5 個字）").fill("本公司自有合成測試程式碼，僅靜態掃描");
+  await expect(page.getByRole("button", { name: "確認授權" })).toBeDisabled();
+  await page.getByRole("button", { name: "檢視系統辨識結果" }).click();
+  await expect(page.getByRole("status")).toContainText("沒有辨識到 IP");
+  await page.getByLabel(/我確認此資產為本企業所有/).check();
+  await page.getByRole("button", { name: "確認授權" }).click();
   await expect(row).toContainText("已授權");
+  await expect(row.getByRole("button", { name: "更新授權範圍" })).toBeVisible();
 
   await page.getByRole("link", { name: "程式碼掃描" }).click();
   await page.getByLabel("關聯資產").selectOption({ label: REPO });
