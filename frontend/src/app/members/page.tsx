@@ -28,7 +28,17 @@ interface Invite {
 
 const linkFor = (token: string) => `${location.origin}/account/accept#token=${token}`;
 
-function OneTimeLink({ title, link, note, onClose }: { title: string; link: string; note: string; onClose: () => void }) {
+function OneTimeLink({
+  title,
+  link,
+  note,
+  onClose,
+}: {
+  title: string;
+  link: string;
+  note: string;
+  onClose: () => void;
+}) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="callout warn" data-testid="one-time-link">
@@ -47,7 +57,9 @@ function OneTimeLink({ title, link, note, onClose }: { title: string; link: stri
           {copied ? "已複製" : "複製連結"}
         </button>
       </div>
-      <p className="hint">這個連結只會顯示這一次。請用你信任的管道（例如當面、公司內部通訊軟體）傳給對方，不要貼在公開的地方。</p>
+      <p className="hint">
+        這個連結只會顯示這一次。請用你信任的管道（例如當面、公司內部通訊軟體）傳給對方，不要貼在公開的地方。
+      </p>
       <button type="button" className="btn ghost small" onClick={onClose}>
         關閉
       </button>
@@ -109,7 +121,14 @@ export default function Members() {
         >
           <div>
             <label htmlFor="inv-email">電子郵件</label>
-            <input id="inv-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@company.com" />
+            <input
+              id="inv-email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@company.com"
+            />
           </div>
           <div style={{ maxWidth: 200 }}>
             <label htmlFor="inv-role">角色</label>
@@ -157,12 +176,18 @@ export default function Members() {
                   <tr key={m.id}>
                     <td>
                       {m.display_name}
-                      {m.is_self && <span className="badge neutral" style={{ marginLeft: 6 }}>你</span>}
+                      {m.is_self && (
+                        <span className="badge neutral" style={{ marginLeft: 6 }}>
+                          你
+                        </span>
+                      )}
                       <span className="sub">{m.email}</span>
                     </td>
                     <td className="nowrap">{ROLE_ZH[m.role]}</td>
                     <td className="nowrap">
-                      <span className={m.mfa_enabled ? "badge ok" : "badge warn"}>{m.mfa_enabled ? "已啟用" : "未啟用"}</span>
+                      <span className={m.mfa_enabled ? "badge ok" : "badge warn"}>
+                        {m.mfa_enabled ? "已啟用" : "未啟用"}
+                      </span>
                     </td>
                     <td className="nowrap">{m.password_changed_at ? fmtTime(m.password_changed_at) : "—"}</td>
                     <td>
@@ -191,9 +216,16 @@ export default function Members() {
                               className="btn ghost small danger-text"
                               disabled={busy}
                               onClick={() => {
-                                if (!confirm(`確定要重設 ${m.email} 的兩步驟驗證？對方下次登入只需要密碼，之後需重新設定。`)) return;
+                                if (
+                                  !confirm(
+                                    `確定要重設 ${m.email} 的兩步驟驗證？對方下次登入只需要密碼，之後需重新設定。`,
+                                  )
+                                )
+                                  return;
                                 void run(async () => {
-                                  const r = await post<Invite & { reset_required: boolean }>(`/api/users/${m.id}/mfa-reset`);
+                                  const r = await post<Invite & { reset_required: boolean }>(
+                                    `/api/users/${m.id}/mfa-reset`,
+                                  );
                                   if (r.reset_required && r.token) {
                                     setLink({
                                       title: `${m.email} 需要重設密碼`,

@@ -7,7 +7,15 @@ import { del, post } from "@/lib/api";
 import { ASSET_TYPE_ZH, EXPOSURE_ZH } from "@/lib/labels";
 import type { Asset } from "@/lib/types";
 
-const EMPTY = { type: "web_app", name: "", description: "", criticality: 2, exposure: "unknown", owner: "", workspace_path: "" };
+const EMPTY = {
+  type: "web_app",
+  name: "",
+  description: "",
+  criticality: 2,
+  exposure: "unknown",
+  owner: "",
+  workspace_path: "",
+};
 
 export default function Assets() {
   const me = useMe();
@@ -54,7 +62,13 @@ export default function Assets() {
           <div className="row">
             <div>
               <label htmlFor="a-name">名稱</label>
-              <input id="a-name" type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+              <input
+                id="a-name"
+                type="text"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                required
+              />
             </div>
             <div>
               <label htmlFor="a-type">類型</label>
@@ -68,7 +82,11 @@ export default function Assets() {
             </div>
             <div>
               <label htmlFor="a-crit">重要性（1–4）</label>
-              <select id="a-crit" value={form.criticality} onChange={(e) => setForm({ ...form, criticality: Number(e.target.value) })}>
+              <select
+                id="a-crit"
+                value={form.criticality}
+                onChange={(e) => setForm({ ...form, criticality: Number(e.target.value) })}
+              >
                 <option value={1}>1 低</option>
                 <option value={2}>2 中</option>
                 <option value={3}>3 高</option>
@@ -87,11 +105,21 @@ export default function Assets() {
           <div className="row">
             <div>
               <label htmlFor="a-owner">負責人</label>
-              <input id="a-owner" type="text" value={form.owner} onChange={(e) => setForm({ ...form, owner: e.target.value })} />
+              <input
+                id="a-owner"
+                type="text"
+                value={form.owner}
+                onChange={(e) => setForm({ ...form, owner: e.target.value })}
+              />
             </div>
             <div style={{ flex: 2 }}>
               <label htmlFor="a-path">本機工作區路徑（選填，僅限伺服器允許的根目錄）</label>
-              <input id="a-path" type="text" value={form.workspace_path} onChange={(e) => setForm({ ...form, workspace_path: e.target.value })} />
+              <input
+                id="a-path"
+                type="text"
+                value={form.workspace_path}
+                onChange={(e) => setForm({ ...form, workspace_path: e.target.value })}
+              />
             </div>
           </div>
           <button className="btn" type="submit" disabled={busy} style={{ marginTop: 12 }}>
@@ -149,7 +177,10 @@ export default function Assets() {
                       <button
                         className="btn small ghost danger-text"
                         disabled={busy}
-                        onClick={() => confirm(`刪除資產「${a.name}」？刪除後無法復原。`) && void run(() => del(`/api/assets/${a.id}`))}
+                        onClick={() =>
+                          confirm(`刪除資產「${a.name}」？刪除後無法復原。`) &&
+                          void run(() => del(`/api/assets/${a.id}`))
+                        }
                       >
                         刪除
                       </button>

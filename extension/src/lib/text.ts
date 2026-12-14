@@ -100,7 +100,13 @@ export function analyzeMessage(text: string): Finding[] {
     if (!kw || !parsed.length) continue;
     const foreign = parsed.filter((p) => !brand.domains.includes(p.registered));
     if (foreign.length === parsed.length) {
-      out.push(finding("MSG-BRAND-MISMATCH", `claimed=${brand.name}`, [...new Set(foreign.map((p) => p.registered))].join(", ")));
+      out.push(
+        finding(
+          "MSG-BRAND-MISMATCH",
+          `claimed=${brand.name}`,
+          [...new Set(foreign.map((p) => p.registered))].join(", "),
+        ),
+      );
     }
   }
   return out;

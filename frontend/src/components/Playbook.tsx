@@ -10,7 +10,14 @@ export interface PlaybookItem {
   locator: string;
   applies_to: string;
   score: number;
-  source: { name: string; publisher: string; url: string; version: string; retrieved_at: string; license_status: string };
+  source: {
+    name: string;
+    publisher: string;
+    url: string;
+    version: string;
+    retrieved_at: string;
+    license_status: string;
+  };
 }
 export interface PlaybookCase {
   id: string;
@@ -78,7 +85,10 @@ export function IncidentNews({ i }: { i: TwIncident }) {
       {i.international && "｜國際事件"}
       {i.news.slice(0, 2).map((n) => (
         <span key={n.url}>
-          ｜<a href={safeHref(n.url)} target="_blank" rel="noopener noreferrer">{n.outlet ?? "新聞"}：{n.title}</a>
+          ｜
+          <a href={safeHref(n.url)} target="_blank" rel="noopener noreferrer">
+            {n.outlet ?? "新聞"}：{n.title}
+          </a>
         </span>
       ))}
       {i.news.length > 2 && `（另有 ${i.news.length - 2} 則報導）`}
@@ -91,8 +101,8 @@ export function TaiwanIncidents({ tw }: { tw: TwIncidentStats }) {
     <div data-testid="tw-incidents">
       <h3>臺灣同類事件統計與近期案例</h3>
       <p>
-        {tw.period.from} 至 {tw.period.to} 間，公開報導的「{tw.categories.join("、")}」類事件共 <strong>{tw.total}</strong> 起，其中當事方已證實{" "}
-        <strong data-testid="tw-confirmed">{tw.confirmed}</strong> 起
+        {tw.period.from} 至 {tw.period.to} 間，公開報導的「{tw.categories.join("、")}」類事件共{" "}
+        <strong>{tw.total}</strong> 起，其中當事方已證實 <strong data-testid="tw-confirmed">{tw.confirmed}</strong> 起
         {Object.entries(tw.by_verification)
           .filter(([k, v]) => k !== "當事方已證實" && v > 0)
           .map(([k, v]) => `、${k} ${v} 起`)
@@ -112,7 +122,9 @@ export function TaiwanIncidents({ tw }: { tw: TwIncidentStats }) {
       <p className="hint">
         {tw.note} 來源：
         {tw.source ? (
-          <a href={safeHref(tw.source.url)} target="_blank" rel="noopener noreferrer">{tw.source.name}</a>
+          <a href={safeHref(tw.source.url)} target="_blank" rel="noopener noreferrer">
+            {tw.source.name}
+          </a>
         ) : (
           "未登錄"
         )}
@@ -140,8 +152,12 @@ export function PlaybookView({ pb }: { pb: PlaybookResp }) {
                   <q>{i.text}</q>
                   {i.truncated && <span className="hint">（原句節錄）</span>}
                   <div className="hint">
-                    [{i.ref}] <a href={i.source.url} target="_blank" rel="noopener noreferrer">{i.source.name}</a>，{i.locator}｜
-                    {i.source.version}｜{LICENSE_ZH[i.source.license_status] ?? i.source.license_status}｜適用：{i.applies_to}
+                    [{i.ref}]{" "}
+                    <a href={i.source.url} target="_blank" rel="noopener noreferrer">
+                      {i.source.name}
+                    </a>
+                    ，{i.locator}｜{i.source.version}｜{LICENSE_ZH[i.source.license_status] ?? i.source.license_status}
+                    ｜適用：{i.applies_to}
                   </div>
                 </li>
               ))}
@@ -163,10 +179,17 @@ export function PlaybookView({ pb }: { pb: PlaybookResp }) {
               {c.company_statement && <div className="hint">公司揭露：{c.company_statement}</div>}
               {c.root_cause && <div className="hint">根本原因（公司所述）：{c.root_cause}</div>}
               {c.impact && <div className="hint">影響（公司所述）：{c.impact}</div>}
-              {c.response_actions && <div className="hint" data-testid="case-response">應變與復原作為（公司所述）：{c.response_actions}</div>}
+              {c.response_actions && (
+                <div className="hint" data-testid="case-response">
+                  應變與復原作為（公司所述）：{c.response_actions}
+                </div>
+              )}
               {c.media_claims && <div className="hint">媒體／第三方說法（未經公司確認）：{c.media_claims}</div>}
               <div className="hint">
-                證據等級：{c.evidence_level}｜<a href={c.url} target="_blank" rel="noopener noreferrer">來源</a>
+                證據等級：{c.evidence_level}｜
+                <a href={c.url} target="_blank" rel="noopener noreferrer">
+                  來源
+                </a>
               </div>
             </li>
           ))}

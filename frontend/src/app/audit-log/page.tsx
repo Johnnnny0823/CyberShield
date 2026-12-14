@@ -50,7 +50,8 @@ function detailValue(k: string, v: unknown): string {
   if (k === "mfa") return v === "totp" ? "驗證器 App" : v === "recovery_code" ? "備用碼" : String(v);
   if (k === "via") return v === "one_time_link" ? "一次性連結" : v === "cli" ? "伺服器指令" : String(v);
   if (typeof v === "boolean") return v ? "是" : "否";
-  if (k === "status" && typeof v === "string") return STATUS_ZH[v] ?? ({ published: "已發布", aborted: "已中止" } as Record<string, string>)[v] ?? v;
+  if (k === "status" && typeof v === "string")
+    return STATUS_ZH[v] ?? ({ published: "已發布", aborted: "已中止" } as Record<string, string>)[v] ?? v;
   if (k.endsWith("sha256") && typeof v === "string") return `${v.slice(0, 10)}…`;
   if (v === null || v === undefined || v === "") return "—";
   return typeof v === "object" ? JSON.stringify(v) : String(v);
@@ -85,27 +86,43 @@ export default function AuditLog() {
   if (!data) return null;
   return (
     <>
-      <PageHeader title="稽核紀錄" desc="系統中每一個重要操作都會留下紀錄。紀錄只能新增、不能修改或刪除，並以雜湊鏈串接，可檢查是否遭竄改。" />
+      <PageHeader
+        title="稽核紀錄"
+        desc="系統中每一個重要操作都會留下紀錄。紀錄只能新增、不能修改或刪除，並以雜湊鏈串接，可檢查是否遭竄改。"
+      />
       <div className={data.chain.valid ? "callout" : "state error"} data-testid="chain-status">
         {data.chain.valid ? "✓ " : "⚠ "}
-        雜湊鏈驗證：{data.chain.valid ? "通過，紀錄未被竄改" : "失敗（紀錄可能遭竄改）"}（檢查 {data.chain.entries_checked} 筆）
+        雜湊鏈驗證：{data.chain.valid ? "通過，紀錄未被竄改" : "失敗（紀錄可能遭竄改）"}（檢查{" "}
+        {data.chain.entries_checked} 筆）
         {data.chain.head_hash && (
           <div className="anchor-box">
             <span>
-              目前鏈尾（第 {data.chain.head_id} 筆）：<code data-testid="head-hash">{data.chain.head_hash.slice(0, 32)}…</code>
+              目前鏈尾（第 {data.chain.head_id} 筆）：
+              <code data-testid="head-hash">{data.chain.head_hash.slice(0, 32)}…</code>
             </span>
-            <button type="button" className="btn ghost small" onClick={() => void navigator.clipboard.writeText(`${data.chain.head_id}:${data.chain.head_hash}`)}>
+            <button
+              type="button"
+              className="btn ghost small"
+              onClick={() => void navigator.clipboard.writeText(`${data.chain.head_id}:${data.chain.head_hash}`)}
+            >
               複製
             </button>
             <p className="hint">
-              資料庫內的檢查無法發現「擁有資料庫管理權限的人把整條鏈重算」。定期把這串複製到資料庫以外的地方（例如寄給自己的信件或紙本），或由系統管理者執行 <code>python -m app.cli audit-anchor</code>，日後即可比對。
+              資料庫內的檢查無法發現「擁有資料庫管理權限的人把整條鏈重算」。定期把這串複製到資料庫以外的地方（例如寄給自己的信件或紙本），或由系統管理者執行{" "}
+              <code>python -m app.cli audit-anchor</code>，日後即可比對。
             </p>
           </div>
         )}
       </div>
       <div className="filter-chips" role="group" aria-label="篩選類型">
         {GROUPS.map(([k, label]) => (
-          <button key={k} type="button" className={group === k ? "chip active" : "chip"} aria-pressed={group === k} onClick={() => setGroup(k)}>
+          <button
+            key={k}
+            type="button"
+            className={group === k ? "chip active" : "chip"}
+            aria-pressed={group === k}
+            onClick={() => setGroup(k)}
+          >
             {label}
           </button>
         ))}
@@ -136,7 +153,8 @@ export default function AuditLog() {
                 <td>
                   {e.target_type && (
                     <div className="sub" style={{ marginTop: 0, marginBottom: 2 }}>
-                      {TARGET_ZH[e.target_type] ?? e.target_type} <span className="code-sub">{e.target_id.slice(0, 8)}</span>
+                      {TARGET_ZH[e.target_type] ?? e.target_type}{" "}
+                      <span className="code-sub">{e.target_id.slice(0, 8)}</span>
                     </div>
                   )}
                   <Details d={e.details} />

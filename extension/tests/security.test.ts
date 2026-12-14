@@ -4,7 +4,14 @@ import { analyzePage, type PageSnapshot } from "../src/lib/page";
 import { analyzeUrl } from "../src/lib/url";
 import { apiBaseProblem } from "../src/lib/apibase";
 
-const page = (text: string): PageSnapshot => ({ url: "https://evil.example/", title: "", text, hiddenText: "", passwordFields: 0, forms: [] });
+const page = (text: string): PageSnapshot => ({
+  url: "https://evil.example/",
+  title: "",
+  text,
+  hiddenText: "",
+  passwordFields: 0,
+  forms: [],
+});
 
 describe("SF-4: page-chosen text must not reach Finding.detail via a percent-encoded host", () => {
   it("an encoded ASCII host with spaces is not copied verbatim into URL-IP-HOST detail", () => {

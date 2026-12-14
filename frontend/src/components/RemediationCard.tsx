@@ -99,7 +99,9 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
             className="row"
             onSubmit={(e) => {
               e.preventDefault();
-              void act(() => post(`/api/findings/${findingId}/task`, { owner_user_id: owner || null, due_date: due || null }));
+              void act(() =>
+                post(`/api/findings/${findingId}/task`, { owner_user_id: owner || null, due_date: due || null }),
+              );
             }}
           >
             <div>
@@ -158,7 +160,9 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
             value={t.owner?.id ?? ""}
             disabled={!write || busy || !OPEN.has(t.status)}
             onChange={(e) =>
-              void act(() => patch(`/api/tasks/${t.id}`, e.target.value ? { owner_user_id: e.target.value } : { clear_owner: true }))
+              void act(() =>
+                patch(`/api/tasks/${t.id}`, e.target.value ? { owner_user_id: e.target.value } : { clear_owner: true }),
+              )
             }
           >
             <option value="">（未指派）</option>
@@ -171,7 +175,12 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
         </div>
         <div style={{ maxWidth: 160 }}>
           <label htmlFor="t-prio">優先等級</label>
-          <select id="t-prio" value={t.priority} disabled={!write || busy || !OPEN.has(t.status)} onChange={(e) => void act(() => patch(`/api/tasks/${t.id}`, { priority: e.target.value }))}>
+          <select
+            id="t-prio"
+            value={t.priority}
+            disabled={!write || busy || !OPEN.has(t.status)}
+            onChange={(e) => void act(() => patch(`/api/tasks/${t.id}`, { priority: e.target.value }))}
+          >
             {["P1", "P2", "P3", "P4", "P5"].map((p) => (
               <option key={p}>{p}</option>
             ))}
@@ -184,7 +193,9 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
             type="date"
             value={t.due_date ?? ""}
             disabled={!write || busy || !OPEN.has(t.status)}
-            onChange={(e) => e.target.value && void act(() => patch(`/api/tasks/${t.id}`, { due_date: e.target.value }))}
+            onChange={(e) =>
+              e.target.value && void act(() => patch(`/api/tasks/${t.id}`, { due_date: e.target.value }))
+            }
           />
         </div>
       </div>
@@ -248,7 +259,11 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
       {write && (
         <div className="btn-row">
           {t.status === "todo" && (
-            <button className="btn ghost" disabled={busy} onClick={() => void act(() => patch(`/api/tasks/${t.id}`, { status: "in_progress" }))}>
+            <button
+              className="btn ghost"
+              disabled={busy}
+              onClick={() => void act(() => patch(`/api/tasks/${t.id}`, { status: "in_progress" }))}
+            >
               開始處理
             </button>
           )}
@@ -273,7 +288,11 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
             </>
           )}
           {admin && ["risk_accepted", "false_positive"].includes(t.status) && (
-            <button className="btn ghost" disabled={busy} onClick={() => void act(() => post(`/api/tasks/${t.id}/reopen`))}>
+            <button
+              className="btn ghost"
+              disabled={busy}
+              onClick={() => void act(() => post(`/api/tasks/${t.id}/reopen`))}
+            >
               重新開啟
             </button>
           )}
@@ -300,7 +319,14 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
                   ? "為什麼接受這個風險？"
                   : "為什麼判斷是誤報？"}
           </label>
-          <textarea id="t-note" style={{ minHeight: 80 }} value={note} onChange={(e) => setNote(e.target.value)} required minLength={2} />
+          <textarea
+            id="t-note"
+            style={{ minHeight: 80 }}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            required
+            minLength={2}
+          />
           {panel === "risk" && (
             <>
               <label htmlFor="t-until">重新檢視日期</label>
@@ -309,7 +335,8 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
           )}
           {panel === "confirm" && (
             <p className="hint">
-              確認者不能是處理人本人，會記錄為「人工確認，未經重新掃描驗證」。只有一位管理者的公司：提交後等 3 天，可由自己確認並具體說明，會標示「自我確認，未經獨立驗證」。
+              確認者不能是處理人本人，會記錄為「人工確認，未經重新掃描驗證」。只有一位管理者的公司：提交後等 3
+              天，可由自己確認並具體說明，會標示「自我確認，未經獨立驗證」。
             </p>
           )}
           <div className="btn-row">

@@ -58,7 +58,8 @@ export function AnalysisResult({ a }: { a: Analysis }) {
       <div className="row" style={{ alignItems: "center" }}>
         <div>
           <h2 style={{ margin: 0 }}>
-            {KIND_ZH[a.kind] ?? a.kind}結果：<SeverityBadge s={a.summary.level} />
+            {KIND_ZH[a.kind] ?? a.kind}結果：
+            <SeverityBadge s={a.summary.level} />
           </h2>
           <p className="hint">
             {fmtTime(a.created_at)} · 輸入雜湊 <span className="mono">{a.input_sha256.slice(0, 16)}…</span> ·{" "}

@@ -50,7 +50,10 @@ function collectSnapshot(): PageSnapshot {
     passwordFields: document.querySelectorAll('input[type="password"]').length,
     forms: Array.from(document.forms)
       .slice(0, 20)
-      .map((f) => ({ action: f.getAttribute("action") ?? "", hasPassword: !!f.querySelector('input[type="password"]') })),
+      .map((f) => ({
+        action: f.getAttribute("action") ?? "",
+        hasPassword: !!f.querySelector('input[type="password"]'),
+      })),
   };
 }
 
@@ -66,7 +69,9 @@ async function analyzeTab(tabId: number): Promise<TabResult> {
   const settings = await getSettings();
   const [res] = await chrome.scripting.executeScript({ target: { tabId }, func: collectSnapshot });
   const snap = res.result as PageSnapshot;
-  const findings = settings.modules.scamlens ? analyzePage(snap, { webAgentShield: settings.modules.web_agent_shield }) : [];
+  const findings = settings.modules.scamlens
+    ? analyzePage(snap, { webAgentShield: settings.modules.web_agent_shield })
+    : [];
   let site = "";
   try {
     site = parseUrl(snap.url).registered;
@@ -80,7 +85,13 @@ async function analyzeTab(tabId: number): Promise<TabResult> {
   } catch {
     /* non-http pages */
   }
-  const out: TabResult = { url: snap.url, site, level: overall(findings), findings, analyzedAt: new Date().toISOString() };
+  const out: TabResult = {
+    url: snap.url,
+    site,
+    level: overall(findings),
+    findings,
+    analyzedAt: new Date().toISOString(),
+  };
   await chrome.storage.session.set({ [`tab:${tabId}`]: out });
   await chrome.action.setBadgeText({ tabId, text: out.level === "high" ? "!" : out.level === "medium" ? "?" : "" });
   await chrome.action.setBadgeBackgroundColor({ tabId, color: out.level === "high" ? "#c0392b" : "#b9770e" });
@@ -93,7 +104,8 @@ let intelCache: { sha: string; set: Set<string> } | null = null;
 async function intelSet(): Promise<Set<string>> {
   const { intelMeta, intelDomains } = await chrome.storage.local.get(["intelMeta", "intelDomains"]);
   const sha = (intelMeta as IntelMeta | undefined)?.sha256 ?? "";
-  if (!intelCache || intelCache.sha !== sha) intelCache = { sha, set: new Set((intelDomains as string[] | undefined) ?? []) };
+  if (!intelCache || intelCache.sha !== sha)
+    intelCache = { sha, set: new Set((intelDomains as string[] | undefined) ?? []) };
   return intelCache.set;
 }
 
@@ -121,14 +133,18 @@ export function applyBlocking(enabled?: boolean): Promise<BlockingState> {
 async function applyBlockingNow(enabled: boolean): Promise<BlockingState> {
   let error: string | undefined;
   try {
-    const existing = (await chrome.declarativeNetRequest.getDynamicRules()).filter((r) => r.id >= RULE_ID_BASE).map((r) => r.id);
+    const existing = (await chrome.declarativeNetRequest.getDynamicRules())
+      .filter((r) => r.id >= RULE_ID_BASE)
+      .map((r) => r.id);
     const domains = ((await chrome.storage.local.get("intelDomains")).intelDomains as string[] | undefined) ?? [];
     const { rules } = enabled ? buildBlockRules(domains) : { rules: [] };
     await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: existing, addRules: rules });
   } catch (e) {
     error = String((e as Error)?.message ?? e);
   }
-  const rules = (await chrome.declarativeNetRequest.getDynamicRules().catch(() => [])).filter((r) => r.id >= RULE_ID_BASE).length;
+  const rules = (await chrome.declarativeNetRequest.getDynamicRules().catch(() => [])).filter(
+    (r) => r.id >= RULE_ID_BASE,
+  ).length;
   const state: BlockingState = {
     enabled,
     rules,
@@ -167,7 +183,12 @@ export async function syncIntel(): Promise<{ ok: boolean; message: string }> {
     return st.error ? { ok: false, message: `情資已是最新；${st.message}` } : { ok: true, message: "情資已是最新" };
   }
   if (!r.ok) {
-    const why = r.status === 404 ? "伺服器尚未匯入 165 情資" : r.status === 401 ? "裝置權杖無效或已撤銷，請重新綁定" : `同步失敗（${r.status}）`;
+    const why =
+      r.status === 404
+        ? "伺服器尚未匯入 165 情資"
+        : r.status === 401
+          ? "裝置權杖無效或已撤銷，請重新綁定"
+          : `同步失敗（${r.status}）`;
     return { ok: false, message: why }; // keep the previous copy and rules
   }
   let b: IntelBundle;
@@ -180,9 +201,18 @@ export async function syncIntel(): Promise<{ ok: boolean; message: string }> {
   if (problem) return { ok: false, message: `已拒絕下載的情資：${problem}` }; // keep the previous copy
   const { rules, skipped } = buildBlockRules(b.domains);
   const meta: IntelMeta = {
-    title: b.title, source_url: b.source_url, license: b.license, retrieved_at: b.retrieved_at,
-    latest_period: b.latest_period, max_age_days: b.max_age_days, count: b.count, sha256: b.sha256,
-    etag: r.headers.get("ETag") ?? "", synced_at: new Date().toISOString(), rules: rules.length, skipped_non_ascii: skipped,
+    title: b.title,
+    source_url: b.source_url,
+    license: b.license,
+    retrieved_at: b.retrieved_at,
+    latest_period: b.latest_period,
+    max_age_days: b.max_age_days,
+    count: b.count,
+    sha256: b.sha256,
+    etag: r.headers.get("ETag") ?? "",
+    synced_at: new Date().toISOString(),
+    rules: rules.length,
+    skipped_non_ascii: skipped,
   };
   await chrome.storage.local.set({ intelDomains: b.domains, intelMeta: meta });
   intelCache = null;
@@ -200,7 +230,8 @@ export const INTEL_SYNC_MINUTES = 12 * 60;
  */
 export async function ensureIntelAlarm(): Promise<void> {
   if (!chrome.alarms) return;
-  if (!(await chrome.alarms.get("intel-sync"))) await chrome.alarms.create("intel-sync", { periodInMinutes: INTEL_SYNC_MINUTES });
+  if (!(await chrome.alarms.get("intel-sync")))
+    await chrome.alarms.create("intel-sync", { periodInMinutes: INTEL_SYNC_MINUTES });
 }
 
 void ensureIntelAlarm();
@@ -212,7 +243,12 @@ chrome.alarms?.onAlarm.addListener((a) => {
 });
 
 /** Minimal event: module, registered domain, rule IDs, short redacted hints or counts. Never page text or prompts. */
-export function buildEvent(module: string, site: string, findings: { rule_id: string; detail?: string }[], counts: Record<string, number> = {}) {
+export function buildEvent(
+  module: string,
+  site: string,
+  findings: { rule_id: string; detail?: string }[],
+  counts: Record<string, number> = {},
+) {
   return {
     module,
     site,
@@ -266,7 +302,8 @@ const COUNT_KEY = /^[a-z0-9_]{1,40}$/;
 
 /** SF-1/SF-5: strict shape for the only event a content script may send; anything else is dropped. */
 function validPrivacyEvent(msg: Record<string, unknown>): { rules: string[]; counts: Record<string, number> } | null {
-  if (msg.action !== "masked-or-ignored" || !Array.isArray(msg.rules) || !msg.rules.length || msg.rules.length > 3) return null;
+  if (msg.action !== "masked-or-ignored" || !Array.isArray(msg.rules) || !msg.rules.length || msg.rules.length > 3)
+    return null;
   if (!msg.rules.every((r) => typeof r === "string" && PRIV_RULES.has(r))) return null;
   if (!msg.counts || typeof msg.counts !== "object" || Array.isArray(msg.counts)) return null;
   const entries = Object.entries(msg.counts as Record<string, unknown>);
@@ -293,11 +330,15 @@ function allowPrivacyEvent(tabId: number): boolean {
   return true;
 }
 
-async function handleContentScript(msg: Record<string, unknown>, sender: chrome.runtime.MessageSender): Promise<unknown> {
+async function handleContentScript(
+  msg: Record<string, unknown>,
+  sender: chrome.runtime.MessageSender,
+): Promise<unknown> {
   const s = await getSettings();
   if (!s.modules.privacy_shield) return { error: "privacy shield is off" }; // disabled: an injected script is inert
   if (msg.type === "privacy-config") return { enabled: true, customRules: s.customRules };
-  if (msg.type !== "privacy-event" || !sender.tab?.id || !/^https?:/.test(sender.url ?? "")) return { error: "not allowed" };
+  if (msg.type !== "privacy-event" || !sender.tab?.id || !/^https?:/.test(sender.url ?? ""))
+    return { error: "not allowed" };
   const ev = validPrivacyEvent(msg);
   if (!ev) return { error: "invalid event" };
   if (!allowPrivacyEvent(sender.tab.id)) return { error: "rate limited" };
@@ -306,7 +347,14 @@ async function handleContentScript(msg: Record<string, unknown>, sender: chrome.
   await chrome.storage.local.set({ privacyStats: stats });
   if (s.autoReport) {
     const site = senderSite(sender.url as string);
-    return await report(buildEvent("privacy_shield", site, ev.rules.map((r) => ({ rule_id: r })), ev.counts));
+    return await report(
+      buildEvent(
+        "privacy_shield",
+        site,
+        ev.rules.map((r) => ({ rule_id: r })),
+        ev.counts,
+      ),
+    );
   }
   return { ok: true };
 }

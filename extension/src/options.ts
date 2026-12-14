@@ -44,7 +44,10 @@ async function load(): Promise<Settings> {
 function parseRules(text: string): { rules: CustomRule[]; bad: string[] } {
   const rules: CustomRule[] = [];
   const bad: string[] = [];
-  for (const line of text.split("\n").map((l) => l.trim()).filter(Boolean)) {
+  for (const line of text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)) {
     const i = line.indexOf("=");
     const r = { name: line.slice(0, i).trim(), pattern: line.slice(i + 1).trim() };
     const problem = i < 1 ? "格式應為 名稱=規則" : customRuleProblem(r);
@@ -53,7 +56,6 @@ function parseRules(text: string): { rules: CustomRule[]; bad: string[] } {
   }
   return { rules, bad };
 }
-
 
 async function renderGuardian(): Promise<void> {
   const box = $("ext-guardian");

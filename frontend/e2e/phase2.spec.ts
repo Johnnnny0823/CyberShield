@@ -11,7 +11,10 @@ async function login(page: Page) {
   await expect(page.getByRole("heading", { name: "資安總覽" })).toBeVisible();
 }
 
-test("admin issues a device token; an extension event with it appears as a needs-confirmation finding", async ({ page, request }) => {
+test("admin issues a device token; an extension event with it appears as a needs-confirmation finding", async ({
+  page,
+  request,
+}) => {
   await login(page);
   await page.getByRole("link", { name: "設定", exact: true }).click();
   const box = page.getByTestId("device-tokens");
@@ -37,7 +40,9 @@ test("admin issues a device token; an extension event with it appears as a needs
   });
   expect(r.status()).toBe(201);
   // the token cannot read anything
-  expect((await request.get(`${API}/api/findings`, { headers: { Authorization: `Bearer ${token}` } })).status()).toBe(401);
+  expect((await request.get(`${API}/api/findings`, { headers: { Authorization: `Bearer ${token}` } })).status()).toBe(
+    401,
+  );
 
   const { analysis_id } = await r.json();
   await page.goto(`/analyses/${analysis_id}`);
@@ -47,7 +52,9 @@ test("admin issues a device token; an extension event with it appears as a needs
   await expect(row).toContainText("瀏覽器擴充功能");
 });
 
-test("GitHub hand-off from the extension shows download-and-upload guidance (no server-side fetch)", async ({ page }) => {
+test("GitHub hand-off from the extension shows download-and-upload guidance (no server-side fetch)", async ({
+  page,
+}) => {
   await login(page);
   await page.goto("/audit/skill?source=github&repo=example-org/example-skill");
   await expect(page.getByTestId("github-handoff")).toContainText("example-org/example-skill");

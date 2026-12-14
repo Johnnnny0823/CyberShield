@@ -59,7 +59,9 @@ async function renderShield(enabled: boolean, tab: chrome.tabs.Tab | undefined):
   const el = $("privacy-status");
   el.textContent = st.message;
   el.className = `shield ${st.level}`;
-  $("not-covered").replaceChildren(...NOT_COVERED.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
+  $("not-covered").replaceChildren(
+    ...NOT_COVERED.map((t) => Object.assign(document.createElement("li"), { textContent: t })),
+  );
 }
 
 async function init(): Promise<void> {
@@ -100,7 +102,9 @@ async function init(): Promise<void> {
     $("supply").hidden = false;
     $("to-scanner").addEventListener("click", () => {
       const base = (s.dashboardBase || "http://127.0.0.1:3000").replace(/\/$/, "");
-      void chrome.tabs.create({ url: `${base}/audit/skill?source=github&repo=${encodeURIComponent(`${gh[1]}/${gh[2]}`)}` });
+      void chrome.tabs.create({
+        url: `${base}/audit/skill?source=github&repo=${encodeURIComponent(`${gh[1]}/${gh[2]}`)}`,
+      });
     });
   }
 }

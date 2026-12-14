@@ -51,9 +51,21 @@ export default function McpAudit() {
       />
       <form className="card" onSubmit={submit}>
         <label htmlFor="mcp-config">MCP 設定 JSON</label>
-        <textarea id="mcp-config" className="code" value={config} onChange={(e) => setConfig(e.target.value)} placeholder={SAMPLE} />
+        <textarea
+          id="mcp-config"
+          className="code"
+          value={config}
+          onChange={(e) => setConfig(e.target.value)}
+          placeholder={SAMPLE}
+        />
         <label htmlFor="mcp-tools">工具清單 JSON（選填）</label>
-        <textarea id="mcp-tools" className="code" value={tools} onChange={(e) => setTools(e.target.value)} placeholder='{"tools":[{"name":"...","description":"..."}]}' />
+        <textarea
+          id="mcp-tools"
+          className="code"
+          value={tools}
+          onChange={(e) => setTools(e.target.value)}
+          placeholder='{"tools":[{"name":"...","description":"..."}]}'
+        />
         <div className="row">
           <div>
             <label>關聯資產（選填）</label>
@@ -64,7 +76,12 @@ export default function McpAudit() {
             <OriginSelect value={origin} onChange={setOrigin} />
           </div>
         </div>
-        <button className="btn" type="submit" disabled={busy || (!config.trim() && !tools.trim()) || !canWrite(me)} style={{ marginTop: 12 }}>
+        <button
+          className="btn"
+          type="submit"
+          disabled={busy || (!config.trim() && !tools.trim()) || !canWrite(me)}
+          style={{ marginTop: 12 }}
+        >
           {busy ? "稽核中…" : "開始稽核"}
         </button>
       </form>

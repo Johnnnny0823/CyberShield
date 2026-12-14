@@ -8,7 +8,12 @@ export const SEVERITY_ZH: Record<string, string> = {
   pending: "處理中",
   unknown: "未知",
 };
-export const CONFIDENCE_ZH: Record<string, string> = { confirmed: "已確認", likely: "很可能", possible: "可能", unknown: "未知" };
+export const CONFIDENCE_ZH: Record<string, string> = {
+  confirmed: "已確認",
+  likely: "很可能",
+  possible: "可能",
+  unknown: "未知",
+};
 export const STATUS_ZH: Record<string, string> = {
   open: "待處理",
   needs_confirmation: "待確認",
@@ -60,7 +65,12 @@ export const ASSET_TYPE_ZH: Record<string, string> = {
   other: "其他",
 };
 export const EXPOSURE_ZH: Record<string, string> = { internet: "對外", internal: "內部", unknown: "未知" };
-export const ROLE_ZH: Record<string, string> = { owner: "擁有者", admin: "管理者", analyst: "分析人員", viewer: "檢視者" };
+export const ROLE_ZH: Record<string, string> = {
+  owner: "擁有者",
+  admin: "管理者",
+  analyst: "分析人員",
+  viewer: "檢視者",
+};
 export const OUTCOME_ZH: Record<string, string> = { approved: "核准", rejected: "拒絕", pending: "待確認" };
 
 export const fmtTime = (s: string) => new Date(s).toLocaleString("zh-TW", { hour12: false });

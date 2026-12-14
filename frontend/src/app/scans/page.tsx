@@ -64,7 +64,9 @@ export default function Scans() {
     }
   }
 
-  const rows = [...(history.data ?? []), ...(sarifHist.data ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const rows = [...(history.data ?? []), ...(sarifHist.data ?? [])].sort((a, b) =>
+    b.created_at.localeCompare(a.created_at),
+  );
   return (
     <>
       <PageHeader
@@ -77,31 +79,37 @@ export default function Scans() {
           <Loading />
         ) : (
           <TableScroll label="掃描工具狀態">
-          <table>
-            <thead>
-              <tr>
-                <th>工具</th>
-                <th>狀態</th>
-                <th>版本 / 原因</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>cybershield-secrets / cybershield-deps（內建）</td>
-                <td>
-                  <span className="badge origin-real">可用</span>
-                </td>
-                <td>0.1.0（秘密樣式、依賴鎖版與本地情資比對）</td>
-              </tr>
-              {(settings.data?.scanners ?? []).map((t) => (
-                <tr key={t.name}>
-                  <td>{t.name}</td>
-                  <td>{t.available ? <span className="badge origin-real">可用</span> : <span className="badge neutral">不可用（unavailable）</span>}</td>
-                  <td>{t.available ? t.version : t.reason}</td>
+            <table>
+              <thead>
+                <tr>
+                  <th>工具</th>
+                  <th>狀態</th>
+                  <th>版本 / 原因</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>cybershield-secrets / cybershield-deps（內建）</td>
+                  <td>
+                    <span className="badge origin-real">可用</span>
+                  </td>
+                  <td>0.1.0（秘密樣式、依賴鎖版與本地情資比對）</td>
+                </tr>
+                {(settings.data?.scanners ?? []).map((t) => (
+                  <tr key={t.name}>
+                    <td>{t.name}</td>
+                    <td>
+                      {t.available ? (
+                        <span className="badge origin-real">可用</span>
+                      ) : (
+                        <span className="badge neutral">不可用（unavailable）</span>
+                      )}
+                    </td>
+                    <td>{t.available ? t.version : t.reason}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </TableScroll>
         )}
         <p className="hint">此狀態為 API 伺服器所在環境；實際掃描由 worker 容器執行，以掃描結果中的工具狀態為準。</p>
@@ -111,10 +119,21 @@ export default function Scans() {
         <div className="row">
           <div>
             <label>資產（必須已授權）</label>
-            <AssetSelect value={asset} onChange={setAsset} required filter={(a) => ["repository", "web_app", "other"].includes(a.type)} />
+            <AssetSelect
+              value={asset}
+              onChange={setAsset}
+              required
+              filter={(a) => ["repository", "web_app", "other"].includes(a.type)}
+            />
           </div>
           <div>
-            <FilePicker label="原始碼 zip（選填）" accept=".zip" file={file} onChange={setFile} hint="未上傳時，使用資產登錄的授權工作區路徑。" />
+            <FilePicker
+              label="原始碼 zip（選填）"
+              accept=".zip"
+              file={file}
+              onChange={setFile}
+              hint="未上傳時，使用資產登錄的授權工作區路徑。"
+            />
           </div>
           <div>
             <label>資料來源標記</label>
@@ -125,7 +144,12 @@ export default function Scans() {
         <div className="row">
           {TOOLS.map((t) => (
             <label key={t} style={{ fontWeight: 400 }}>
-              <input type="checkbox" checked={tools.includes(t)} onChange={(e) => setTools(e.target.checked ? [...tools, t] : tools.filter((x) => x !== t))} /> {t}
+              <input
+                type="checkbox"
+                checked={tools.includes(t)}
+                onChange={(e) => setTools(e.target.checked ? [...tools, t] : tools.filter((x) => x !== t))}
+              />{" "}
+              {t}
             </label>
           ))}
         </div>
@@ -138,7 +162,12 @@ export default function Scans() {
           <summary>已經用其他工具掃描過？匯入 SARIF 結果</summary>
           <div className="btn-row">
             <FilePicker ariaLabel="SARIF 檔案" accept=".sarif,.json" file={sarif} onChange={setSarif} />
-            <button type="button" className="btn ghost" disabled={busy || !asset || !sarif || !canWrite(me)} onClick={() => void importSarif()}>
+            <button
+              type="button"
+              className="btn ghost"
+              disabled={busy || !asset || !sarif || !canWrite(me)}
+              onClick={() => void importSarif()}
+            >
               匯入 SARIF 結果
             </button>
           </div>
@@ -148,7 +177,8 @@ export default function Scans() {
       {error && <ErrorBox message={error} />}
       {result && result.status === "queued" && (
         <div className="notice">
-          已排入佇列，worker 執行完成後可於下方歷史紀錄查看結果（<Link href={`/analyses/${result.id}`}>查看此工作</Link>）。
+          已排入佇列，worker 執行完成後可於下方歷史紀錄查看結果（<Link href={`/analyses/${result.id}`}>查看此工作</Link>
+          ）。
         </div>
       )}
       {result && result.status !== "queued" && <AnalysisResult a={result} />}
@@ -159,34 +189,34 @@ export default function Scans() {
           <Empty>尚無掃描紀錄。</Empty>
         ) : (
           <TableScroll label="掃描與匯入紀錄">
-          <table>
-            <thead>
-              <tr>
-                <th>時間</th>
-                <th>類型</th>
-                <th>名稱</th>
-                <th>狀態</th>
-                <th>最高嚴重度</th>
-                <th>發現數</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((a) => (
-                <tr key={a.id}>
-                  <td>{fmtTime(a.created_at)}</td>
-                  <td>{KIND_ZH[a.kind]}</td>
-                  <td>
-                    <Link href={`/analyses/${a.id}`}>{a.title}</Link>
-                  </td>
-                  <td>{ANALYSIS_STATUS_ZH[a.status] ?? a.status}</td>
-                  <td>
-                    <SeverityBadge s={a.summary.level} />
-                  </td>
-                  <td>{a.summary.finding_count}</td>
+            <table>
+              <thead>
+                <tr>
+                  <th>時間</th>
+                  <th>類型</th>
+                  <th>名稱</th>
+                  <th>狀態</th>
+                  <th>最高嚴重度</th>
+                  <th>發現數</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((a) => (
+                  <tr key={a.id}>
+                    <td>{fmtTime(a.created_at)}</td>
+                    <td>{KIND_ZH[a.kind]}</td>
+                    <td>
+                      <Link href={`/analyses/${a.id}`}>{a.title}</Link>
+                    </td>
+                    <td>{ANALYSIS_STATUS_ZH[a.status] ?? a.status}</td>
+                    <td>
+                      <SeverityBadge s={a.summary.level} />
+                    </td>
+                    <td>{a.summary.finding_count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </TableScroll>
         )}
         <button className="btn small ghost" onClick={() => void history.reload()}>

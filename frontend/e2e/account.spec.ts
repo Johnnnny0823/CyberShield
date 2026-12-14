@@ -28,7 +28,10 @@ async function login(page: Page, email: string, password: string) {
   await page.getByRole("button", { name: "登入" }).click();
 }
 
-test("owner invites a member who sets their own password, enables two-step verification and signs in with it", async ({ page, browser }) => {
+test("owner invites a member who sets their own password, enables two-step verification and signs in with it", async ({
+  page,
+  browser,
+}) => {
   test.setTimeout(90_000);
   const email = `member-${Date.now()}@demo-a.test`;
   await login(page, "owner@demo-a.test", DEMO_PASSWORD);

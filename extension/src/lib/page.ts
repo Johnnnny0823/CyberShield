@@ -24,14 +24,17 @@ function anyOf(text: string, words: string[]): string[] {
 export function analyzePage(s: PageSnapshot, opts: { webAgentShield?: boolean } = {}): Finding[] {
   const out: Finding[] = [...analyzeUrl(s.url)];
   const body = `${s.title}\n${s.text}`.slice(0, 20000);
-  out.push(...analyzeMessage(body).filter((f) => !f.rule_id.startsWith("URL-") || !out.some((o) => o.rule_id === f.rule_id)));
+  out.push(
+    ...analyzeMessage(body).filter((f) => !f.rule_id.startsWith("URL-") || !out.some((o) => o.rule_id === f.rule_id)),
+  );
   let page;
   try {
     page = parseUrl(s.url);
   } catch {
     return dedupe(out);
   }
-  if (s.passwordFields > 0 && page.scheme === "http" && !LOCAL.test(page.asciiHost)) out.push(finding("PAGE-PASSWORD-NO-TLS"));
+  if (s.passwordFields > 0 && page.scheme === "http" && !LOCAL.test(page.asciiHost))
+    out.push(finding("PAGE-PASSWORD-NO-TLS"));
   // Local dev pages are still analysed for the other rules; only the TLS rule skips localhost.
   for (const f of s.forms) {
     if (!f.hasPassword || !f.action) continue;
@@ -46,7 +49,9 @@ export function analyzePage(s: PageSnapshot, opts: { webAgentShield?: boolean } 
   }
   if (s.passwordFields > 0) {
     for (const b of BRANDS) {
-      const kw = b.keywords.find((k) => (k.length >= 4 || !/^[\x00-\x7f]+$/.test(k)) && body.toLowerCase().includes(k.toLowerCase()));
+      const kw = b.keywords.find(
+        (k) => (k.length >= 4 || !/^[\x00-\x7f]+$/.test(k)) && body.toLowerCase().includes(k.toLowerCase()),
+      );
       if (kw && !b.domains.includes(page.registered)) {
         out.push(finding("PAGE-BRAND-LOGIN", `brand=${b.name}`, page.registered));
         break;

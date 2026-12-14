@@ -38,7 +38,9 @@ const measure = async (route, storageState) => {
   });
   const csp = resp.headers()["content-security-policy"] ?? "";
   await ctx.close();
-  const scriptSrc = (csp.split(";").find((d) => d.trim().startsWith("script-src")) ?? "").trim().replace(/'nonce-[^']+'/, "'nonce-…'");
+  const scriptSrc = (csp.split(";").find((d) => d.trim().startsWith("script-src")) ?? "")
+    .trim()
+    .replace(/'nonce-[^']+'/, "'nonce-…'");
   return { ...m, status: resp.status(), scriptSrc, finalPath: new URL(page.url()).pathname };
 };
 
@@ -61,4 +63,11 @@ for (const route of ["/login", ...ROUTES]) {
   console.log(route, JSON.stringify(results[route]));
 }
 await browser.close();
-writeFileSync(out, JSON.stringify({ base, runs_per_route: RUNS, cold_cache_per_run: true, measured_at: new Date().toISOString(), results }, null, 1));
+writeFileSync(
+  out,
+  JSON.stringify(
+    { base, runs_per_route: RUNS, cold_cache_per_run: true, measured_at: new Date().toISOString(), results },
+    null,
+    1,
+  ),
+);

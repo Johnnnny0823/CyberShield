@@ -112,8 +112,7 @@ export function parseUrl(raw: string): ParsedURL {
     unicodeHost = toUnicodeHost(host);
     idn = true;
   }
-  const isIp =
-    /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":") || /^(0x[0-9a-f]+|\d{8,10})$/.test(host);
+  const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":") || /^(0x[0-9a-f]+|\d{8,10})$/.test(host);
   const d = splitDomain(asciiHost);
   return {
     raw,
@@ -195,7 +194,10 @@ export function analyzeUrl(raw: string): Finding[] {
   if (p.idn) {
     const sc = scripts(p.unicodeHost.replaceAll(".", ""));
     const mixed = sc.has("LATIN") && (sc.has("CYRILLIC") || sc.has("GREEK") || sc.has("ARMENIAN"));
-    add(mixed ? "URL-IDN-HOMOGRAPH" : "URL-IDN", `顯示：${hostLabel(p.unicodeHost, true)}；編碼：${hostLabel(p.asciiHost)}`);
+    add(
+      mixed ? "URL-IDN-HOMOGRAPH" : "URL-IDN",
+      `顯示：${hostLabel(p.unicodeHost, true)}；編碼：${hostLabel(p.asciiHost)}`,
+    );
   }
   if (p.percentEncodedHost) add("URL-ENCODED-HOST");
   if (p.scheme === "http") add("URL-NO-TLS");
@@ -213,7 +215,10 @@ export function analyzeUrl(raw: string): Finding[] {
       for (const od of brand.domains) {
         const odLabel = od.split(".")[0];
         if (odLabel.length < 4) continue;
-        if (regLabel !== odLabel && (levenshtein(regLabel, odLabel) <= maxEdits(odLabel) || skeleton(regLabel) === skeleton(odLabel))) {
+        if (
+          regLabel !== odLabel &&
+          (levenshtein(regLabel, odLabel) <= maxEdits(odLabel) || skeleton(regLabel) === skeleton(odLabel))
+        ) {
           add("URL-LOOKALIKE", `brand=${brand.name}; near=${od}`);
           break;
         }

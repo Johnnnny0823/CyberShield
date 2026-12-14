@@ -77,7 +77,9 @@ export default function AcceptLink() {
         )}
         {info && done && (
           <div data-testid="accept-done">
-            <p className="form-ok">{info.kind === "invite" ? `已加入「${info.tenant_name}」。` : "新密碼已設定，所有裝置都已登出。"}</p>
+            <p className="form-ok">
+              {info.kind === "invite" ? `已加入「${info.tenant_name}」。` : "新密碼已設定，所有裝置都已登出。"}
+            </p>
             <Link className="btn block" href="/login">
               前往登入
             </Link>
@@ -98,15 +100,31 @@ export default function AcceptLink() {
             <input type="email" value={info.email} readOnly autoComplete="username" />
             {existing ? (
               <>
-                <div className="callout">這個電子郵件已經有 CyberShield AI 帳號。請輸入該帳號<strong>現有的密碼</strong>確認是你本人，即可加入。</div>
-                <PasswordField label="現有的密碼" value={password} onChange={setPassword} autoComplete="current-password" showMeter={false} />
+                <div className="callout">
+                  這個電子郵件已經有 CyberShield AI 帳號。請輸入該帳號<strong>現有的密碼</strong>
+                  確認是你本人，即可加入。
+                </div>
+                <PasswordField
+                  label="現有的密碼"
+                  value={password}
+                  onChange={setPassword}
+                  autoComplete="current-password"
+                  showMeter={false}
+                />
               </>
             ) : (
               <>
                 {info.kind === "invite" && (
                   <>
                     <label htmlFor="acc-name">你的名稱（選填）</label>
-                    <input id="acc-name" type="text" maxLength={200} value={name} onChange={(e) => setName(e.target.value)} placeholder={info.email.split("@")[0]} />
+                    <input
+                      id="acc-name"
+                      type="text"
+                      maxLength={200}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder={info.email.split("@")[0]}
+                    />
                   </>
                 )}
                 <PasswordField label="設定密碼" value={password} onChange={setPassword} min={info.min_length} />

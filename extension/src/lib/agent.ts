@@ -26,7 +26,8 @@ export function detectInjection(visible: string, hidden: string): Finding[] {
   const out: Finding[] = [];
   const v = firstMatch(visible.slice(0, 20000));
   const h = firstMatch(hidden.slice(0, 20000));
-  if (v || h) out.push(finding("AGENT-INJECTION", h ? "出現在隱藏內容中" : "出現在可見內容中", (h ?? v ?? "").slice(0, 120)));
+  if (v || h)
+    out.push(finding("AGENT-INJECTION", h ? "出現在隱藏內容中" : "出現在可見內容中", (h ?? v ?? "").slice(0, 120)));
   if (hidden.trim().length > 0 && (h || HIDDEN_UNICODE.test(hidden))) {
     out.push(finding("AGENT-HIDDEN-TEXT", `隱藏文字 ${hidden.length} 字元`, hidden.slice(0, 80)));
   }

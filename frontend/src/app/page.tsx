@@ -16,7 +16,13 @@ interface Dash {
   findings_by_status: Record<string, number>;
   findings_by_data_origin: Record<string, number>;
   top_findings: FindingBrief[];
-  recent_decisions: { outcome: string; recommendation: string; decided_by: string; finding_title: string | null; created_at: string }[];
+  recent_decisions: {
+    outcome: string;
+    recommendation: string;
+    decided_by: string;
+    finding_title: string | null;
+    created_at: string;
+  }[];
   assets: { total: number; unauthorized: number };
   analyses_by_kind: Record<string, number>;
   open_events: number;
@@ -50,7 +56,9 @@ function ExpertDashboard() {
       )}
       <div className="grid cols-4" style={{ marginBottom: 16 }}>
         <div className="stat">
-          <div className="num" data-testid="stat-active">{data.active_total}</div>
+          <div className="num" data-testid="stat-active">
+            {data.active_total}
+          </div>
           <div className="lbl">待處理風險</div>
         </div>
         <div className="stat">
@@ -64,7 +72,9 @@ function ExpertDashboard() {
         <div className="stat">
           <div className="num">
             {data.assets.total}
-            {data.assets.unauthorized > 0 && <small style={{ fontSize: "0.9rem", color: "var(--med)" }}> （{data.assets.unauthorized} 未授權）</small>}
+            {data.assets.unauthorized > 0 && (
+              <small style={{ fontSize: "0.9rem", color: "var(--med)" }}> （{data.assets.unauthorized} 未授權）</small>
+            )}
           </div>
           <div className="lbl">企業資產</div>
         </div>
@@ -73,10 +83,24 @@ function ExpertDashboard() {
         <section className="card">
           <h2>待處理風險：依嚴重度</h2>
           {SEVS.map((s) => (
-            <div key={s} style={{ display: "grid", gridTemplateColumns: "60px 1fr 40px", gap: 8, alignItems: "center", margin: "6px 0" }}>
+            <div
+              key={s}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "60px 1fr 40px",
+                gap: 8,
+                alignItems: "center",
+                margin: "6px 0",
+              }}
+            >
               <span>{SEVERITY_ZH[s]}</span>
               <div className="bar">
-                <span style={{ width: `${((data.active_by_severity[s] ?? 0) / max) * 100}%`, background: `var(--${s === "critical" ? "crit" : s === "medium" ? "med" : s})` }} />
+                <span
+                  style={{
+                    width: `${((data.active_by_severity[s] ?? 0) / max) * 100}%`,
+                    background: `var(--${s === "critical" ? "crit" : s === "medium" ? "med" : s})`,
+                  }}
+                />
               </div>
               <span>{data.active_by_severity[s] ?? 0}</span>
             </div>
@@ -104,7 +128,10 @@ function ExpertDashboard() {
       </div>
       <section className="card">
         <h2>優先處理清單（前 10）</h2>
-        <FindingTable rows={data.top_findings} empty="目前沒有待處理風險。可從左側選單提交訊息、Skill、MCP 設定或程式碼進行檢查。" />
+        <FindingTable
+          rows={data.top_findings}
+          empty="目前沒有待處理風險。可從左側選單提交訊息、Skill、MCP 設定或程式碼進行檢查。"
+        />
       </section>
       <section className="card">
         <h2>最近人工決策</h2>

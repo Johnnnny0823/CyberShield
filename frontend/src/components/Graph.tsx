@@ -19,8 +19,20 @@ export interface GEdge {
 }
 
 const COLUMNS = ["analysis", "event", "finding", "asset", "indicator"];
-const TYPE_ZH: Record<string, string> = { analysis: "分析", event: "事件", finding: "發現", asset: "資產", indicator: "指標" };
-const COLOR: Record<string, string> = { analysis: "#6c7a89", event: "#7d3c98", finding: "#c0392b", asset: "#1f5fbf", indicator: "#b9770e" };
+const TYPE_ZH: Record<string, string> = {
+  analysis: "分析",
+  event: "事件",
+  finding: "發現",
+  asset: "資產",
+  indicator: "指標",
+};
+const COLOR: Record<string, string> = {
+  analysis: "#6c7a89",
+  event: "#7d3c98",
+  finding: "#c0392b",
+  asset: "#1f5fbf",
+  indicator: "#b9770e",
+};
 
 export default function Graph({ nodes, edges }: { nodes: GNode[]; edges: GEdge[] }) {
   const router = useRouter();
@@ -52,7 +64,15 @@ export default function Graph({ nodes, edges }: { nodes: GNode[]; edges: GEdge[]
           const b = pos[e.target];
           if (!a || !b) return null;
           return (
-            <line key={i} x1={a.x + 190} y1={a.y} x2={b.x} y2={b.y} stroke={e.observation === "fact" ? "#9fb3cc" : "#e0b46b"} strokeDasharray={e.observation === "fact" ? undefined : "4 3"}>
+            <line
+              key={i}
+              x1={a.x + 190}
+              y1={a.y}
+              x2={b.x}
+              y2={b.y}
+              stroke={e.observation === "fact" ? "#9fb3cc" : "#e0b46b"}
+              strokeDasharray={e.observation === "fact" ? undefined : "4 3"}
+            >
               <title>
                 {e.relation}（{e.observation === "fact" ? "觀測" : "推論"}）
               </title>

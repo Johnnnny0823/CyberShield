@@ -38,22 +38,48 @@ test.beforeAll(async () => {
           return;
         }
         const domains = bigBundle
-          ? Array.from({ length: 96_707 }, (_, i) => `fraud-${i.toString(36)}.example`).concat(["blocked-site.example", "listed-only.example"]).sort()
+          ? Array.from({ length: 96_707 }, (_, i) => `fraud-${i.toString(36)}.example`)
+              .concat(["blocked-site.example", "listed-only.example"])
+              .sort()
           : ["blocked-site.example", "listed-only.example"];
         const sha256 = createHash("sha256").update(domains.join("\n")).digest("hex");
         if (intelMode === "badhash") {
           // tampered/truncated download: count matches but the content does not hash to the advertised value
           res.writeHead(200, { "Content-Type": "application/json", ETag: '"tampered"' });
-          return res.end(JSON.stringify({ feed: "tw165", title: "t", source_url: "s", license: "l", retrieved_at: new Date().toISOString(),
-            latest_period: "11510", max_age_days: 45, count: 2, sha256, domains: ["blocked-site.example", "evil-injected.example"] }));
+          return res.end(
+            JSON.stringify({
+              feed: "tw165",
+              title: "t",
+              source_url: "s",
+              license: "l",
+              retrieved_at: new Date().toISOString(),
+              latest_period: "11510",
+              max_age_days: 45,
+              count: 2,
+              sha256,
+              domains: ["blocked-site.example", "evil-injected.example"],
+            }),
+          );
         }
         if (req.headers["if-none-match"] === `"${sha256}"`) {
           res.writeHead(304).end();
           return;
         }
         res.writeHead(200, { "Content-Type": "application/json", ETag: `"${sha256}"` });
-        return res.end(JSON.stringify({ feed: "tw165", title: "t", source_url: "s", license: "l", retrieved_at: new Date().toISOString(),
-          latest_period: "11510", max_age_days: 45, count: domains.length, sha256, domains }));
+        return res.end(
+          JSON.stringify({
+            feed: "tw165",
+            title: "t",
+            source_url: "s",
+            license: "l",
+            retrieved_at: new Date().toISOString(),
+            latest_period: "11510",
+            max_age_days: 45,
+            count: domains.length,
+            sha256,
+            domains,
+          }),
+        );
       }
       if (req.url === "/api/browser/pair") {
         const ok = JSON.parse(body || "{}").code === "ABCD-EFGH";
@@ -107,7 +133,13 @@ async function configure(settings: Record<string, unknown>) {
   }, settings);
 }
 
-const MODULES = { scamlens: true, privacy_shield: true, web_agent_shield: true, supply_chain: true, extension_guardian: false };
+const MODULES = {
+  scamlens: true,
+  privacy_shield: true,
+  web_agent_shield: true,
+  supply_chain: true,
+  extension_guardian: false,
+};
 
 test("manifest requests no host permissions by default (production build)", async () => {
   const prod = JSON.parse(readFileSync(path.resolve(__dirname, "../../dist/manifest.json"), "utf8"));
@@ -116,7 +148,15 @@ test("manifest requests no host permissions by default (production build)", asyn
   // Blocking itself stays off until the user enables it (no rule exists before that).
   expect(prod.permissions.sort()).toEqual(["activeTab", "alarms", "declarativeNetRequest", "scripting", "storage"]);
   expect(prod.optional_permissions.sort()).toEqual(["management"]);
-  for (const p of ["declarativeNetRequestFeedback", "declarativeNetRequestWithHostAccess", "webRequest", "history", "cookies", "tabs", "<all_urls>"]) {
+  for (const p of [
+    "declarativeNetRequestFeedback",
+    "declarativeNetRequestWithHostAccess",
+    "webRequest",
+    "history",
+    "cookies",
+    "tabs",
+    "<all_urls>",
+  ]) {
     expect([...prod.permissions, ...prod.optional_permissions, ...prod.optional_host_permissions]).not.toContain(p);
   }
   expect(prod.content_scripts).toBeUndefined();
@@ -143,13 +183,24 @@ test("ScamLens flags a synthetic phishing page with explainable findings", async
   await page.goto(`http://login-portal.example:${port}/phish.html`);
   const result = await sw.evaluate(async (url) => {
     const [tab] = await chrome.tabs.query({ url: url + "*" });
-    return (globalThis as unknown as { __csAnalyzeTab: (id: number) => Promise<{ level: string; site: string; findings: { rule_id: string }[] }> }).__csAnalyzeTab(tab.id!);
+    return (
+      globalThis as unknown as {
+        __csAnalyzeTab: (id: number) => Promise<{ level: string; site: string; findings: { rule_id: string }[] }>;
+      }
+    ).__csAnalyzeTab(tab.id!);
   }, `http://login-portal.example:${port}/phish.html`);
   const ids = result.findings.map((f) => f.rule_id);
   expect(result.level).toBe("high");
   expect(result.site).toBe("login-portal.example");
   expect(ids).toEqual(
-    expect.arrayContaining(["PAGE-PASSWORD-NO-TLS", "PAGE-BRAND-LOGIN", "PAGE-FORM-CROSS-DOMAIN", "MSG-URGENCY", "AGENT-INJECTION", "AGENT-HIDDEN-TEXT"]),
+    expect.arrayContaining([
+      "PAGE-PASSWORD-NO-TLS",
+      "PAGE-BRAND-LOGIN",
+      "PAGE-FORM-CROSS-DOMAIN",
+      "MSG-URGENCY",
+      "AGENT-INJECTION",
+      "AGENT-HIDDEN-TEXT",
+    ]),
   );
   await page.close();
 });
@@ -159,7 +210,11 @@ test("ScamLens does not flag a benign page", async () => {
   await page.goto(`http://intranet.example:${port}/benign.html`);
   const result = await sw.evaluate(async (url) => {
     const [tab] = await chrome.tabs.query({ url: url + "*" });
-    return (globalThis as unknown as { __csAnalyzeTab: (id: number) => Promise<{ findings: { rule_id: string; severity: string }[] }> }).__csAnalyzeTab(tab.id!);
+    return (
+      globalThis as unknown as {
+        __csAnalyzeTab: (id: number) => Promise<{ findings: { rule_id: string; severity: string }[] }>;
+      }
+    ).__csAnalyzeTab(tab.id!);
   }, `http://intranet.example:${port}/benign.html`);
   expect(result.findings.filter((f) => f.severity === "high")).toEqual([]);
   await page.close();
@@ -173,7 +228,11 @@ test("report sends only module, registered domain, rule IDs and short hints", as
       __csReport: (e: unknown) => Promise<{ ok: boolean }>;
       __csBuildEvent: (m: string, s: string, f: { rule_id: string; detail?: string }[]) => unknown;
     };
-    return g.__csReport(g.__csBuildEvent("scamlens", "login-portal.example", [{ rule_id: "PAGE-BRAND-LOGIN", detail: "brand=Microsoft" }]));
+    return g.__csReport(
+      g.__csBuildEvent("scamlens", "login-portal.example", [
+        { rule_id: "PAGE-BRAND-LOGIN", detail: "brand=Microsoft" },
+      ]),
+    );
   });
   expect(r.ok).toBe(true);
   const sent = received.find((x) => x.url === "/api/browser/events");
@@ -185,7 +244,12 @@ test("report sends only module, registered domain, rule IDs and short hints", as
 
 test("AI Privacy Shield warns locally, masks on request, and never sends the typed secret anywhere", async () => {
   received.length = 0;
-  await configure({ modules: MODULES, autoReport: true, apiBase: `http://127.0.0.1:${port}`, deviceToken: "csdt_test-token" });
+  await configure({
+    modules: MODULES,
+    autoReport: true,
+    apiBase: `http://127.0.0.1:${port}`,
+    deviceToken: "csdt_test-token",
+  });
   const allRequests: string[] = [];
   context.on("request", (req) => allRequests.push(req.url() + " " + (req.postData() ?? "")));
   const page = await context.newPage();
@@ -235,18 +299,29 @@ test("pairing code connects the extension without copying a long token (K7)", as
   await page.getByLabel("綁定碼").fill("ABCD-EFGH");
   await page.getByRole("button", { name: "用綁定碼連線" }).click();
   await expect(page.locator("#pair-msg")).toContainText("已連線到「示範企業」");
-  const stored = (await sw.evaluate(async () => (await chrome.storage.local.get("settings")).settings)) as { deviceToken: string };
+  const stored = (await sw.evaluate(async () => (await chrome.storage.local.get("settings")).settings)) as {
+    deviceToken: string;
+  };
   expect(stored.deviceToken).toBe("csdt_paired_token_for_test");
   expect(received.some((r) => r.url === "/api/browser/pair" && r.body.includes("ABCD-EFGH"))).toBe(true);
   await page.close();
 });
 
 test("165 intel: local match on demand, opt-in blocking inside the browser, no browsing data sent (ADR-040)", async () => {
-  await configure({ modules: MODULES, apiBase: `http://127.0.0.1:${port}`, deviceToken: "csdt_intel_test", intelBlock: false });
+  await configure({
+    modules: MODULES,
+    apiBase: `http://127.0.0.1:${port}`,
+    deviceToken: "csdt_intel_test",
+    intelBlock: false,
+  });
   const before = received.length;
-  const sync = await sw.evaluate(() => (globalThis as unknown as { __csSyncIntel: () => Promise<{ ok: boolean; message: string }> }).__csSyncIntel());
+  const sync = await sw.evaluate(() =>
+    (globalThis as unknown as { __csSyncIntel: () => Promise<{ ok: boolean; message: string }> }).__csSyncIntel(),
+  );
   expect(sync.ok).toBe(true);
-  const again = await sw.evaluate(() => (globalThis as unknown as { __csSyncIntel: () => Promise<{ message: string }> }).__csSyncIntel());
+  const again = await sw.evaluate(() =>
+    (globalThis as unknown as { __csSyncIntel: () => Promise<{ message: string }> }).__csSyncIntel(),
+  );
   expect(again.message).toContain("最新"); // ETag → 304, nothing re-downloaded
   // what left the browser: only bundle requests, never a visited URL
   for (const r of received.slice(before)) expect(r.url).toBe("/api/browser/intel-bundle");
@@ -256,24 +331,40 @@ test("165 intel: local match on demand, opt-in blocking inside the browser, no b
   await page.goto(`http://listed-only.example:${port}/benign.html`);
   const result = await sw.evaluate(async (url) => {
     const [tab] = await chrome.tabs.query({ url: url + "*" });
-    return (globalThis as unknown as { __csAnalyzeTab: (id: number) => Promise<{ level: string; findings: { rule_id: string }[] }> }).__csAnalyzeTab(tab.id!);
+    return (
+      globalThis as unknown as {
+        __csAnalyzeTab: (id: number) => Promise<{ level: string; findings: { rule_id: string }[] }>;
+      }
+    ).__csAnalyzeTab(tab.id!);
   }, `http://listed-only.example:${port}/benign.html`);
   expect(result.findings.map((f) => f.rule_id)).toContain("INTEL-TW165-DOMAIN");
   expect(result.level).toBe("high");
 
   // 2) opt-in blocking: declarativeNetRequest rules block the listed site (and its sub-domains)
-  await configure({ modules: MODULES, apiBase: `http://127.0.0.1:${port}`, deviceToken: "csdt_intel_test", intelBlock: true });
+  await configure({
+    modules: MODULES,
+    apiBase: `http://127.0.0.1:${port}`,
+    deviceToken: "csdt_intel_test",
+    intelBlock: true,
+  });
   await sw.evaluate(() => chrome.runtime.sendMessage({ type: "settings-changed" }).catch(() => undefined));
   await sw.evaluate(() => (globalThis as unknown as { __csSyncIntel: () => Promise<unknown> }).__csSyncIntel());
   const rules = await sw.evaluate(() => chrome.declarativeNetRequest.getDynamicRules());
   expect(rules.length).toBe(1);
-  await expect(page.goto(`http://www.blocked-site.example:${port}/benign.html`)).rejects.toThrow(/ERR_BLOCKED_BY_CLIENT/);
+  await expect(page.goto(`http://www.blocked-site.example:${port}/benign.html`)).rejects.toThrow(
+    /ERR_BLOCKED_BY_CLIENT/,
+  );
   const other = await context.newPage();
   expect((await other.goto(`http://not-listed.example:${port}/benign.html`))?.ok()).toBe(true); // unrelated sites still load
   await other.close();
 
   // 3) turning it off removes the rules
-  await configure({ modules: MODULES, apiBase: `http://127.0.0.1:${port}`, deviceToken: "csdt_intel_test", intelBlock: false });
+  await configure({
+    modules: MODULES,
+    apiBase: `http://127.0.0.1:${port}`,
+    deviceToken: "csdt_intel_test",
+    intelBlock: false,
+  });
   await sw.evaluate(() => (globalThis as unknown as { __csSyncIntel: () => Promise<unknown> }).__csSyncIntel());
   expect(await sw.evaluate(() => chrome.declarativeNetRequest.getDynamicRules())).toEqual([]);
   await page.close();
@@ -282,7 +373,12 @@ test("165 intel: local match on demand, opt-in blocking inside the browser, no b
 test("165 intel at real scale (96,707 domains): sync + rule install time and blocking still works", async () => {
   bigBundle = true;
   await sw.evaluate(() => chrome.storage.local.remove(["intelMeta", "intelDomains"]));
-  await configure({ modules: MODULES, apiBase: `http://127.0.0.1:${port}`, deviceToken: "csdt_intel_test", intelBlock: true });
+  await configure({
+    modules: MODULES,
+    apiBase: `http://127.0.0.1:${port}`,
+    deviceToken: "csdt_intel_test",
+    intelBlock: true,
+  });
   const t = await sw.evaluate(async () => {
     const t0 = performance.now();
     const r = await (globalThis as unknown as { __csSyncIntel: () => Promise<{ ok: boolean }> }).__csSyncIntel();
@@ -308,15 +404,27 @@ test("165 intel at real scale (96,707 domains): sync + rule install time and blo
 });
 
 test("165 intel update failures keep the previous verified copy and its block rules (network, 401, 404, bad hash)", async () => {
-  const good = { modules: MODULES, apiBase: `http://127.0.0.1:${port}`, deviceToken: "csdt_intel_test", intelBlock: true };
+  const good = {
+    modules: MODULES,
+    apiBase: `http://127.0.0.1:${port}`,
+    deviceToken: "csdt_intel_test",
+    intelBlock: true,
+  };
   await sw.evaluate(() => chrome.storage.local.remove(["intelMeta", "intelDomains"]));
   await configure(good);
-  const sync = () => sw.evaluate(() => (globalThis as unknown as { __csSyncIntel: () => Promise<{ ok: boolean; message: string }> }).__csSyncIntel());
+  const sync = () =>
+    sw.evaluate(() =>
+      (globalThis as unknown as { __csSyncIntel: () => Promise<{ ok: boolean; message: string }> }).__csSyncIntel(),
+    );
   const state = () =>
     sw.evaluate(async () => {
       const { intelMeta, intelDomains } = await chrome.storage.local.get(["intelMeta", "intelDomains"]);
       const rules = await chrome.declarativeNetRequest.getDynamicRules();
-      return { sha: (intelMeta as { sha256?: string } | undefined)?.sha256, domains: intelDomains as string[], rules: rules.length };
+      return {
+        sha: (intelMeta as { sha256?: string } | undefined)?.sha256,
+        domains: intelDomains as string[],
+        rules: rules.length,
+      };
     });
   expect((await sync()).ok).toBe(true);
   const baseline = await state();
@@ -326,12 +434,29 @@ test("165 intel update failures keep the previous verified copy and its block ru
   const cases: [string, () => Promise<void>, RegExp][] = [
     ["network error", () => configure({ ...good, apiBase: "http://127.0.0.1:1" }), /無法連線/],
     ["revoked token (401)", () => configure({ ...good, deviceToken: "csdt_revoked" }), /權杖無效或已撤銷/],
-    ["not imported (404)", async () => { await configure(good); intelMode = "404"; }, /尚未匯入/],
-    ["hash mismatch", async () => { await configure(good); intelMode = "badhash"; }, /雜湊不符/],
+    [
+      "not imported (404)",
+      async () => {
+        await configure(good);
+        intelMode = "404";
+      },
+      /尚未匯入/,
+    ],
+    [
+      "hash mismatch",
+      async () => {
+        await configure(good);
+        intelMode = "badhash";
+      },
+      /雜湊不符/,
+    ],
   ];
   for (const [name, setup, msg] of cases) {
-    await sw.evaluate(() => chrome.storage.local.get("intelMeta").then(({ intelMeta }) =>
-      chrome.storage.local.set({ intelMeta: { ...(intelMeta as object), etag: "" } }))); // force a full download attempt
+    await sw.evaluate(() =>
+      chrome.storage.local
+        .get("intelMeta")
+        .then(({ intelMeta }) => chrome.storage.local.set({ intelMeta: { ...(intelMeta as object), etag: "" } })),
+    ); // force a full download attempt
     await setup();
     const r = await sync();
     intelMode = "ok";
