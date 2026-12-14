@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### 修正（分支 `integration/exposure-vite`，GOAL V3.0，尚未發布）
+- 外部曝險：只有 nmap 明確回報 closed 的連接埠才算「已驗證修補」（G1，ADR-045 勘誤）；證據、任務提示、報告限制與畫面說明一致，並說明 closed 不代表弱點已修補；「無法判定」區分未回報 closed 與未涵蓋主機；IPv6 可依 closed 結案。
+- 授權：頁內表單、確認前預覽匯入範圍、管理者可更新授權範圍並留下稽核紀錄（取代 `prompt()` 造成的死路）。
+- 文案：複測提示、格式相容性（Nessus／OpenVAS 未以真實匯出驗證、Greenbone 25 自訂 CSV 不支援）、報告名詞說明。
+- 無障礙：選單按鈕名稱包含可見文字、表單標籤關聯、24 px 觸控目標、提示框連結底線。
+- 部署：資料庫健康檢查改走 TCP，修正全新安裝時 migrate 因 Postgres 初始化而被拒的競態。
+- 測試：新增 Exposure 前端 E2E（closed vs filtered、匯入文字以純文字顯示）與後端回歸測試。
+
 ### 開發流程（不影響產品行為）
 - 新增 GitHub Actions CI（`.github/workflows/ci.yml`）：後端 ruff／migration／pytest／pip-audit、前端 tsc／eslint／build／Playwright E2E、擴充功能 tsc／Vitest（含 SF-1～SF-6）／Chromium E2E；最小權限、Action 釘選 SHA、不使用 secret（ADR-042）。
 - 新增研究凍結檢查 `backend/scripts/check_research_freeze.py`（規則雜湊換行正規化、freeze tag 固定 commit `590787d` 驗證，ADR-043）與頁面載入量測腳本 `frontend/scripts/bench_page_load.mjs`。

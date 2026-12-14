@@ -4,7 +4,7 @@
 
 **中小企業的證據導向資安風險管理平台**｜Evidence-grounded Security Risk Management for SMEs｜研究原型・作品集
 
-> **本分支狀態**：`refactor/vite-frontend`（GOAL V2.1 Phase 1）。前端已由 Next.js 遷移到 React＋Vite＋nginx，**尚未合併到 `main`、未推送、未發布**；`main` 仍為 Next.js，且功能凍結中。下文標示「分支」的內容只存在於未合併的分支。
+> **本分支狀態**：`integration/exposure-vite`（Draft PR #5，GOAL V3.0 Experimental Alpha 候選，等待獨立審查）。內容為 React＋Vite＋nginx 前端遷移與 Exposure Advisor 報告匯入；已推送並由 PR 的 GitHub Actions CI 驗證，**尚未合併到 `main`、未發布、沒有新的 tag**；`main` 仍為 Next.js，且功能凍結中。下文標示「分支」的內容只存在於此未合併分支。
 
 **目錄**：[1 專案概述](#1-專案概述project-overview)｜[2 問題陳述](#2-問題陳述problem-statement)｜[3 使命與社會影響](#3-使命與社會影響mission--social-impact)｜[4 功能](#4-功能features)｜[5 畫面與展示](#5-畫面與展示screenshots--demo)｜[6 系統架構](#6-系統架構system-architecture)｜[7 技術組成](#7-技術組成technology-stack)｜[8 證據導向評估](#8-證據導向評估evidence-based-evaluation)｜[9 安全與隱私](#9-安全與隱私security--privacy)｜[10 未來工作](#10-未來工作future-work)｜[11 安裝](#11-安裝installation)｜[12 開發與測試](#12-開發與測試development--testing)｜[13 已知限制](#13-已知限制limitations)｜[14 授權](#14-授權license)
 
@@ -76,7 +76,7 @@ CyberShield AI 因此以 Cybersecurity Democratization（資安普及化）為�
 |---|---|
 | ✅ 已完成 | 釣魚訊息／URL 檢查（165 涉詐網域情資）、AI Skill 與 MCP 設定稽核、授權原始碼與依賴掃描、證據導向排序與引用式應變建議、改善任務與驗證、Chrome MV3 擴充功能（本機載入）、事件知識庫、多租戶安全基礎、Dashboard 簡易／專業模式（總覽頁） |
 | 🧪 實驗性 | 隱私保護協同防禦（單機多容器模擬）；網址啟發式（開發集召回 0.10%，負面結果）；提示注入偵測（AgentDojo 24.0%）；選用 LLM 說明介面（只有輸出驗證層，未接實際供應商） |
-| 🔧 開發中（分支，未合併） | React＋Vite 前端與 nginx 容器、Oxlint／Oxfmt、CI 秘密掃描（`refactor/vite-frontend`）；Exposure Advisor：nmap XML／弱點清單匯入、修補前後比對報告（以瀏覽器列印存成 PDF）（`feat/exposure-advisor`，**發布 HOLD**：尚無真實報告與真人驗證）；cross-spawn 安全更新（`fix/deps-cross-spawn`） |
+| 🔧 開發中（分支，未合併） | React＋Vite 前端與 nginx 容器、Oxlint／Oxfmt、CI 秘密掃描（`refactor/vite-frontend`）；Exposure Advisor：nmap XML／弱點清單匯入、修補前後比對報告（以瀏覽器列印存成 PDF）（`integration/exposure-vite`、Draft PR #5，**發布 HOLD**：尚無真實廠商報告與真人驗證）；cross-spawn 安全更新（`fix/deps-cross-spawn`） |
 | 📝 規劃中 | CyberVerity 新聞主張查核（`feat/cyberverity-prep` 只有資料格式、27 則樣本書目登錄與測試框架，**沒有查核結果**）；公開反詐騙資料集評估（只有候選清單，在分支 `feat/cyberverity-prep` 的 `docs/DATASET_CANDIDATES.md`，未下載）；Gmail／Outlook／LINE 整合、SSO、TLS 正式部署 |
 
 | 功能 | 說明 | 狀態 |
@@ -86,7 +86,7 @@ CyberShield AI 因此以 Cybersecurity Democratization（資安普及化）為�
 | 授權原始碼與依賴掃描 | Semgrep、Gitleaks、OSV-Scanner、Trivy，在無法連外的 worker 容器執行 | Implemented（OSV／Trivy 需離線漏洞庫） |
 | 證據導向排序與應變建議 | 序位風險排序附理由；建議只引用已查證的官方原文 | Implemented |
 | 改善任務與驗證 | 完成必須經重新掃描或第二人確認；接受風險會到期；回歸自動重開 | Implemented |
-| 外部曝險改善（報告匯入） | 匯入已取得的弱點清單（廠商報告、Nessus／OpenVAS CSV）或 nmap XML；只收授權範圍內主機；只有同來源較新的 nmap 掃描涵蓋且不再開放才標記「已驗證修補」，弱點清單未再列出只算「未複測／待確認」；改善前後報告（可列印）、外包廠商待回覆清單 | **開發中（未合併，發布 HOLD）**：**不執行掃描**；未做使用者實測、未以真實報告驗證 |
+| 外部曝險改善（報告匯入） | 匯入已取得的弱點清單 CSV 或 nmap XML；只收授權範圍內主機；只有同來源較新的 nmap 報告**明確回報該連接埠為 closed** 才標記「已驗證修補」（filtered、無回應、主機離線或未掃描都不算，且只代表當次服務不再開放，不代表弱點已修補），弱點清單未再列出只算「待確認」；改善前後報告（可列印）、外包廠商待回覆清單 | **開發中（Draft PR #5，未合併，發布 HOLD）**：**不執行掃描**；nmap 7.99 實際輸出已在隔離實驗室驗證；Nessus／OpenVAS CSV 欄位只依公開文件對應、未以真實匯出驗證；Greenbone 25 自訂 CSV 不支援（安全拒絕）；未做真人使用者測試 |
 | 瀏覽器擴充功能（MV3） | 本機頁面分析、AI Privacy Shield、165 清單本機比對與選用封鎖 | Implemented（本機載入，未上架商店） |
 | 事件知識庫 | 1,550 起臺灣資安事件時間軸＋官方原文段落，引用式檢索 | Implemented |
 | 多租戶安全基礎 | RBAC、CSRF、CSP（`script-src 'self'`）、PostgreSQL RLS、TOTP、雜湊鏈稽核紀錄 | Implemented |
@@ -125,7 +125,7 @@ CyberShield AI 因此以 Cybersecurity Democratization（資安普及化）為�
 | 強化 | 真實威脅情資：165 涉詐網域（警政署，每月）；情資過期或未匯入時明確標示「未命中不代表安全」（ADR-038） | ✅ 其他來源已評估未接入 |
 | 強化 | 擴充功能同步 165 清單：預設在使用者按下分析時本機比對；使用者在設定頁明確啟用後，由瀏覽器（declarativeNetRequest，必要權限、功能預設關閉）**自動**封鎖清單上的網域（ADR-040） | ✅ 啟用／關閉／重啟／模擬更新／自動同步／同步失敗／過期／規則建立失敗皆有 E2E；真實 Chrome 安裝權限警告**未手動測試** |
 | 強化 | 接受風險到期自動重開、單人企業 3 天冷卻後自我確認（標示未經獨立驗證）、已修好問題再出現時重開（ADR-041） | ✅ |
-| 強化 | 外部曝險報告匯入（nmap XML、弱點清單 CSV，UTF-8／Big5）、授權範圍比對、涵蓋範圍感知的複測驗證、改善前後報告、外部廠商負責方；重新掃描不再重複產生已接受風險或誤報的項目（ADR-045） | 🔧 整合測試通過；⚠️ 未合併、未做使用者實測、未以真實廠商報告驗證欄位對應 |
+| 強化 | 外部曝險報告匯入（nmap XML、弱點清單 CSV，UTF-8／Big5）、授權範圍預覽與可追溯的重新授權、只認 closed 的複測驗證、改善前後報告、外部廠商負責方；重新掃描不再重複產生已接受風險或誤報的項目（ADR-045） | 🔧 整合測試與 E2E 通過（分支）；127 案例凍結基準測試見 ADR-045 勘誤；⚠️ 未合併、未做真人使用者測試、未以真實廠商報告驗證欄位對應 |
 | 強化 | 一鍵安裝腳本、網頁初始化、擴充功能綁定碼；評估協定與時間切分保留集 | ✅ |
 | — | Gmail/Outlook 整合、LINE Bot、SSO、外部 LLM、向量檢索、ScamLens 自動頁面內容分析（主動模式；已知涉詐網域的自動封鎖則已實作，見上） | ❌ 未實作（見[未完成清單](#未完成清單)） |
 
@@ -535,6 +535,8 @@ cd extension; npm ci; npm run build
 | Docker 冒煙測試 | `docker compose up -d --build`；`alembic current`；`cd backend; uv run python scripts/smoke_stack.py`（需 `CS_DEMO_PASSWORD`） | 不在 CI 執行 | 正式 Docker 環境重建後驗收通過（驗收紀錄 §3.1） |
 | 依賴弱點與供應鏈 | `uvx pip-audit -r <uv export>`；`npm audit`；`npm audit signatures`（frontend、extension） | pip-audit 沒有已知弱點；簽章驗證：frontend 354 個套件有 registry 簽章、88 個有 attestation；extension 48／25 | 0 個已知弱點（當時尚未有簽章檢查） |
 | 研究實驗與 Security Lab | `cd backend/experiments; uv run --project .. python <h2_phishing_eval｜h4_ai_tools_eval｜h5_secure_aggregation｜h6_federated_detection｜h9_kb_retrieval_eval｜security_lab>.py` | 見 [RESULTS](docs/RESULTS.md) |
+
+**分支 `integration/exposure-vite`（GOAL V3.0，2026-12-15，本機 Windows 實跑；遠端 CI 結果見 Draft PR #5）**：後端 pytest 319 passed、0 skipped；前端 E2E 22 passed（含 Exposure 匯入 2 項）——分別對 vite preview 與全新安裝的 docker compose 部署各跑一次；擴充功能 Vitest 96、E2E 30 passed；全路由走查（桌面＋手機 36 次頁面載入）axe WCAG 2.2 AA 違規 0；gitleaks（101 commits）0；pip-audit／npm audit 0；Exposure 凍結基準 127 案例 123 通過、核心門檻違反 0（剩 4 件為不支援的 Greenbone 25 自訂 CSV）。
 
 **分支 `refactor/vite-frontend`（2026-12-14，本機 Windows 實跑，不是 GitHub CI）**：後端 pytest 278 passed；前端 E2E（vite build＋vite preview）20 passed；`tsc --noEmit`、`oxlint --deny-warnings`、ESLint（react-hooks）、`oxfmt --check` 通過；擴充功能 Vitest 96、E2E 30 passed；`npm audit` 0；nginx 容器部署驗證 `scripts/verify-deployment.mjs` 18／18。細節見 [ADR-046](docs/DECISIONS.md) 與 [工程現代化評估 §7](docs/ENGINEERING_MODERNIZATION.md)。
 

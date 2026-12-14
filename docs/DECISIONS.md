@@ -332,6 +332,13 @@
   - 證據語義：發現事項 category 為 exposure（nmap）、vulnerability／misconfiguration／observation（弱點清單的「類型」欄，無此欄時為 vulnerability）。弱點清單的指紋加入來源名稱，不同來源不會合併；nmap 證據不能關閉或對沖弱點清單項目。「證據衝突」只在不同來源對同一規則編號、同一位置結論相反時成立。
   - 匯入安全：拒絕外部 DTD（SYSTEM／PUBLIC）；nmap 只以使用者輸入的目標名稱（type="user"）判斷範圍，PTR 反查名稱不再擴大範圍；弱點清單的「設備名稱」欄不再擴大範圍；不保存範圍外位址（只記數量）；CSV 格式錯誤與超大儲存格回 422；同來源重複匯入同一檔案、或 nmap 掃描時間早於已匯入報告時回 409。
   - 報告的遮蔽只處理內部 IP 末段，報告與 ADR 都明確說明這不是完整去識別化。
+- **勘誤 G1（2026-12-15，分支，尚未合併）**：上方「新報告**涵蓋**該位置卻未再列出才標記為已修補」與「nmap 掃描了該主機與連接埠且不再開放」**不足以構成修補證據**，已改為：
+  - 只有同來源較新的 nmap 報告**明確回報該連接埠為 closed**（逐埠列出、`extrareasons` 的埠範圍，或唯一一組只有數量、且數量剛好等於未列出埠數的 closed 群組）才標記「已驗證修補」。filtered、無回應、主機離線（`-Pn` 時 nmap 會把離線主機報為 up、所有埠 filtered）、沒有 `scaninfo`、或未掃描該埠，都列為「無法判定」。
+  - 發現經過：GOAL V2.2 的 127 案例凍結基準測試在原版本（`a0bf89c`）找到 5 件核心門檻違反（3 件合成、2 件來自隔離實驗室中 nmap 7.99 的真實輸出：離線主機的 8080 被標記為已驗證修補）。原版本 117/127；修補後 123/127、核心違反 0；剩下 4 件是不支援的 Greenbone 25 自訂 CSV（明確拒絕，422）。基準測試為白箱、且同一批案例用於引導修補，**不是**保留集評估。
+  - 語意：closed 只代表當次觀測時服務不再開放，不代表底層弱點已修補、主機整體安全或之後不會再開放；證據摘要、改善任務提示、報告限制與畫面說明都改為這個說法（GOAL V3.0）。
+  - IPv6：先前涵蓋判斷比較 `[addr]` 與 `addr`，IPv6 項目永遠無法結案（保守但錯誤）；已改為比較位址本身，仍只認 closed。
+  - 授權（GOAL V3.0）：授權改為頁內表單，確認前可預覽系統辨識到的匯入範圍（`POST /api/assets/scope-preview`，只解析、不儲存）；管理者可更新授權範圍，稽核紀錄另記 `asset.reauthorize` 與先前範圍。RBAC（admin＋CSRF）與租戶隔離不變。
+  - 相容性：上方「涵蓋 Nessus 與 Greenbone/OpenVAS CSV」只是依公開文件寫的欄位別名，**沒有以真實匯出檔驗證**；Greenbone 25 的自訂 CSV（VT Name、數值 Severity）不支援。nmap XML 已用 nmap 7.99 實際輸出驗證。
 
 ### ADR-046 前端改用 React＋Vite＋react-router，採用 Oxlint／Oxfmt，CI 加入映像標頭檢查與秘密掃描 — Proposed（2026-12-14，分支 `refactor/vite-frontend`，尚未合併）
 - **背景**：專案負責人在 Unified Development GOAL V2.0 正式要求採用 React＋Vite、Oxlint、Oxfmt。這推翻 [ADR-042](#adr-042-採用-github-actions-ci保留-eslint-與-nextjs不採用-oxlintoxfmt不做-vite-poc--accepted2026-11-30) 的「保留 Next.js、不採用 Oxlint／Oxfmt」。ADR-042 的理由（沒有效能瓶頸、遷移須重做 CSP nonce 與 API 代理）仍然成立；本 ADR 是負責人的選型決定，不是因為出現新的效能問題。量測見 [ENGINEERING_MODERNIZATION §7](ENGINEERING_MODERNIZATION.md#7-2026-12-14-vite-遷移與-oxc-採用adr-046)。
