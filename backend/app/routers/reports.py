@@ -1,0 +1,190 @@
+"""Before/after exposure report for one asset (ADR-045).
+
+Mirrors what Taiwanese scan contracts ask of a retest report: summary, still-open list, newly found list,
+verified-fixed list, false-positive list (with reason) and exclusion/accepted-risk list (with reason and review
+date), plus a vendor follow-up list. Read-only; every export is audited and watermarked.
+"""
+
+import ipaddress
+import re
+import uuid
+from datetime import date
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app import audit
+from app.db import get_db
+from app.deps import Ctx, require_role
+from app.models import Analysis, Finding, GraphEdge, RemediationTask, Tenant, now
+from app.risk import priority_from_rank_key
+from app.routers.assets import get_asset
+from app.routers.tasks import STATUS_ZH
+
+router = APIRouter(prefix="/api/assets", tags=["reports"])
+_IPV4 = re.compile(r"\b(\d{1,3}\.\d{1,3}\.\d{1,3})\.(\d{1,3})\b")
+
+
+def mask_private(text: str) -> str:
+    """Hide the last octet of private (internal) IPv4 addresses; public addresses stay as reported."""
+
+    def sub(m: re.Match) -> str:
+        try:
+            return f"{m.group(1)}.x" if ipaddress.ip_address(m.group(0)).is_private else m.group(0)
+        except ValueError:
+            return m.group(0)
+
+    return _IPV4.sub(sub, text or "")
+
+
+def _item(f: Finding, t: RemediationTask | None, mask: bool) -> dict:
+    m = mask_private if mask else (lambda s: s)
+    return {
+        "id": str(f.id),
+        "title": m(f.title),
+        "rule_id": f.rule_id,
+        "severity": f.severity,
+        "priority": priority_from_rank_key(f.rank_key),
+        "status": f.status,
+        "recommendation": f.recommendation,
+        "first_seen": f.created_at.date().isoformat(),
+        "task": (
+            {
+                "status": t.status,
+                "status_zh": STATUS_ZH[t.status],
+                "due_date": t.due_date.isoformat() if t.due_date else None,
+                "overdue": bool(t.due_date and t.due_date < date.today() and t.status not in ("verified",)),
+                "external_owner": t.external_owner or None,
+                "external_contact": t.external_contact or None,
+                "fix_note": t.fix_note,
+                "reason": t.risk_reason if t.status == "risk_accepted" else t.verification_note,
+                "risk_until": t.risk_until.isoformat() if t.risk_until else None,
+            }
+            if t
+            else None
+        ),
+    }
+
+
+def _analysis(a: Analysis | None) -> dict | None:
+    if a is None:
+        return None
+    meta = a.input_meta or {}
+    cov = meta.get("coverage") or {}
+    return {
+        "id": str(a.id),
+        "created_at": a.created_at.isoformat(),
+        "tools": meta.get("tools", []),
+        "format": meta.get("format"),
+        "scan_started": meta.get("scan_started") or None,
+        "hosts_covered": len(cov.get("hosts") or []),
+        "ports_limited": bool(cov.get("ports")),
+        "out_of_scope_count": meta.get("out_of_scope_count", 0),
+        "finding_count": (a.summary or {}).get("finding_count", 0),
+        "data_origin": a.data_origin,
+    }
+
+
+@router.get("/{asset_id}/exposure-report")
+def exposure_report(
+    asset_id: uuid.UUID,
+    mask: bool = True,
+    ctx: Ctx = Depends(require_role("analyst")),
+    db: Session = Depends(get_db),
+):
+    asset = get_asset(db, ctx, asset_id)
+    imports = db.scalars(
+        select(Analysis)
+        .where(Analysis.tenant_id == ctx.tenant_id, Analysis.asset_id == asset.id, Analysis.kind == "exposure_import")
+        .order_by(Analysis.created_at.desc())
+    ).all()
+    latest = imports[0] if imports else None
+    findings = db.scalars(
+        select(Finding).where(
+            Finding.tenant_id == ctx.tenant_id, Finding.asset_id == asset.id, Finding.source_module == "exposure"
+        )
+    ).all()
+    tasks = {
+        t.finding_id: t
+        for t in db.scalars(
+            select(RemediationTask).where(RemediationTask.finding_id.in_([f.id for f in findings] or [uuid.uuid4()]))
+        ).all()
+    }
+    rel: dict[str, str] = {}
+    if latest:
+        for e in db.scalars(
+            select(GraphEdge).where(
+                GraphEdge.tenant_id == ctx.tenant_id,
+                GraphEdge.src_type == "analysis",
+                GraphEdge.src_id == str(latest.id),
+                GraphEdge.dst_type == "finding",
+            )
+        ).all():
+            rel[e.dst_id] = e.relation  # produced | reobserved | verified_absent
+    rank = sorted(findings, key=lambda f: f.rank_key or "", reverse=True)
+
+    def pick(cond) -> list[dict]:
+        return [_item(f, tasks.get(f.id), mask) for f in rank if cond(f)]
+
+    is_open = lambda f: f.status in ("open", "needs_confirmation")  # noqa: E731
+    new = pick(lambda f: is_open(f) and rel.get(str(f.id)) == "produced" and len(imports) > 1)
+    still_open = pick(lambda f: is_open(f) and not (rel.get(str(f.id)) == "produced" and len(imports) > 1))
+    fixed_now = pick(lambda f: f.status == "remediated" and rel.get(str(f.id)) == "verified_absent")
+    fixed_before = pick(lambda f: f.status == "remediated" and rel.get(str(f.id)) != "verified_absent")
+    false_pos = pick(lambda f: f.status == "false_positive")
+    accepted = pick(lambda f: f.status == "accepted_risk")
+    vendors: dict[str, list[dict]] = {}
+    for it in still_open + new:
+        if it["task"] and it["task"]["external_owner"]:
+            vendors.setdefault(it["task"]["external_owner"], []).append(it)
+
+    tenant = db.get(Tenant, ctx.tenant_id)
+    generated = now()
+    audit.record(
+        db,
+        "report.exposure",
+        tenant_id=ctx.tenant_id,
+        actor_user_id=ctx.user.id,
+        target_type="asset",
+        target_id=asset.id,
+        details={"masked": mask, "findings": len(findings)},
+        ip=ctx.ip,
+    )
+    db.commit()
+    return {
+        "asset": {"id": str(asset.id), "name": asset.name, "authorization_scope": asset.authorization_scope},
+        "latest": _analysis(latest),
+        "previous": _analysis(imports[1] if len(imports) > 1 else None),
+        "import_count": len(imports),
+        "summary": {
+            "open": len(still_open) + len(new),
+            "new": len(new),
+            "fixed_now": len(fixed_now),
+            "fixed_total": len(fixed_now) + len(fixed_before),
+            "false_positive": len(false_pos),
+            "accepted_risk": len(accepted),
+            "overdue": sum(1 for it in still_open + new if it["task"] and it["task"]["overdue"]),
+        },
+        "sections": {
+            "new": new,
+            "still_open": still_open,
+            "fixed_now": fixed_now,
+            "fixed_before": fixed_before,
+            "false_positive": false_pos,
+            "accepted_risk": accepted,
+        },
+        "vendors": [{"name": k, "contact": v[0]["task"]["external_contact"], "items": v} for k, v in vendors.items()],
+        "limitations": [
+            "本報告只整理匯入的報告內容；系統沒有執行掃描。",
+            "「已驗證修補」代表較新的同來源報告涵蓋該位置且未再列出，不代表該主機沒有其他弱點。",
+            "報告未涵蓋的主機與連接埠，狀態不明。",
+            "內部 IP 位址末段已遮蔽。" if mask else "本報告未遮蔽內部 IP 位址，請妥善保管。",
+        ],
+        "watermark": {
+            "tenant": tenant.name if tenant else "",
+            "exported_by": ctx.user.email,
+            "generated_at": generated.isoformat(),
+            "data_origin": latest.data_origin if latest else None,
+        },
+    }

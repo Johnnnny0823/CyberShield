@@ -30,6 +30,7 @@ const NAV = [
   { href: "/audit/skill", label: "Skill 稽核" },
   { href: "/audit/mcp", label: "MCP 稽核" },
   { href: "/scans", label: "程式碼掃描" },
+  { href: "/exposure", label: "外部曝險改善" },
   { href: "/assets", label: "企業資產" },
   { href: "/events", label: "事件與關聯" },
   { href: "/knowledge", label: "事件知識庫" },

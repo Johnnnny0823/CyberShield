@@ -221,3 +221,21 @@ def test_regression_after_verified_fix_reopens_instead_of_duplicating(tenant_a):
     assert c.get(f"/api/findings/{fid}").json()["status"] == "open"
     same = [f for f in c.get("/api/findings", params={"status": ""}).json() if f["rule_id"] == "CS-SECRET-PATTERN"]
     assert len(same) == 1 and t["id"] == t2["id"]
+
+
+def test_rescan_does_not_duplicate_decided_findings(tenant_a):
+    """A finding closed as accepted risk / false positive is still observed by the next scan: keep the decision."""
+    c = tenant_a["client"]
+    asset = _asset(c)
+    c.post(f"/api/assets/{asset['id']}/authorize", json={"scope": "自有程式碼", "attest": True})
+    fid = next(f["id"] for f in _scan(c, asset["id"], VULN)["findings"] if f["rule_id"] == "CS-SECRET-PATTERN")
+    t = c.post(f"/api/findings/{fid}/task", json={}).json()
+    until = (date.today() + timedelta(days=60)).isoformat()
+    assert (
+        c.post(f"/api/tasks/{t['id']}/accept-risk", json={"reason": "測試用假金鑰", "until": until}).status_code == 200
+    )
+    again = _scan(c, asset["id"], VULN)
+    assert all(f["rule_id"] != "CS-SECRET-PATTERN" or f["id"] == fid for f in again["findings"])
+    assert c.get(f"/api/findings/{fid}").json()["status"] == "accepted_risk"
+    listed = c.get("/api/findings", params={"asset_id": asset["id"]}).json()
+    assert [f["id"] for f in listed if f["rule_id"] == "CS-SECRET-PATTERN"] == [fid]

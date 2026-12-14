@@ -1,0 +1,110 @@
+"""ADR-045: exposure report parsers — scope filtering, coverage, XML safety, CSV header aliases."""
+
+import pytest
+
+from app.analyzers.exposure.nmap_xml import parse_nmap_xml
+from app.analyzers.exposure.scope import Scope, covered, location_of, split_location
+from app.analyzers.exposure.vuln_table import parse_vuln_table
+
+pytestmark = pytest.mark.nodb
+
+SCOPE = Scope("公司對外 IP：203.0.113.0/29、erp.example.test，以及 *.shop.example.test")
+
+
+def nmap(hosts: str, services: str = "1-1000,3389,5000-5001") -> bytes:
+    return f"""<?xml version="1.0"?>
+<!DOCTYPE nmaprun>
+<nmaprun scanner="nmap" version="7.95" startstr="Mon Dec 14 10:00:00 2026">
+<scaninfo type="syn" protocol="tcp" numservices="1003" services="{services}"/>
+{hosts}
+</nmaprun>""".encode()
+
+
+def host(ip: str, ports: str, name: str = "", state: str = "up") -> str:
+    hn = f'<hostnames><hostname name="{name}" type="PTR"/></hostnames>' if name else "<hostnames/>"
+    return f'<host><status state="{state}"/><address addr="{ip}" addrtype="ipv4"/>{hn}<ports>{ports}</ports></host>'
+
+
+def port(n: int, svc: str = "", state: str = "open", product: str = "") -> str:
+    s = f'<service name="{svc}" product="{product}"/>' if svc else ""
+    return f'<port protocol="tcp" portid="{n}"><state state="{state}"/>{s}</port>'
+
+
+def test_scope_parsing_and_matching():
+    assert SCOPE.contains("203.0.113.5") and not SCOPE.contains("203.0.113.9")
+    assert SCOPE.contains("ERP.example.test") and SCOPE.contains("a.shop.example.test")
+    assert not SCOPE.contains("example.test") and not SCOPE.contains("198.51.100.1")
+    assert Scope("自有程式碼").empty
+    assert split_location(location_of("2001:db8::1", "443/tcp")) == ("2001:db8::1", "443/tcp")
+
+
+def test_nmap_only_open_ports_in_scope():
+    data = nmap(
+        host(
+            "203.0.113.2",
+            port(3389, "ms-wbt-server") + port(80, "http") + port(23, state="filtered"),
+            "erp.example.test",
+        )
+        + host("198.51.100.7", port(445, "microsoft-ds"))  # someone else's host in the same report
+        + host("203.0.113.3", port(22, "ssh"), state="down")
+    )
+    r = parse_nmap_xml(data, SCOPE)
+    rules = sorted(f.rule_id for f in r.findings)
+    assert rules == ["EXPOSED-HTTP", "EXPOSED-RDP"]
+    rdp = next(f for f in r.findings if f.rule_id == "EXPOSED-RDP")
+    assert rdp.severity == "high" and rdp.location_key == "203.0.113.2:3389/tcp" and "VPN" in rdp.recommendation
+    assert r.meta["out_of_scope_count"] == 1 and r.meta["coverage"]["hosts"] == ["203.0.113.2"]
+    assert r.tool_status == {"nmap": {"state": "ok", "version": "7.95"}}
+
+
+def test_nmap_coverage_respects_scanned_ports():
+    r = parse_nmap_xml(nmap(host("203.0.113.2", port(22, "ssh")), services="22,80"), SCOPE)
+    cov = r.meta["coverage"]
+    assert covered(cov, "203.0.113.2:80/tcp")
+    assert not covered(cov, "203.0.113.2:3389/tcp")  # port not scanned this time: absence proves nothing
+    assert not covered(cov, "203.0.113.4:80/tcp")  # host not in this report
+
+
+def test_nmap_rejects_entities_and_non_nmap():
+    bomb = b'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaaa">]><nmaprun>&a;</nmaprun>'
+    with pytest.raises(ValueError, match="實體"):
+        parse_nmap_xml(bomb, SCOPE)
+    with pytest.raises(ValueError, match="nmaprun"):
+        parse_nmap_xml(b"<root/>", SCOPE)
+
+
+TW_TABLE = """弱點名稱,弱點描述,設備名稱,IP/URL,Portname,風險等級,修補建議
+EasyFlow SQL Injection,簽核系統存在 SQL 注入,ERP,https://erp.example.test/login,443,高,更新至廠商修補版本
+SMB 簽章未啟用,,檔案伺服器,203.0.113.4,445,中,啟用 SMB 簽章
+TLS 1.0 啟用,,ERP,203.0.113.2,443,低,停用 TLS 1.0
+外部主機,,X,198.51.100.9,80,高,
+OS 資訊,,ERP,203.0.113.2,0,資訊,
+"""
+
+
+def test_vendor_table_utf8_and_big5():
+    for enc in ("utf-8", "cp950"):
+        r = parse_vuln_table(TW_TABLE.encode(enc), SCOPE, "某資安廠商")
+        assert len(r.findings) == 3, enc
+        sqli = next(f for f in r.findings if "SQL" in f.title)
+        assert sqli.severity == "high" and sqli.location_key == "erp.example.test:443/tcp"
+        assert r.meta["out_of_scope_count"] == 1 and r.meta["skipped_info"] == 1
+        assert set(r.meta["coverage"]["hosts"]) == {"erp.example.test", "203.0.113.4", "203.0.113.2"}
+
+
+def test_nessus_csv_rows_merge_per_plugin_and_port():
+    csv_text = (
+        "Plugin ID,CVE,CVSS v2.0 Base Score,Risk,Host,Protocol,Port,Name,Synopsis,Description,Solution\n"
+        "97833,CVE-2017-0143,9.3,Critical,203.0.113.4,tcp,445,MS17-010,s,d,Apply MS17-010\n"
+        "97833,CVE-2017-0144,9.3,Critical,203.0.113.4,tcp,445,MS17-010,s,d,Apply MS17-010\n"
+        "19506,,,None,203.0.113.4,tcp,0,Nessus Scan Information,s,d,n/a\n"
+    )
+    r = parse_vuln_table(csv_text.encode(), SCOPE, "Nessus", "10.8")
+    assert len(r.findings) == 1
+    f = r.findings[0]
+    assert f.rule_id == "97833" and f.severity == "critical" and "CVE-2017-0144" in f.description
+
+
+def test_table_requires_core_columns():
+    with pytest.raises(ValueError, match="風險等級"):
+        parse_vuln_table("弱點名稱,IP\nx,203.0.113.2\n".encode(), SCOPE, "v")

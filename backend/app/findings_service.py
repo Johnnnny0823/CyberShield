@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.analyzers import mcp_audit as _mcp
 from app.analyzers import skill_audit as _skill
 from app.analyzers.base import AnalyzerResult, FindingDraft, overall_level
+from app.analyzers.exposure.scope import covered
 from app.intel import get_intel
 from app.models import Analysis, Asset, Evidence, Finding, GraphEdge, Indicator, now
 from app.remediation import on_regression, on_rescan_absent, on_rescan_present
@@ -118,6 +119,8 @@ def persist(
     rescan = asset is not None and (
         (module == "code_scan" and kind == "code_scan")
         or (module in ("skill_audit", "mcp_audit") and kind == module.split("_")[0])
+        # ADR-045: an imported exposure/vulnerability report is a rescan only where it covered the location
+        or (module == "exposure" and kind == "exposure_import")
     )
     prior: dict[str, Finding] = {}
     if rescan:
@@ -131,7 +134,8 @@ def persist(
                     Finding.asset_id == asset.id,
                     Finding.source_module == module,
                     Finding.analysis_id != analysis.id,
-                    Finding.status.in_(("open", "needs_confirmation", "remediated")),
+                    # decided findings are included so a rescan does not duplicate them (they keep their decision)
+                    Finding.status.in_(("open", "needs_confirmation", "remediated", "accepted_risk", "false_positive")),
                 )
             ).all()
         }
@@ -143,6 +147,8 @@ def persist(
             seen.add(fp)
             if existing.status == "remediated":
                 on_regression(db, existing, analysis.id)  # fixed earlier, observed again: reopen, no duplicate
+            elif existing.status in ("accepted_risk", "false_positive"):
+                pass  # still observed, as expected after the decision; expiry (ADR-041) or reopen handles review
             else:
                 on_rescan_present(db, existing, analysis.id)
             existing.analysis_id = analysis.id
@@ -225,8 +231,20 @@ def persist(
             ok_tools.add(BUILTIN_TOOL[module])
         for fp, f in prior.items():
             tools = {e.tool for e in f.evidence}
-            if fp in seen or f.status == "remediated" or not tools or not tools <= ok_tools:
+            if (
+                fp in seen
+                or f.status != "open"
+                and f.status != "needs_confirmation"
+                or not tools
+                or not tools <= ok_tools
+            ):
                 continue
+            if module == "exposure" and not any(
+                covered(result.meta.get("coverage"), e.location)
+                for e in f.evidence
+                if e.source_type in ("exposure_scan", "vuln_report")
+            ):
+                continue  # absence outside the new report's coverage proves nothing
             f.status = "remediated"
             f.evidence.append(
                 Evidence(
@@ -238,7 +256,11 @@ def persist(
                     rule_id=f.rule_id,
                     location=f"analysis:{analysis.id}",
                     content_sha256=sha256_hex(f"{analysis.id}|{fp}"),
-                    redacted_excerpt=f"重新掃描未再偵測到此項（工具：{', '.join(sorted(tools))} 本次正常執行）",
+                    redacted_excerpt=(
+                        f"新匯入的報告涵蓋此位置但未再列出（工具：{', '.join(sorted(tools))}）"
+                        if module == "exposure"
+                        else f"重新掃描未再偵測到此項（工具：{', '.join(sorted(tools))} 本次正常執行）"
+                    ),
                     detail="依重新掃描自動標記為已修補；建議人工確認修補內容。",
                     data_origin=data_origin,
                 )

@@ -14,6 +14,9 @@ from app.analyzers import mcp_audit, skill_audit
 from app.analyzers.archive import UnsafeArchive, read_zip, single_text
 from app.analyzers.code_scan.sarif import parse_sarif
 from app.analyzers.code_scan.tools import ADAPTERS
+from app.analyzers.exposure.nmap_xml import parse_nmap_xml
+from app.analyzers.exposure.scope import _TOKEN, Scope, location_of
+from app.analyzers.exposure.vuln_table import parse_vuln_table
 from app.analyzers.message_url import analyze_message
 from app.config import get_settings
 from app.db import get_db
@@ -268,6 +271,78 @@ async def import_sarif(
         target_type="analysis",
         target_id=a.id,
         details={"findings": len(result.findings)},
+        ip=ctx.ip,
+    )
+    db.commit()
+    return analysis_dict(db, a)
+
+
+@router.post("/exposure-import", status_code=201)
+async def import_exposure_report(
+    file: UploadFile = File(...),
+    asset_id: uuid.UUID = Form(...),
+    report_format: Literal["nmap_xml", "vuln_table"] = Form(...),
+    source_tool: str = Form("", max_length=80),
+    tool_version: str = Form("", max_length=80),
+    covered_hosts: str = Form("", max_length=20_000),
+    data_origin: Origin = Form("authorized_real"),
+    ctx: Ctx = Depends(writer("analyst")),
+    db: Session = Depends(get_db),
+):
+    """ADR-045: import an exposure/vulnerability report the user already has. Never scans.
+
+    Only hosts inside the asset's recorded authorization scope are imported; the rest are counted and dropped.
+    `covered_hosts` lets a retest list declare hosts it examined that no longer have any finding.
+    """
+    asset = get_asset(db, ctx, asset_id)
+    if not asset.authorized:
+        raise HTTPException(403, "此資產尚未記錄授權，不可匯入（請由管理者於資產頁完成授權）")
+    scope = Scope(asset.authorization_scope)
+    if scope.empty:
+        raise HTTPException(
+            422,
+            "授權範圍沒有可辨識的 IP、網段或主機名稱；請由管理者在資產授權範圍填入，例如 203.0.113.0/28、erp.example.com",
+        )
+    if report_format == "vuln_table" and not source_tool.strip():
+        raise HTTPException(422, "請填寫報告來源（例如廠商名稱或工具名稱），複測時需使用相同名稱才能比對")
+    limit = get_settings().max_archive_bytes
+    data = await file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(413, "檔案過大")
+    try:
+        if report_format == "nmap_xml":
+            result = parse_nmap_xml(data, scope)
+        else:
+            result = parse_vuln_table(data, scope, source_tool.strip(), tool_version.strip())
+    except ValueError as e:
+        raise HTTPException(422, f"報告解析失敗：{e}") from e
+    extra = [location_of(h) for h in _TOKEN.findall(covered_hosts) if scope.contains(h)]
+    cov = result.meta["coverage"]
+    cov["hosts"] = list(dict.fromkeys([*cov["hosts"], *extra]))
+    a = persist(
+        db,
+        tenant_id=ctx.tenant_id,
+        user_id=ctx.user.id,
+        kind="exposure_import",
+        module="exposure",
+        title=f"曝險報告匯入：{', '.join(result.meta['tools'])}",
+        input_bytes=data,
+        result=result,
+        asset=asset,
+        data_origin=data_origin,
+    )
+    audit.record(
+        db,
+        "analysis.exposure_import",
+        tenant_id=ctx.tenant_id,
+        actor_user_id=ctx.user.id,
+        target_type="analysis",
+        target_id=a.id,
+        details={
+            "format": report_format,
+            "findings": len(result.findings),
+            "out_of_scope": result.meta["out_of_scope_count"],
+        },
         ip=ctx.ip,
     )
     db.commit()

@@ -1,0 +1,333 @@
+"use client";
+
+import FilePicker from "@/components/FilePicker";
+import Link from "next/link";
+import { useState } from "react";
+import { canWrite, useMe } from "@/components/AppShell";
+import { AssetSelect, OriginSelect } from "@/components/findings";
+import { Empty, ErrorBox, Loading, PageHeader, SeverityBadge, TableScroll, useApi } from "@/components/ui";
+import { post } from "@/lib/api";
+import { ORIGIN_ZH, fmtTime } from "@/lib/labels";
+import type { Analysis } from "@/lib/types";
+
+type Item = {
+  id: string;
+  title: string;
+  rule_id: string;
+  severity: string;
+  priority: string;
+  status: string;
+  recommendation: string;
+  first_seen: string;
+  task: {
+    status: string;
+    status_zh: string;
+    due_date: string | null;
+    overdue: boolean;
+    external_owner: string | null;
+    external_contact: string | null;
+    fix_note: string | null;
+    reason: string | null;
+    risk_until: string | null;
+  } | null;
+};
+type Imp = {
+  id: string;
+  created_at: string;
+  tools: string[];
+  scan_started: string | null;
+  hosts_covered: number;
+  ports_limited: boolean;
+  out_of_scope_count: number;
+  finding_count: number;
+  data_origin: string;
+};
+type Report = {
+  asset: { id: string; name: string; authorization_scope: string };
+  latest: Imp | null;
+  previous: Imp | null;
+  import_count: number;
+  summary: Record<"open" | "new" | "fixed_now" | "fixed_total" | "false_positive" | "accepted_risk" | "overdue", number>;
+  sections: Record<"new" | "still_open" | "fixed_now" | "fixed_before" | "false_positive" | "accepted_risk", Item[]>;
+  vendors: { name: string; contact: string | null; items: Item[] }[];
+  limitations: string[];
+  watermark: { tenant: string; exported_by: string; generated_at: string; data_origin: string | null };
+};
+
+const FORMATS = [
+  { v: "vuln_table", label: "弱點清單表格（CSV）", hint: "廠商報告的弱點清單、Nessus 或 OpenVAS 匯出的 CSV。Excel 請另存為 CSV（UTF-8 或 Big5 皆可）。" },
+  { v: "nmap_xml", label: "nmap XML 報告", hint: "以 nmap -oX 產生的檔案。只會讀取報告內容，系統不會執行掃描。" },
+];
+
+function ItemTable({ items, label, extra }: { items: Item[]; label: string; extra?: "reason" | "vendor" }) {
+  if (items.length === 0) return <Empty>無。</Empty>;
+  return (
+    <TableScroll label={label}>
+      <table>
+        <thead>
+          <tr>
+            <th>優先</th>
+            <th>嚴重度</th>
+            <th>項目</th>
+            <th>{extra === "reason" ? "理由" : "建議"}</th>
+            <th>任務</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((i) => (
+            <tr key={i.id}>
+              <td>{i.priority}</td>
+              <td>
+                <SeverityBadge s={i.severity} />
+              </td>
+              <td>
+                <Link href={`/findings/${i.id}`}>{i.title}</Link>
+                <div className="hint">首次發現 {i.first_seen}</div>
+              </td>
+              <td>
+                {extra === "reason" ? (
+                  <>
+                    {i.task?.reason ?? "（未填寫）"}
+                    {i.task?.risk_until && <div className="hint">重新檢視日 {i.task.risk_until}</div>}
+                  </>
+                ) : (
+                  i.recommendation
+                )}
+              </td>
+              <td>
+                {i.task ? (
+                  <>
+                    {i.task.status_zh}
+                    {i.task.external_owner && <div className="hint">負責廠商：{i.task.external_owner}</div>}
+                    {i.task.due_date && (
+                      <div className={i.task.overdue ? "hint overdue" : "hint"}>
+                        期限 {i.task.due_date}
+                        {i.task.overdue ? "（已逾期）" : ""}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <span className="hint">尚未建立任務</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableScroll>
+  );
+}
+
+function ImportLine({ title, a }: { title: string; a: Imp | null }) {
+  if (!a) return null;
+  return (
+    <li>
+      {title}：{fmtTime(a.created_at)} 匯入，來源 {a.tools.join("、") || "未記錄"}
+      {a.scan_started ? `（掃描時間 ${a.scan_started}）` : ""}，涵蓋 {a.hosts_covered} 台主機
+      {a.ports_limited ? "（只掃描部分連接埠）" : ""}，列出 {a.finding_count} 項
+      {a.out_of_scope_count > 0 ? `；${a.out_of_scope_count} 台不在授權範圍、未匯入` : ""}。
+    </li>
+  );
+}
+
+function ExposureReport({ assetId }: { assetId: string }) {
+  const r = useApi<Report>(`/api/assets/${assetId}/exposure-report`);
+  if (r.loading) return <Loading />;
+  if (r.error) return <ErrorBox message={r.error} />;
+  const d = r.data;
+  if (!d) return null;
+  if (!d.latest) return <Empty>此資產尚未匯入任何曝險或弱點報告。</Empty>;
+  const s = d.summary;
+  return (
+    <section className="card report">
+      <div className="report-head">
+        <div>
+          <h2>外部曝險改善報告：{d.asset.name}</h2>
+          <p className="hint">授權範圍：{d.asset.authorization_scope}</p>
+        </div>
+        <button type="button" className="btn ghost no-print" onClick={() => window.print()}>
+          列印／存成 PDF
+        </button>
+      </div>
+      {d.watermark.data_origin && d.watermark.data_origin !== "authorized_real" && (
+        <div className="notice">本報告內容為{ORIGIN_ZH[d.watermark.data_origin]}，不是實際資產的檢測結果。</div>
+      )}
+      <div className="stat-row">
+        <div className="stat">
+          <div className="num">{s.open}</div>
+          <div className="lbl">尚未處理</div>
+        </div>
+        <div className="stat">
+          <div className="num">{s.new}</div>
+          <div className="lbl">本次新發現</div>
+        </div>
+        <div className="stat">
+          <div className="num">{s.fixed_now}</div>
+          <div className="lbl">本次驗證已修補</div>
+        </div>
+        <div className="stat">
+          <div className="num">{s.accepted_risk}</div>
+          <div className="lbl">接受風險</div>
+        </div>
+        <div className="stat">
+          <div className="num">{s.false_positive}</div>
+          <div className="lbl">誤判</div>
+        </div>
+        <div className="stat">
+          <div className="num">{s.overdue}</div>
+          <div className="lbl">已逾期</div>
+        </div>
+      </div>
+      <ul className="hint">
+        <ImportLine title="本次報告" a={d.latest} />
+        <ImportLine title="上次報告" a={d.previous} />
+      </ul>
+      {d.import_count < 2 && <p className="hint">目前只匯入過一份報告；修補後匯入同來源的新報告，才會出現前後比較。</p>}
+
+      <h3>本次新發現（{s.new}）</h3>
+      <ItemTable items={d.sections.new} label="本次新發現" />
+      <h3>尚未修補（{d.sections.still_open.length}）</h3>
+      <ItemTable items={d.sections.still_open} label="尚未修補" />
+      <h3>本次驗證已修補（{s.fixed_now}）</h3>
+      <ItemTable items={d.sections.fixed_now} label="本次驗證已修補" />
+      {d.sections.fixed_before.length > 0 && (
+        <>
+          <h3>先前已修補（{d.sections.fixed_before.length}）</h3>
+          <ItemTable items={d.sections.fixed_before} label="先前已修補" />
+        </>
+      )}
+      <h3>誤判清單（{s.false_positive}）</h3>
+      <ItemTable items={d.sections.false_positive} label="誤判清單" extra="reason" />
+      <h3>接受風險／排除清單（{s.accepted_risk}）</h3>
+      <ItemTable items={d.sections.accepted_risk} label="接受風險清單" extra="reason" />
+
+      <h3>請廠商回覆</h3>
+      {d.vendors.length === 0 ? (
+        <Empty>沒有指定給外部廠商的未完成項目。可在改善任務中填寫「負責廠商」。</Empty>
+      ) : (
+        d.vendors.map((v) => (
+          <div key={v.name} className="vendor-block">
+            <p>
+              <b>{v.name}</b>
+              {v.contact ? `（聯絡窗口：${v.contact}）` : ""}：請針對以下 {v.items.length} 項回覆處理方式與預計完成日期，完成後提供複測報告。
+            </p>
+            <ItemTable items={v.items} label={`${v.name} 待回覆`} />
+          </div>
+        ))
+      )}
+
+      <h3>說明與限制</h3>
+      <ul className="hint">
+        {d.limitations.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+      <p className="watermark">
+        {d.watermark.tenant}｜匯出者 {d.watermark.exported_by}｜產生時間 {fmtTime(d.watermark.generated_at)}｜CyberShield AI
+      </p>
+    </section>
+  );
+}
+
+export default function Exposure() {
+  const me = useMe();
+  const [asset, setAsset] = useState("");
+  const [fmt, setFmt] = useState("vuln_table");
+  const [file, setFile] = useState<File | null>(null);
+  const [tool, setTool] = useState("");
+  const [covered, setCovered] = useState("");
+  const [origin, setOrigin] = useState("authorized_real");
+  const [result, setResult] = useState<Analysis | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [reportKey, setReportKey] = useState(0);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!file || !asset) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const fd = new FormData();
+      fd.append("asset_id", asset);
+      fd.append("report_format", fmt);
+      fd.append("file", file);
+      fd.append("source_tool", tool);
+      fd.append("covered_hosts", covered);
+      fd.append("data_origin", origin);
+      setResult(await post<Analysis>("/api/analyses/exposure-import", fd));
+      setReportKey((k) => k + 1);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const meta = (result?.input_meta ?? {}) as { out_of_scope_count?: number; skipped_info?: number; bad_rows?: number };
+  return (
+    <>
+      <PageHeader
+        title="外部曝險改善"
+        desc="匯入你已經拿到的弱點或曝險報告（廠商報告、Nessus、OpenVAS、nmap），整理成改善任務；修補後匯入同來源的新報告，系統比對前後差異並產生報告。本頁不執行任何掃描。"
+      />
+      <form className="card no-print" onSubmit={submit}>
+        <h2>匯入報告</h2>
+        <div className="row">
+          <div>
+            <label>資產（必須已授權，且授權範圍需填 IP、網段或主機名稱）</label>
+            <AssetSelect value={asset} onChange={setAsset} required filter={(a) => ["server", "domain", "web_app", "other"].includes(a.type)} />
+          </div>
+          <div>
+            <label htmlFor="fmt">報告格式</label>
+            <select id="fmt" value={fmt} onChange={(e) => setFmt(e.target.value)}>
+              {FORMATS.map((f) => (
+                <option key={f.v} value={f.v}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label>資料來源標記</label>
+            <OriginSelect value={origin} onChange={setOrigin} />
+          </div>
+        </div>
+        <p className="hint">{FORMATS.find((f) => f.v === fmt)?.hint}</p>
+        <div className="row">
+          <div>
+            <FilePicker label="報告檔案" accept={fmt === "nmap_xml" ? ".xml" : ".csv,.txt"} file={file} onChange={setFile} />
+          </div>
+          {fmt === "vuln_table" && (
+            <div>
+              <label htmlFor="tool">報告來源（廠商或工具名稱）</label>
+              <input id="tool" value={tool} maxLength={80} onChange={(e) => setTool(e.target.value)} placeholder="例如：某某資安公司、Nessus" required />
+              <p className="hint">複測報告請用相同名稱，系統才會比對前後差異。</p>
+            </div>
+          )}
+        </div>
+        <details className="subtle-section">
+          <summary>這是複測報告，而且有主機已經沒有任何弱點？</summary>
+          <label htmlFor="covered">本次報告有檢測、但清單中沒出現的主機（以空白或逗號分隔）</label>
+          <textarea id="covered" rows={2} value={covered} maxLength={20000} onChange={(e) => setCovered(e.target.value)} placeholder="203.0.113.4, erp.example.com" />
+          <p className="hint">只有列在這裡、且在授權範圍內的主機，先前的發現事項才會因為「未再列出」被標記為已修補。</p>
+        </details>
+        <div className="btn-row" style={{ marginTop: 16 }}>
+          <button className="btn" type="submit" disabled={busy || !asset || !file || !canWrite(me)}>
+            {busy ? "匯入中…" : "匯入"}
+          </button>
+        </div>
+      </form>
+      {error && <ErrorBox message={error} />}
+      {result && (
+        <div className="notice no-print">
+          已匯入 {result.summary.finding_count} 項（<Link href={`/analyses/${result.id}`}>查看匯入結果</Link>）。
+          {meta.out_of_scope_count ? ` ${meta.out_of_scope_count} 台主機不在授權範圍，未匯入。` : ""}
+          {meta.skipped_info ? ` 略過資訊等級 ${meta.skipped_info} 筆。` : ""}
+          {meta.bad_rows ? ` ${meta.bad_rows} 列缺少必要欄位或風險等級無法辨識。` : ""}
+        </div>
+      )}
+      {asset ? <ExposureReport key={`${asset}-${reportKey}`} assetId={asset} /> : <p className="hint">選擇資產後顯示改善報告。</p>}
+    </>
+  );
+}

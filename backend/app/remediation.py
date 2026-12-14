@@ -13,7 +13,7 @@ from app.models import Evidence, Finding, RemediationTask, now
 from app.risk import priority_from_rank_key
 from app.security import sha256_hex
 
-RESCANNABLE = {"code_scan", "skill_audit", "mcp_audit"}
+RESCANNABLE = {"code_scan", "skill_audit", "mcp_audit", "exposure"}
 OPEN_STATES = {"todo", "in_progress", "fix_submitted", "verification_failed"}
 CLOSED_STATES = {"verified", "risk_accepted", "false_positive"}
 
@@ -44,13 +44,25 @@ MODULE_STEPS = {
     ],
     "skill_audit": ["依建議移除或修改有風險的指令與權限", "確認團隊使用的是修改後的版本"],
     "mcp_audit": ["依建議修改 MCP 設定（鎖定版本、縮小權限、移除明文秘密）", "確認團隊電腦上的設定已同步更新"],
+    "exposure": [
+        "確認此服務或系統是否仍需要對外（詢問使用者與維護廠商）",
+        "依建議處理：不需要就關閉轉送；需要則改為 VPN 後使用或限制來源，並更新到修補版本",
+        "記錄變更內容與時間；若由外包廠商處理，請廠商書面回覆處理方式",
+    ],
 }
 
 
 def default_steps(f: Finding, method: str) -> list[dict]:
     texts = MODULE_STEPS.get(f.source_module, ["依發現事項頁面的「建議」處理"])
     steps = [{"text": t, "done": False} for t in texts]
-    if method == "rescan":
+    if method == "rescan" and f.source_module == "exposure":
+        steps.append(
+            {
+                "text": "修正後，匯入同一工具的新掃描或複測報告；報告涵蓋此位置且未再列出時，系統會自動標記為已驗證",
+                "done": False,
+            }
+        )
+    elif method == "rescan":
         steps.append({"text": "修正後，對同一資產重新掃描；未再偵測到時系統會自動標記為已驗證", "done": False})
     else:
         steps.append({"text": "處理完成後提交說明，由另一位管理者確認", "done": False})

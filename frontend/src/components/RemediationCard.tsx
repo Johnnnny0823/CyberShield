@@ -11,6 +11,8 @@ export interface Task {
   id: string;
   finding: { id: string; title: string; rule_id: string; severity: string; source_module: string; status: string };
   owner: { id: string; name: string | null } | null;
+  external_owner: string | null;
+  external_contact: string | null;
   priority: string;
   due_date: string | null;
   overdue: boolean;
@@ -188,6 +190,33 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
           />
         </div>
       </div>
+      <div className="row">
+        <div>
+          <label htmlFor="t-vendor">負責廠商（外包，選填）</label>
+          <input
+            id="t-vendor"
+            key={`v-${t.external_owner ?? ""}`}
+            defaultValue={t.external_owner ?? ""}
+            maxLength={120}
+            placeholder="例如：某某資訊有限公司"
+            disabled={!write || busy || !OPEN.has(t.status)}
+            onBlur={(e) => e.target.value.trim() !== (t.external_owner ?? "") && void act(() => patch(`/api/tasks/${t.id}`, { external_owner: e.target.value }))}
+          />
+        </div>
+        <div>
+          <label htmlFor="t-vendor-contact">廠商聯絡窗口</label>
+          <input
+            id="t-vendor-contact"
+            key={`c-${t.external_contact ?? ""}`}
+            defaultValue={t.external_contact ?? ""}
+            maxLength={120}
+            placeholder="公司信箱或客服電話（請勿填個人證號）"
+            disabled={!write || busy || !OPEN.has(t.status)}
+            onBlur={(e) => e.target.value.trim() !== (t.external_contact ?? "") && void act(() => patch(`/api/tasks/${t.id}`, { external_contact: e.target.value }))}
+          />
+        </div>
+      </div>
+      {t.external_owner && <p className="hint">此項由外部廠商處理；會列入「外部曝險改善」報告的「請廠商回覆」清單。</p>}
 
       <h3 style={{ marginTop: 16 }}>
         處置步驟（{doneCount}/{t.steps.length}）

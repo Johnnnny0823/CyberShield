@@ -1,0 +1,174 @@
+"""ADR-045: exposure report import — authorization scope, coverage-aware verification, regression."""
+
+from tests.conftest import login
+from tests.integration.test_analysis_flow import _asset
+from tests.unit.test_exposure_parsers import TW_TABLE, host, nmap, port
+
+SCOPE_TEXT = "203.0.113.0/29、erp.example.test"
+
+
+def _authorized(c, scope=SCOPE_TEXT):
+    a = _asset(c, type="server", name="公司對外網路")
+    assert c.post(f"/api/assets/{a['id']}/authorize", json={"scope": scope, "attest": True}).status_code == 200
+    return a
+
+
+def _import(c, asset_id, data, fmt="nmap_xml", **extra):
+    return c.post(
+        "/api/analyses/exposure-import",
+        data={"asset_id": asset_id, "report_format": fmt, **extra},
+        files={"file": ("r", data)},
+    )
+
+
+def test_import_requires_authorization_and_parsable_scope(tenant_a):
+    c = tenant_a["client"]
+    a = _asset(c, type="server", name="未授權")
+    assert _import(c, a["id"], nmap("")).status_code == 403
+    c.post(f"/api/assets/{a['id']}/authorize", json={"scope": "我們自己的設備", "attest": True})
+    r = _import(c, a["id"], nmap(""))
+    assert r.status_code == 422 and "授權範圍" in r.json()["detail"]
+
+
+def test_nmap_import_drops_out_of_scope_hosts_and_audits(tenant_a):
+    c = tenant_a["client"]
+    a = _authorized(c)
+    data = nmap(host("203.0.113.2", port(3389, "ms-wbt-server")) + host("198.51.100.7", port(445, "microsoft-ds")))
+    r = _import(c, a["id"], data)
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert [f["rule_id"] for f in body["findings"]] == ["EXPOSED-RDP"]
+    assert body["input_meta"]["out_of_scope_count"] == 1
+    logs = c.get("/api/audit-logs", params={"action": "analysis.exposure_import"}).json()
+    assert logs["chain"]["valid"] and len(logs["entries"]) == 1
+
+
+def test_reimport_verifies_fix_only_where_covered(tenant_a):
+    c = tenant_a["client"]
+    a = _authorized(c)
+    before = nmap(host("203.0.113.2", port(3389, "ms-wbt-server") + port(8080, "http-proxy")))
+    fs = {f["rule_id"]: f["id"] for f in _import(c, a["id"], before).json()["findings"]}
+    rdp, web = fs["EXPOSED-RDP"], fs["EXPOSED-HTTP"]
+    t = c.post(f"/api/findings/{rdp}/task", json={}).json()
+    assert t["verification_method"] == "rescan" and "匯入同一工具" in t["steps"][-1]["text"]
+    c.post(f"/api/tasks/{t['id']}/submit", json={"note": "關閉 RDP 轉送，改用 VPN"})
+
+    # a narrower scan (only 22,80) must not "verify" anything it did not look at
+    _import(c, a["id"], nmap(host("203.0.113.2", ""), services="22,80"))
+    assert c.get(f"/api/findings/{rdp}").json()["status"] == "open"
+    assert c.get(f"/api/findings/{rdp}/task").json()["status"] == "fix_submitted"
+
+    # full rescan: RDP gone, 8080 still there
+    _import(c, a["id"], nmap(host("203.0.113.2", port(8080, "http-proxy")), services="1-65535"))
+    assert c.get(f"/api/findings/{rdp}").json()["status"] == "remediated"
+    assert c.get(f"/api/findings/{rdp}/task").json()["status"] == "verified"
+    assert c.get(f"/api/findings/{web}").json()["status"] == "open"
+    ev = c.get(f"/api/findings/{rdp}").json()["evidence"]
+    assert any("涵蓋此位置但未再列出" in e["excerpt"] for e in ev)
+
+    # RDP reappears later: the same finding reopens, no duplicate
+    r = _import(c, a["id"], nmap(host("203.0.113.2", port(3389, "ms-wbt-server")), services="1-65535")).json()
+    assert [f["id"] for f in r["findings"]] == [rdp]
+    assert c.get(f"/api/findings/{rdp}").json()["status"] == "open"
+
+
+def test_vendor_retest_list_with_declared_hosts(tenant_a):
+    c = tenant_a["client"]
+    a = _authorized(c)
+    first = _import(c, a["id"], TW_TABLE.encode(), fmt="vuln_table", source_tool="某資安廠商").json()["findings"]
+    assert len(first) == 3  # 198.51.100.9 is outside the scope; the info row is skipped
+    # retest list from a DIFFERENT source does not verify anything
+    retest = "弱點名稱,IP/URL,風險等級\n"
+    _import(
+        c,
+        a["id"],
+        retest.encode(),
+        fmt="vuln_table",
+        source_tool="另一家廠商",
+        covered_hosts="erp.example.test 203.0.113.2 203.0.113.4",
+    )
+    assert all(c.get(f"/api/findings/{f['id']}").json()["status"] == "open" for f in first)
+    # same source, empty list, hosts declared as covered → verified
+    _import(
+        c,
+        a["id"],
+        retest.encode(),
+        fmt="vuln_table",
+        source_tool="某資安廠商",
+        covered_hosts="erp.example.test 203.0.113.2 203.0.113.4",
+    )
+    assert all(c.get(f"/api/findings/{f['id']}").json()["status"] == "remediated" for f in first)
+
+
+def test_vuln_table_requires_source_and_is_tenant_isolated(tenant_a, tenant_b):
+    c = tenant_a["client"]
+    a = _authorized(c)
+    assert _import(c, a["id"], TW_TABLE.encode(), fmt="vuln_table").status_code == 422
+    assert _import(tenant_b["client"], a["id"], nmap(""), source_tool="x").status_code == 404
+
+
+def test_viewer_cannot_import(tenant_a, admin_engine):
+    from tests.conftest import add_member
+
+    c = tenant_a["client"]
+    a = _authorized(c)
+    add_member(admin_engine, tenant_a["tenant_id"], "viewer", "viewer@alpha.test")
+    assert _import(login("viewer@alpha.test"), a["id"], nmap("")).status_code == 403
+
+
+def test_before_after_report_with_vendor_list(tenant_a, admin_engine):
+    from tests.conftest import add_member
+
+    c = tenant_a["client"]
+    a = _authorized(c, scope="203.0.113.0/29 10.0.0.0/24")
+    before = nmap(
+        host("203.0.113.2", port(3389, "ms-wbt-server") + port(445, "microsoft-ds") + port(22, "ssh"))
+        + host("10.0.0.5", port(5000))
+    )
+    fs = {f["rule_id"]: f["id"] for f in _import(c, a["id"], before).json()["findings"]}
+    rdp_t = c.post(
+        f"/api/findings/{fs['EXPOSED-RDP']}/task",
+        json={"external_owner": "某某資訊有限公司", "external_contact": "service@vendor.test"},
+    ).json()
+    assert rdp_t["external_owner"] == "某某資訊有限公司"
+    ssh_t = c.post(f"/api/findings/{fs['EXPOSED-SSH']}/task", json={}).json()
+    c.post(
+        f"/api/tasks/{ssh_t['id']}/accept-risk",
+        json={"reason": "僅允許公司 VPN 來源，已設金鑰登入", "until": "2027-06-30"},
+    )
+    nas_t = c.post(f"/api/findings/{fs['EXPOSED-NAS']}/task", json={}).json()
+    c.post(f"/api/tasks/{nas_t['id']}/false-positive", json={"reason": "5000 埠是內部測試網頁，非 NAS 管理介面"})
+
+    after = nmap(
+        host("203.0.113.2", port(3389, "ms-wbt-server") + port(22, "ssh") + port(23, "telnet")) + host("10.0.0.5", ""),
+        services="1-65535",
+    )
+    _import(c, a["id"], after)
+    r = c.get(f"/api/assets/{a['id']}/exposure-report")
+    assert r.status_code == 200, r.text
+    rep = r.json()
+    s = rep["summary"]
+    assert (s["new"], s["fixed_now"], s["false_positive"], s["accepted_risk"]) == (1, 1, 1, 1)
+    assert [i["rule_id"] for i in rep["sections"]["new"]] == ["EXPOSED-TELNET"]
+    assert [i["rule_id"] for i in rep["sections"]["fixed_now"]] == ["EXPOSED-SMB"]
+    assert [i["rule_id"] for i in rep["sections"]["still_open"]] == ["EXPOSED-RDP"]
+    assert rep["sections"]["accepted_risk"][0]["task"]["risk_until"] == "2027-06-30"
+    assert "內部測試" in rep["sections"]["false_positive"][0]["task"]["reason"]
+    assert rep["vendors"][0]["name"] == "某某資訊有限公司" and len(rep["vendors"][0]["items"]) == 1
+    assert "10.0.0.x" in rep["sections"]["false_positive"][0]["title"]  # internal IP masked by default
+    assert "10.0.0.5" in c.get(f"/api/assets/{a['id']}/exposure-report", params={"mask": "false"}).text
+    assert rep["previous"] and rep["latest"]["hosts_covered"] == 2 and rep["watermark"]["exported_by"]
+
+    add_member(admin_engine, tenant_a["tenant_id"], "viewer", "viewer2@alpha.test")
+    assert login("viewer2@alpha.test").get(f"/api/assets/{a['id']}/exposure-report").status_code == 403
+    logs = c.get("/api/audit-logs", params={"action": "report.exposure"}).json()["entries"]
+    assert len(logs) == 2
+
+
+def test_exposure_finding_playbook_cites_official_text(tenant_a):
+    c = tenant_a["client"]
+    a = _authorized(c)
+    fid = _import(c, a["id"], nmap(host("203.0.113.2", port(3389, "ms-wbt-server")))).json()["findings"][0]["id"]
+    pb = c.get(f"/api/findings/{fid}/playbook").json()
+    prevention = next(ph for ph in pb["phases"] if ph["phase"] == "prevention")["items"]
+    assert any(it["passage_id"] in ("CISA-PREV-NOEXPOSE", "CISA-PREV-RDP-LIMIT") for it in prevention), prevention
