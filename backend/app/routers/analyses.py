@@ -316,6 +316,19 @@ async def import_exposure_report(
             result = parse_vuln_table(data, scope, source_tool.strip(), tool_version.strip())
     except ValueError as e:
         raise HTTPException(422, f"報告解析失敗：{e}") from e
+    earlier = db.scalars(
+        select(Analysis).where(
+            Analysis.tenant_id == ctx.tenant_id, Analysis.asset_id == asset.id, Analysis.kind == "exposure_import"
+        )
+    ).all()
+    # Re-importing the same file, or an older nmap run after a newer one, would reopen fixed items as regressions.
+    same_source = [a for a in earlier if set((a.summary or {}).get("tool_status") or {}) == set(result.tool_status)]
+    if any(a.input_sha256 == sha256_hex(data) for a in same_source):
+        raise HTTPException(409, "同一來源的這份報告已經匯入過此資產")
+    start = result.meta.get("scan_start_epoch")
+    newer = [(a.input_meta or {}).get("scan_start_epoch") for a in same_source]
+    if start and any(t and t > start for t in newer):
+        raise HTTPException(409, "這份 nmap 報告的掃描時間早於已匯入的報告；舊報告會讓已修補項目被誤判為重新出現")
     extra = [location_of(h) for h in _TOKEN.findall(covered_hosts) if scope.contains(h)]
     cov = result.meta["coverage"]
     cov["hosts"] = list(dict.fromkeys([*cov["hosts"], *extra]))

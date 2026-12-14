@@ -12,7 +12,7 @@ from datetime import date
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app import audit
 from app.db import get_db
@@ -45,10 +45,40 @@ def mask_private(text: str) -> str:
     return _IPV4.sub(sub, text or "")
 
 
-def _item(f: Finding, t: RemediationTask | None, mask: bool) -> dict:
+KIND_ZH = {"exposure": "曝險", "vulnerability": "弱點", "misconfiguration": "設定缺失", "observation": "觀察"}
+STATE_ZH = {
+    "verified_fixed": "已驗證修補",
+    "pending": "待確認",
+    "not_retested": "未複測",
+    "conflict": "證據衝突",
+    "still_open": "未修補",
+    "new": "本次新發現",
+    "undetermined": "無法判定",
+    "false_positive": "誤判",
+    "accepted_risk": "接受風險",
+}
+
+
+def _source_of(f: Finding) -> str:
+    ev = next((e for e in f.evidence if e.source_type in ("exposure_scan", "vuln_report")), None)
+    return ev.tool if ev else "unknown"
+
+
+def _location_of(f: Finding) -> str:
+    ev = next((e for e in f.evidence if e.source_type in ("exposure_scan", "vuln_report")), None)
+    return ev.location if ev else ""
+
+
+def _item(f: Finding, t: RemediationTask | None, mask: bool, state: str = "", reason: str = "") -> dict:
     m = mask_private if mask else (lambda s: s)
     return {
         "id": str(f.id),
+        "state": state,
+        "state_zh": STATE_ZH.get(state, ""),
+        "state_reason": reason,
+        "kind": f.category,
+        "kind_zh": KIND_ZH.get(f.category, f.category),
+        "source": _source_of(f),
         "title": m(f.title),
         "rule_id": f.rule_id,
         "severity": f.severity,
@@ -109,14 +139,14 @@ def exposure_report(
     latest = imports[0] if imports else None
     # Each report source (tool / vendor name) is compared with its own previous report: an nmap rescan and a vendor
     # retest list answer different questions, and the most recent import alone would hide the other's changes.
-    by_source: dict[tuple, list[Analysis]] = {}
+    by_source: dict[str, list[Analysis]] = {}
     for a in imports:
-        key = tuple(sorted(((a.summary or {}).get("tool_status") or {}).keys())) or ("unknown",)
+        key = ",".join(sorted(((a.summary or {}).get("tool_status") or {}).keys())) or "unknown"
         by_source.setdefault(key, []).append(a)
     findings = db.scalars(
-        select(Finding).where(
-            Finding.tenant_id == ctx.tenant_id, Finding.asset_id == asset.id, Finding.source_module == "exposure"
-        )
+        select(Finding)
+        .options(selectinload(Finding.evidence))
+        .where(Finding.tenant_id == ctx.tenant_id, Finding.asset_id == asset.id, Finding.source_module == "exposure")
     ).all()
     tasks = {
         t.finding_id: t
@@ -124,9 +154,9 @@ def exposure_report(
             select(RemediationTask).where(RemediationTask.finding_id.in_([f.id for f in findings] or [uuid.uuid4()]))
         ).all()
     }
-    rel: dict[str, str] = {}
-    compared: set[str] = set()  # findings whose source has an earlier report to compare with
-    for runs in by_source.values():
+    latest_rel: dict[str, dict[str, set[str]]] = {}  # source -> finding id -> relations from that source's latest
+    for key, runs in by_source.items():
+        rels: dict[str, set[str]] = {}
         for e in db.scalars(
             select(GraphEdge).where(
                 GraphEdge.tenant_id == ctx.tenant_id,
@@ -135,24 +165,58 @@ def exposure_report(
                 GraphEdge.dst_type == "finding",
             )
         ).all():
-            rel[e.dst_id] = e.relation  # produced | reobserved | verified_absent
-            if len(runs) > 1:
-                compared.add(e.dst_id)
+            rels.setdefault(e.dst_id, set()).add(e.relation)
+        latest_rel[key] = rels
+
+    def classify(f: Finding) -> tuple[str, str]:
+        """One state per finding (ADR-045 review). Absence is only "verified" for scanned service exposure."""
+        if f.status == "false_positive":
+            return "false_positive", ""
+        if f.status == "accepted_risk":
+            return "accepted_risk", ""
+        src = _source_of(f)
+        runs = by_source.get(src, [])
+        rel = latest_rel.get(src, {}).get(str(f.id), set())
+        if f.status == "remediated":
+            return "verified_fixed", "verified_absent" if "verified_absent" in rel else "earlier"
+        if any(e.source_type == "reconcile" for e in f.evidence) and f.status == "needs_confirmation":
+            return "pending", "可能與既有項目相同，待人工對應"
+        if "reconcile_pending" in rel:
+            return "pending", "新報告中可能以不同欄位出現，待人工對應"
+        if "absent_unconfirmed" in rel:
+            return "pending", "同來源複測未再列出，但無法確認該檢查項目已執行"
+        if "reobserved" in rel:
+            return "still_open", "同來源複測仍列出"
+        if "produced" in rel:
+            return ("new", "") if len(runs) > 1 else ("not_retested", "此來源只有一份報告")
+        if len(runs) > 1:
+            return "undetermined", "同來源較新的報告沒有涵蓋此位置"
+        return "not_retested", ""
+
+    states = {f.id: classify(f) for f in findings}
+    # Conflict only when two sources describe the SAME security property: same rule id at the same location.
+    groups: dict[tuple[str, str], list[Finding]] = {}
+    for f in findings:
+        groups.setdefault((f.rule_id, _location_of(f)), []).append(f)
+    for members in groups.values():
+        if len({_source_of(f) for f in members}) < 2:
+            continue
+        kinds = {states[f.id][0] for f in members}
+        if kinds & {"still_open", "new"} and kinds & {"verified_fixed", "pending"}:
+            for f in members:
+                states[f.id] = ("conflict", "不同來源對同一檢查項目的結論不一致")
+
     rank = sorted(findings, key=lambda f: f.rank_key or "", reverse=True)
-
-    def pick(cond) -> list[dict]:
-        return [_item(f, tasks.get(f.id), mask) for f in rank if cond(f)]
-
-    is_open = lambda f: f.status in ("open", "needs_confirmation")  # noqa: E731
-    is_new = lambda f: rel.get(str(f.id)) == "produced" and str(f.id) in compared  # noqa: E731
-    new = pick(lambda f: is_open(f) and is_new(f))
-    still_open = pick(lambda f: is_open(f) and not is_new(f))
-    fixed_now = pick(lambda f: f.status == "remediated" and rel.get(str(f.id)) == "verified_absent")
-    fixed_before = pick(lambda f: f.status == "remediated" and rel.get(str(f.id)) != "verified_absent")
-    false_pos = pick(lambda f: f.status == "false_positive")
-    accepted = pick(lambda f: f.status == "accepted_risk")
+    order = ["new", "still_open", "conflict", "pending", "undetermined", "not_retested", "verified_fixed"]
+    order += ["false_positive", "accepted_risk"]
+    sections: dict[str, list[dict]] = {k: [] for k in order}
+    for f in rank:
+        st, reason = states[f.id]
+        sections[st].append(_item(f, tasks.get(f.id), mask, st, reason))
+    fixed_now = [i for i in sections["verified_fixed"] if i["state_reason"] == "verified_absent"]
+    unresolved = [i for k in order[:6] for i in sections[k]]
     vendors: dict[str, list[dict]] = {}
-    for it in still_open + new:
+    for it in unresolved:
         if it["task"] and it["task"]["external_owner"]:
             vendors.setdefault(it["task"]["external_owner"], []).append(it)
 
@@ -172,34 +236,31 @@ def exposure_report(
     return {
         "asset": {"id": str(asset.id), "name": asset.name, "authorization_scope": asset.authorization_scope},
         "latest": _analysis(latest),
-        "previous": _analysis(imports[1] if len(imports) > 1 else None),
         "sources": [
             {"latest": _analysis(r[0]), "previous": _analysis(r[1] if len(r) > 1 else None)} for r in by_source.values()
         ],
         "import_count": len(imports),
         "summary": {
-            "open": len(still_open) + len(new),
-            "new": len(new),
+            **{k: len(v) for k, v in sections.items()},
             "fixed_now": len(fixed_now),
-            "fixed_total": len(fixed_now) + len(fixed_before),
-            "false_positive": len(false_pos),
-            "accepted_risk": len(accepted),
-            "overdue": sum(1 for it in still_open + new if it["task"] and it["task"]["overdue"]),
+            "unresolved": len(unresolved),
+            "overdue": sum(1 for it in unresolved if it["task"] and it["task"]["overdue"]),
+            "total": len(findings),
         },
-        "sections": {
-            "new": new,
-            "still_open": still_open,
-            "fixed_now": fixed_now,
-            "fixed_before": fixed_before,
-            "false_positive": false_pos,
-            "accepted_risk": accepted,
-        },
+        "state_labels": STATE_ZH,
+        "sections": sections,
         "vendors": [{"name": k, "contact": v[0]["task"]["external_contact"], "items": v} for k, v in vendors.items()],
         "limitations": [
             "本報告只整理匯入的報告內容；系統沒有執行掃描。",
-            "「已驗證修補」代表較新的同來源報告涵蓋該位置且未再列出，不代表該主機沒有其他弱點。",
+            "「已驗證修補」只用於 nmap 服務曝險：較新的 nmap 報告掃描了該主機與連接埠，且不再列為開放。",
+            "弱點清單未再列出的項目列為「待確認」：無法得知該檢查項目在複測時確實執行，需人工確認。",
+            "nmap 的服務曝險證據不能證明特定弱點（CVE）已修補或仍存在；不同來源只有在同一檢查項目、同一位置時才比對衝突。",
             "報告未涵蓋的主機與連接埠，狀態不明。",
-            "內部 IP 位址末段已遮蔽。" if mask else "本報告未遮蔽內部 IP 位址，請妥善保管。",
+            (
+                "內部 IP 位址末段已遮蔽；這不是完整去識別化：公開 IP、主機名稱、弱點細節與廠商名稱仍可識別企業與系統。"
+                if mask
+                else "本報告未遮蔽任何位址，請妥善保管。"
+            ),
         ],
         "watermark": {
             "tenant": tenant.name if tenant else "",

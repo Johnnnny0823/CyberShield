@@ -19,6 +19,8 @@ CLOSED_STATES = {"verified", "risk_accepted", "false_positive"}
 
 
 def method_for(f: Finding) -> str:
+    if f.source_module == "exposure" and not any(e.source_type == "exposure_scan" for e in f.evidence):
+        return "second_person"  # ADR-045: a vulnerability list's silence is not proof; a person confirms
     return "rescan" if f.source_module in RESCANNABLE and f.asset_id else "second_person"
 
 
@@ -55,6 +57,11 @@ MODULE_STEPS = {
 def default_steps(f: Finding, method: str) -> list[dict]:
     texts = MODULE_STEPS.get(f.source_module, ["依發現事項頁面的「建議」處理"])
     steps = [{"text": t, "done": False} for t in texts]
+    if method == "second_person" and f.source_module == "exposure":
+        steps.append(
+            {"text": "取得複測報告後提交說明，由另一位管理者對照報告確認（清單未再列出不會自動結案）", "done": False}
+        )
+        return steps
     if method == "rescan" and f.source_module == "exposure":
         steps.append(
             {

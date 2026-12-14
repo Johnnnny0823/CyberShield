@@ -11,10 +11,11 @@ pytestmark = pytest.mark.nodb
 SCOPE = Scope("公司對外 IP：203.0.113.0/29、erp.example.test，以及 *.shop.example.test")
 
 
-def nmap(hosts: str, services: str = "1-1000,3389,5000-5001") -> bytes:
+def nmap(hosts: str, services: str = "1-1000,3389,5000-5001", start: int | None = None) -> bytes:
+    st = f' start="{start}"' if start else ""
     return f"""<?xml version="1.0"?>
 <!DOCTYPE nmaprun>
-<nmaprun scanner="nmap" version="7.95" startstr="Mon Dec 14 10:00:00 2026">
+<nmaprun scanner="nmap" version="7.95"{st} startstr="Mon Dec 14 10:00:00 2026">
 <scaninfo type="syn" protocol="tcp" numservices="1003" services="{services}"/>
 {hosts}
 </nmaprun>""".encode()
@@ -87,7 +88,7 @@ def test_vendor_table_utf8_and_big5():
         r = parse_vuln_table(TW_TABLE.encode(enc), SCOPE, "某資安廠商")
         assert len(r.findings) == 3, enc
         sqli = next(f for f in r.findings if "SQL" in f.title)
-        assert sqli.severity == "high" and sqli.location_key == "erp.example.test:443/tcp"
+        assert sqli.severity == "high" and sqli.location_key == "某資安廠商|erp.example.test:443/tcp"
         assert r.meta["out_of_scope_count"] == 1 and r.meta["skipped_info"] == 1
         assert set(r.meta["coverage"]["hosts"]) == {"erp.example.test", "203.0.113.4", "203.0.113.2"}
 

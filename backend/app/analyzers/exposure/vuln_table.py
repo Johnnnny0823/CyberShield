@@ -13,8 +13,7 @@ from app.analyzers.base import AnalyzerResult, EvidenceDraft, FindingDraft
 from app.analyzers.exposure.scope import Scope, location_of
 from app.security import redact, sha256_hex
 
-MAX_ROWS = 20_000
-csv.field_size_limit(1_000_000)
+MAX_ROWS = 20_000  # per-cell size stays at the csv module default (131072 chars)
 
 ALIASES = {
     "name": ("弱點名稱", "名稱", "弱點", "漏洞名稱", "name", "vulnerability", "plugin name", "nvt name", "title"),
@@ -27,6 +26,22 @@ ALIASES = {
     "device": ("設備名稱", "主機名稱", "hostname", "device", "dns name"),
     "cve": ("cve", "cves", "cve編號"),
     "id": ("plugin id", "nvt oid", "弱點編號", "編號", "id"),
+    "kind": ("類型", "分類", "type", "category"),
+}
+# Evidence semantics: what the row claims. Without a type column a row is treated as a vulnerability.
+KINDS = {
+    "弱點": "vulnerability",
+    "漏洞": "vulnerability",
+    "vulnerability": "vulnerability",
+    "設定": "misconfiguration",
+    "組態": "misconfiguration",
+    "設定缺失": "misconfiguration",
+    "misconfiguration": "misconfiguration",
+    "configuration": "misconfiguration",
+    "曝險": "exposure",
+    "exposure": "exposure",
+    "觀察": "observation",
+    "observation": "observation",
 }
 SEVERITY = {
     "critical": "critical",
@@ -84,7 +99,10 @@ def _host_from(cell: str) -> str:
 
 def parse_vuln_table(data: bytes, scope: Scope, tool: str, tool_version: str = "") -> AnalyzerResult:
     text = _decode(data)
-    rows = list(csv.reader(io.StringIO(text)))
+    try:
+        rows = list(csv.reader(io.StringIO(text)))
+    except csv.Error as e:
+        raise ValueError(f"CSV 格式錯誤（{e}）") from e
     if not rows:
         raise ValueError("檔案沒有內容")
     cols = _columns(rows[0])
@@ -116,7 +134,7 @@ def parse_vuln_table(data: bytes, scope: Scope, tool: str, tool_version: str = "
         if sev == "info":
             skipped_info += 1
             continue
-        if not (scope.contains(host) or scope.contains(cell(r, "device"))):
+        if not scope.contains(host):  # the device-name column is free text and never widens the scope
             out_of_scope.append(host)
             continue
         hloc = location_of(host)
@@ -128,7 +146,7 @@ def parse_vuln_table(data: bytes, scope: Scope, tool: str, tool_version: str = "
         loc = location_of(host, f"{port}/{proto}" if port.isdigit() and port != "0" else "")
         rid = cell(r, "id") or "VULN-" + sha256_hex(name.lower())[:12]
         rid = rid[:80]
-        key = f"{rid}|{loc}"
+        key = f"{rid}|{tool}|{loc}"
         cve = cell(r, "cve")
         if key in merged:
             if cve and cve not in merged[key].description:
@@ -145,7 +163,7 @@ def parse_vuln_table(data: bytes, scope: Scope, tool: str, tool_version: str = "
             recommendation=redact(cell(r, "recommendation") or "依報告或廠商建議修補，完成後請報告提供者複測。")[:4000],
             severity=sev,
             confidence="likely",
-            category="security",
+            category=KINDS.get(cell(r, "kind").lower(), "vulnerability"),
             evidence=[
                 EvidenceDraft(
                     "fact",
@@ -159,7 +177,7 @@ def parse_vuln_table(data: bytes, scope: Scope, tool: str, tool_version: str = "
                     detail="由使用者匯入的弱點清單；系統沒有重新檢測。",
                 )
             ],
-            location_key=loc,
+            location_key=f"{tool}|{loc}",  # one finding per source: other sources never merge into it
         )
     return AnalyzerResult(
         findings=list(merged.values()),
@@ -167,14 +185,14 @@ def parse_vuln_table(data: bytes, scope: Scope, tool: str, tool_version: str = "
             "結果來自匯入的弱點清單；系統沒有重新檢測，正確性取決於報告提供者與其工具。",
             f"風險等級為「資訊」的 {skipped_info} 筆沒有匯入。" if skipped_info else "沒有略過資訊等級的項目。",
             "報告未列出的主機，不能據此判斷沒有弱點。",
+            "清單未再列出某項時只會標記為「待確認」，因為無法得知該檢查項目在複測時確實執行；需人工確認後才結案。",
         ],
         meta={
             "tools": [f"{tool} {tool_version}".strip()],
             "format": "vuln_table",
             "columns": sorted(cols),
             "coverage": {"hosts": hosts, "ports": None},
-            "out_of_scope_count": len(out_of_scope),
-            "out_of_scope_sample": sorted(set(out_of_scope))[:20],
+            "out_of_scope_count": len(set(out_of_scope)),  # count only: third-party addresses are not kept
             "skipped_info": skipped_info,
             "bad_rows": bad_rows,
             "result_count": len(merged),

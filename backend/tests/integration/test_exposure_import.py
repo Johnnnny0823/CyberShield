@@ -72,32 +72,30 @@ def test_reimport_verifies_fix_only_where_covered(tenant_a):
     assert c.get(f"/api/findings/{rdp}").json()["status"] == "open"
 
 
-def test_vendor_retest_list_with_declared_hosts(tenant_a):
+def test_vendor_retest_absence_is_pending_not_fixed(tenant_a):
+    """ADR-045 review: a list that stops listing an item does not prove the check ran."""
     c = tenant_a["client"]
     a = _authorized(c)
     first = _import(c, a["id"], TW_TABLE.encode(), fmt="vuln_table", source_tool="某資安廠商").json()["findings"]
     assert len(first) == 3  # 198.51.100.9 is outside the scope; the info row is skipped
-    # retest list from a DIFFERENT source does not verify anything
     retest = "弱點名稱,IP/URL,風險等級\n"
-    _import(
-        c,
-        a["id"],
-        retest.encode(),
-        fmt="vuln_table",
-        source_tool="另一家廠商",
-        covered_hosts="erp.example.test 203.0.113.2 203.0.113.4",
-    )
-    assert all(c.get(f"/api/findings/{f['id']}").json()["status"] == "open" for f in first)
-    # same source, empty list, hosts declared as covered → verified
-    _import(
-        c,
-        a["id"],
-        retest.encode(),
-        fmt="vuln_table",
-        source_tool="某資安廠商",
-        covered_hosts="erp.example.test 203.0.113.2 203.0.113.4",
-    )
-    assert all(c.get(f"/api/findings/{f['id']}").json()["status"] == "remediated" for f in first)
+    hosts = "erp.example.test 203.0.113.2 203.0.113.4"
+    # a DIFFERENT source records nothing on these findings
+    _import(c, a["id"], retest.encode(), fmt="vuln_table", source_tool="另一家廠商", covered_hosts=hosts)
+    for f in first:
+        assert not any(
+            e["source_type"] == "rescan_absent" for e in c.get(f"/api/findings/{f['id']}").json()["evidence"]
+        )
+    # same source, empty list, hosts declared as covered → recorded as absent, still open, task needs a person
+    _import(c, a["id"], retest.encode(), fmt="vuln_table", source_tool="某資安廠商", covered_hosts=hosts)
+    for f in first:
+        got = c.get(f"/api/findings/{f['id']}").json()
+        assert got["status"] == "open"
+        assert any(e["source_type"] == "rescan_absent" for e in got["evidence"])
+    task = c.post(f"/api/findings/{first[0]['id']}/task", json={}).json()
+    assert task["verification_method"] == "second_person"
+    rep = c.get(f"/api/assets/{a['id']}/exposure-report").json()
+    assert rep["summary"]["pending"] == 3 and rep["summary"]["verified_fixed"] == 0
 
 
 def test_vuln_table_requires_source_and_is_tenant_isolated(tenant_a, tenant_b):
@@ -150,14 +148,19 @@ def test_before_after_report_with_vendor_list(tenant_a, admin_engine):
     s = rep["summary"]
     assert (s["new"], s["fixed_now"], s["false_positive"], s["accepted_risk"]) == (1, 1, 1, 1)
     assert [i["rule_id"] for i in rep["sections"]["new"]] == ["EXPOSED-TELNET"]
-    assert [i["rule_id"] for i in rep["sections"]["fixed_now"]] == ["EXPOSED-SMB"]
+    assert [i["rule_id"] for i in rep["sections"]["verified_fixed"]] == ["EXPOSED-SMB"]
     assert [i["rule_id"] for i in rep["sections"]["still_open"]] == ["EXPOSED-RDP"]
     assert rep["sections"]["accepted_risk"][0]["task"]["risk_until"] == "2027-06-30"
     assert "內部測試" in rep["sections"]["false_positive"][0]["task"]["reason"]
     assert rep["vendors"][0]["name"] == "某某資訊有限公司" and len(rep["vendors"][0]["items"]) == 1
     assert "10.0.0.x" in rep["sections"]["false_positive"][0]["title"]  # internal IP masked by default
     assert "10.0.0.5" in c.get(f"/api/assets/{a['id']}/exposure-report", params={"mask": "false"}).text
-    assert rep["previous"] and rep["latest"]["hosts_covered"] == 2 and rep["watermark"]["exported_by"]
+    assert rep["sources"][0]["previous"] and rep["latest"]["hosts_covered"] == 2 and rep["watermark"]["exported_by"]
+    assert rep["summary"]["unresolved"] == sum(
+        rep["summary"][k] for k in ("new", "still_open", "conflict", "pending", "undetermined", "not_retested")
+    )
+    assert all(rep["summary"][k] == len(v) for k, v in rep["sections"].items())
+    assert any("不是完整去識別化" in x for x in rep["limitations"])
 
     add_member(admin_engine, tenant_a["tenant_id"], "viewer", "viewer2@alpha.test")
     assert login("viewer2@alpha.test").get(f"/api/assets/{a['id']}/exposure-report").status_code == 403
@@ -186,7 +189,10 @@ def test_report_compares_each_source_with_its_own_previous_report(tenant_a):
     assert [i["rule_id"] for i in rep["sections"]["new"]] == [
         "EXPOSED-TELNET"
     ]  # from the nmap source, not the latest import
-    fixed = {i["title"] for i in rep["sections"]["fixed_now"]}
-    assert any("RDP" in t for t in fixed) and any("SQL" in t for t in fixed)
+    fixed = {i["title"] for i in rep["sections"]["verified_fixed"]}
+    assert any("RDP" in t for t in fixed) and not any("SQL" in t for t in fixed)
+    pending = {i["title"] for i in rep["sections"]["pending"]}
+    assert any("SQL" in t for t in pending)  # vendor list silence is not proof
+    assert any("TLS" in i["title"] for i in rep["sections"]["still_open"])
     assert len(rep["sources"]) == 2 and all(s["previous"] for s in rep["sources"])
     assert "203.0.113.2" in rep["sections"]["new"][0]["title"]  # documentation/public range is not masked

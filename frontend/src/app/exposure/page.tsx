@@ -19,6 +19,12 @@ type Item = {
   status: string;
   recommendation: string;
   first_seen: string;
+  state: string;
+  state_zh: string;
+  state_reason: string;
+  kind: string;
+  kind_zh: string;
+  source: string;
   task: {
     status: string;
     status_zh: string;
@@ -45,15 +51,39 @@ type Imp = {
 type Report = {
   asset: { id: string; name: string; authorization_scope: string };
   latest: Imp | null;
-  previous: Imp | null;
   sources: { latest: Imp; previous: Imp | null }[];
   import_count: number;
-  summary: Record<"open" | "new" | "fixed_now" | "fixed_total" | "false_positive" | "accepted_risk" | "overdue", number>;
-  sections: Record<"new" | "still_open" | "fixed_now" | "fixed_before" | "false_positive" | "accepted_risk", Item[]>;
+  summary: Record<SectionKey | "fixed_now" | "unresolved" | "overdue" | "total", number>;
+  sections: Record<SectionKey, Item[]>;
+  state_labels: Record<SectionKey, string>;
   vendors: { name: string; contact: string | null; items: Item[] }[];
   limitations: string[];
   watermark: { tenant: string; exported_by: string; generated_at: string; data_origin: string | null };
 };
+
+type SectionKey =
+  | "new"
+  | "still_open"
+  | "conflict"
+  | "pending"
+  | "undetermined"
+  | "not_retested"
+  | "verified_fixed"
+  | "false_positive"
+  | "accepted_risk";
+
+const SECTION_HINT: Record<SectionKey, string> = {
+  new: "同一來源較新的報告才出現的項目。",
+  still_open: "同一來源的複測仍列出。",
+  conflict: "不同來源對同一檢查項目、同一位置的結論不一致，請對照證據確認。",
+  pending: "清單未再列出、或欄位改變而無法確定是否為同一項；需人工確認，系統不會自動結案。",
+  undetermined: "同一來源較新的報告沒有涵蓋此位置，無法判定。",
+  not_retested: "此來源只有一份報告，尚未複測。",
+  verified_fixed: "只限 nmap 服務曝險：較新的掃描涵蓋該主機與連接埠且不再開放。",
+  false_positive: "",
+  accepted_risk: "",
+};
+const ORDER: SectionKey[] = ["new", "still_open", "conflict", "pending", "undetermined", "not_retested", "verified_fixed"];
 
 const FORMATS = [
   { v: "vuln_table", label: "弱點清單表格（CSV）", hint: "廠商報告的弱點清單、Nessus 或 OpenVAS 匯出的 CSV。Excel 請另存為 CSV（UTF-8 或 Big5 皆可）。" },
@@ -83,7 +113,10 @@ function ItemTable({ items, label, extra }: { items: Item[]; label: string; extr
               </td>
               <td>
                 <Link href={`/findings/${i.id}`}>{i.title}</Link>
-                <div className="hint">首次發現 {i.first_seen}</div>
+                <div className="hint">
+                  {i.kind_zh}・來源 {i.source}・首次發現 {i.first_seen}
+                  {i.state_reason && i.state_reason !== "verified_absent" && i.state_reason !== "earlier" ? `・${i.state_reason}` : ""}
+                </div>
               </td>
               <td>
                 {extra === "reason" ? (
@@ -155,12 +188,20 @@ function ExposureReport({ assetId }: { assetId: string }) {
       )}
       <div className="stat-row">
         <div className="stat">
-          <div className="num">{s.open}</div>
-          <div className="lbl">尚未處理</div>
+          <div className="num">{s.unresolved}</div>
+          <div className="lbl">尚未結案</div>
         </div>
         <div className="stat">
           <div className="num">{s.new}</div>
           <div className="lbl">本次新發現</div>
+        </div>
+        <div className="stat">
+          <div className="num">{s.pending}</div>
+          <div className="lbl">待確認</div>
+        </div>
+        <div className="stat">
+          <div className="num">{s.conflict}</div>
+          <div className="lbl">證據衝突</div>
         </div>
         <div className="stat">
           <div className="num">{s.fixed_now}</div>
@@ -192,17 +233,16 @@ function ExposureReport({ assetId }: { assetId: string }) {
       {d.sources.every((src) => !src.previous) && <p className="hint">每個來源都只匯入過一份報告；修補後匯入同來源的新報告，才會出現前後比較。</p>}
       {d.sources.length > 1 && <p className="hint">「本次新發現」「本次驗證已修補」是各來源分別與自己的上一份報告比較的結果；不同來源的結論可能不一致，請以證據為準。</p>}
 
-      <h3>本次新發現（{s.new}）</h3>
-      <ItemTable items={d.sections.new} label="本次新發現" />
-      <h3>尚未修補（{d.sections.still_open.length}）</h3>
-      <ItemTable items={d.sections.still_open} label="尚未修補" />
-      <h3>本次驗證已修補（{s.fixed_now}）</h3>
-      <ItemTable items={d.sections.fixed_now} label="本次驗證已修補" />
-      {d.sections.fixed_before.length > 0 && (
-        <>
-          <h3>先前已修補（{d.sections.fixed_before.length}）</h3>
-          <ItemTable items={d.sections.fixed_before} label="先前已修補" />
-        </>
+      {ORDER.map((k) =>
+        k === "new" || k === "still_open" || k === "pending" || k === "verified_fixed" || s[k] > 0 ? (
+          <div key={k}>
+            <h3>
+              {d.state_labels[k]}（{s[k]}）
+            </h3>
+            <p className="hint">{SECTION_HINT[k]}</p>
+            <ItemTable items={d.sections[k]} label={d.state_labels[k]} />
+          </div>
+        ) : null,
       )}
       <h3>誤判清單（{s.false_positive}）</h3>
       <ItemTable items={d.sections.false_positive} label="誤判清單" extra="reason" />

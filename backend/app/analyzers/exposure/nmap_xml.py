@@ -11,7 +11,8 @@ TOOL = "nmap"
 MAX_HOSTS = 4096
 MAX_PORTS_PER_HOST = 2000
 # Reject entity declarations (billion laughs, external entities) and DOCTYPEs with an internal subset.
-_UNSAFE = re.compile(rb"<!ENTITY|<!DOCTYPE[^>]*\[", re.IGNORECASE)
+# External DTDs (SYSTEM/PUBLIC) are rejected too; nmap itself writes only `<!DOCTYPE nmaprun>`.
+_UNSAFE = re.compile(rb"<!ENTITY|<!DOCTYPE[^>]*(\[|SYSTEM|PUBLIC)", re.IGNORECASE)
 
 
 def _safe_root(data: bytes) -> ET.Element:
@@ -45,7 +46,10 @@ def parse_nmap_xml(data: bytes, scope: Scope) -> AnalyzerResult:
         if (h.find("status") is not None) and h.find("status").get("state") != "up":
             continue
         addrs = [a.get("addr", "") for a in h.findall("address") if a.get("addrtype") in ("ipv4", "ipv6")]
-        names = [n.get("name", "") for n in h.findall("hostnames/hostname")]
+        # Only the target as the user typed it (type="user") counts for scope; PTR names are set by whoever
+        # controls the reverse zone and must not pull an outside address into scope.
+        names = [n.get("name", "") for n in h.findall("hostnames/hostname") if n.get("type") == "user"]
+        shown = [n.get("name", "") for n in h.findall("hostnames/hostname")]
         if not addrs:
             continue
         host = addrs[0]
@@ -53,7 +57,7 @@ def parse_nmap_xml(data: bytes, scope: Scope) -> AnalyzerResult:
             out_of_scope.append(host)
             continue
         covered_hosts.append(location_of(host))
-        label_name = f"（{names[0]}）" if names else ""
+        label_name = f"（{shown[0]}）" if shown else ""
         for p in h.findall("ports/port")[:MAX_PORTS_PER_HOST]:
             state = p.find("state")
             if state is None or state.get("state") != "open":
@@ -80,7 +84,7 @@ def parse_nmap_xml(data: bytes, scope: Scope) -> AnalyzerResult:
                     recommendation=info.fix,
                     severity=info.severity,
                     confidence="likely",
-                    category="security",
+                    category="exposure",  # a reachable service, not a vulnerability verdict
                     evidence=[
                         EvidenceDraft(
                             "fact",
@@ -103,15 +107,16 @@ def parse_nmap_xml(data: bytes, scope: Scope) -> AnalyzerResult:
             "結果來自匯入的 nmap 報告；系統沒有執行掃描，正確性取決於掃描的時間、位置與參數。",
             "只列出報告中狀態為 open 的連接埠；filtered／closed 不列為發現事項。",
             "「有服務回應」不等於「有漏洞」。嚴重度是依服務類型的預設排序，請確認實際用途。",
+            "nmap 的服務曝險證據不能證明特定弱點（CVE）已修補或仍存在。",
             "報告未涵蓋的主機或連接埠，不能據此判斷已關閉。",
         ],
         meta={
             "tools": [f"{TOOL} {version}"],
             "format": "nmap_xml",
             "scan_started": started,
+            "scan_start_epoch": int(root.get("start")) if (root.get("start") or "").isdigit() else None,
             "coverage": {"hosts": covered_hosts, "ports": ports or None},
-            "out_of_scope_count": len(out_of_scope),
-            "out_of_scope_sample": out_of_scope[:20],
+            "out_of_scope_count": len(out_of_scope),  # count only: third-party addresses are not kept
             "result_count": len(findings),
         },
         tool_status={TOOL: {"state": "ok", "version": version}},
