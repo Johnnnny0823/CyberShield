@@ -72,7 +72,7 @@ def task_dict(db: Session, t: RemediationTask, f: Finding | None = None) -> dict
         "status_zh": STATUS_ZH[t.status],
         "verification_method": t.verification_method,
         "verification_hint": (
-            "修正後匯入同一工具的新報告；報告涵蓋此位置且未再列出，才會標記為已驗證。"
+            "修正後匯入同一工具的新 nmap 報告；只有報告明確回報此連接埠為 closed，才會標記為已驗證（filtered、無回應或未掃描都不算）。"
             if t.verification_method == "rescan" and f.source_module == "exposure"
             else "修正後對同一資產重新掃描，系統未再偵測到才會標記為已驗證。"
             if t.verification_method == "rescan"

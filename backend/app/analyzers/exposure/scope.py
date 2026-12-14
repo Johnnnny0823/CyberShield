@@ -4,8 +4,10 @@ An imported report may only create findings for hosts inside the asset's recorde
 The scope is the free-text `Asset.authorization_scope`; we read IPv4/IPv6 addresses, CIDR networks and
 hostnames (optionally `*.example.com`) out of it. Anything else in the text is ignored.
 
-Coverage answers "did this report look at host H (and port P)?" — a prior finding is marked remediated only when
-the new report covered its location and did not list it again. Absence outside coverage proves nothing.
+Coverage answers "did this report look at host H (and port P)?". For nmap reports it also records, per host, the
+ports the scan saw closed: only a port reported closed counts, because filtered / no response can be a firewall, a
+dropped probe or a host that is offline. A vendor list that no longer lists an item never proves a fix (the item
+becomes "pending"). Absence outside coverage proves nothing.
 """
 
 import ipaddress
@@ -90,7 +92,8 @@ def covered(coverage: dict | None, location: str) -> bool:
     if not coverage:
         return False
     host, port = split_location(location)
-    if host not in set(coverage.get("hosts") or []):
+    # hosts are stored as locations ("[2001:db8::1]" for IPv6); compare bare addresses on both sides
+    if host not in {split_location(h)[0] for h in coverage.get("hosts") or []}:
         return False
     closed = coverage.get("closed")
     if closed is not None:  # nmap: only a port the report saw closed counts (filtered / offline proves nothing)

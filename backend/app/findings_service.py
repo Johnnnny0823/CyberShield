@@ -287,11 +287,15 @@ def persist(
                     location=f"analysis:{analysis.id}",
                     content_sha256=sha256_hex(f"{analysis.id}|{fp}"),
                     redacted_excerpt=(
-                        f"新匯入的報告涵蓋此位置但未再列出（工具：{', '.join(sorted(tools))}）"
+                        f"新匯入的 nmap 報告回報此連接埠為 closed（連線被拒絕）（工具：{', '.join(sorted(tools))}）"
                         if module == "exposure"
                         else f"重新掃描未再偵測到此項（工具：{', '.join(sorted(tools))} 本次正常執行）"
                     ),
-                    detail="依重新掃描自動標記為已修補；建議人工確認修補內容。",
+                    detail=(
+                        "只代表該次掃描時此服務不再對外開放；不能證明底層弱點已修補或主機整體安全。建議人工確認修補內容。"
+                        if module == "exposure"
+                        else "依重新掃描自動標記為已修補；建議人工確認修補內容。"
+                    ),
                     data_origin=data_origin,
                 )
             )

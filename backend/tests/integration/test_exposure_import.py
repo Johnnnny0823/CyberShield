@@ -68,7 +68,7 @@ def test_reimport_verifies_fix_only_where_covered(tenant_a):
     assert c.get(f"/api/findings/{rdp}/task").json()["status"] == "verified"
     assert c.get(f"/api/findings/{web}").json()["status"] == "open"
     ev = c.get(f"/api/findings/{rdp}").json()["evidence"]
-    assert any("涵蓋此位置但未再列出" in e["excerpt"] for e in ev)
+    assert any("回報此連接埠為 closed" in e["excerpt"] for e in ev)
 
     # RDP reappears later: the same finding reopens, no duplicate
     r = _import(c, a["id"], nmap(host("203.0.113.2", port(3389, "ms-wbt-server")), services="1-65535")).json()

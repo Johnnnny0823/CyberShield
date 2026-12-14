@@ -65,7 +65,7 @@ def default_steps(f: Finding, method: str) -> list[dict]:
     if method == "rescan" and f.source_module == "exposure":
         steps.append(
             {
-                "text": "修正後，匯入同一工具的新掃描或複測報告；報告涵蓋此位置且未再列出時，系統會自動標記為已驗證",
+                "text": "修正後，匯入同一工具的新 nmap 報告；報告明確回報此連接埠為 closed 時，系統才會自動標記為已驗證",
                 "done": False,
             }
         )

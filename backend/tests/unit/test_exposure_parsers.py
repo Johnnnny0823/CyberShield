@@ -161,3 +161,12 @@ def test_specific_port_beats_generic_http_name():
 
     assert classify(5001, "http").key == "nas"
     assert classify(8080, "http").key == "http" and classify(3389, "ms-wbt-server").key == "rdp"
+
+
+def test_ipv6_coverage_uses_bare_address_and_closed_ports():
+    v6 = '<host><status state="up"/><address addr="2001:db8::5" addrtype="ipv6"/><ports>{}</ports></host>'
+    scope = Scope("2001:db8::/64")
+    cov = parse_nmap_xml(nmap(v6.format(port(22, state="closed")), services="22"), scope).meta["coverage"]
+    assert covered(cov, location_of("2001:db8::5", "22/tcp"))
+    cov = parse_nmap_xml(nmap(v6.format(port(22, state="filtered")), services="22"), scope).meta["coverage"]
+    assert not covered(cov, location_of("2001:db8::5", "22/tcp"))

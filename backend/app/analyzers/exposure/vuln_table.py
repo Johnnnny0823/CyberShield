@@ -1,8 +1,9 @@
 """Vulnerability-list table (CSV) import (ADR-045).
 
 Covers the list Taiwanese scan contracts commonly require (弱點名稱、弱點描述、設備名稱、IP/URL、Portname、風險等級、
-修補建議) and the CSV exports of Nessus and Greenbone/OpenVAS. Excel users save as CSV; both UTF-8 and Big5 (cp950)
-are accepted. The tool that produced the list is named by the user, because vendor lists rarely carry it.
+修補建議). Column aliases for Nessus and older Greenbone/OpenVAS CSV exports come from public documentation only and
+have not been checked against real exports; Greenbone 25 "Customizable CSV" (VT Name, numeric Severity) is not
+supported and is rejected. Excel users save as CSV; both UTF-8 and Big5 (cp950) are accepted. The tool that produced the list is named by the user, because vendor lists rarely carry it.
 """
 
 import csv

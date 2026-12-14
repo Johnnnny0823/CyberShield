@@ -205,7 +205,9 @@ def exposure_report(
         if "produced" in rel:
             return ("new", "") if len(runs) > 1 else ("not_retested", "此來源只有一份報告")
         if len(runs) > 1:
-            return "undetermined", "同來源較新的報告沒有涵蓋此位置"
+            if any(e.source_type == "exposure_scan" for e in f.evidence):
+                return "undetermined", "同來源較新的 nmap 報告沒有回報此連接埠為 closed（未掃描、被過濾或主機無回應）"
+            return "undetermined", "同來源較新的報告沒有涵蓋此主機"
         return "not_retested", ""
 
     states = {f.id: classify(f) for f in findings}
@@ -267,7 +269,8 @@ def exposure_report(
         "vendors": [{"name": k, "contact": v[0]["task"]["external_contact"], "items": v} for k, v in vendors.items()],
         "limitations": [
             "本報告只整理匯入的報告內容；系統沒有執行掃描。",
-            "「已驗證修補」只用於 nmap 服務曝險：較新的 nmap 報告掃描了該主機與連接埠，且不再列為開放。",
+            "「已驗證修補」只用於 nmap 服務曝險：較新的 nmap 報告明確回報該連接埠為 closed（連線被拒絕）。"
+            "filtered、無回應、主機離線或未掃描都不算；這只代表該次觀測時服務不再開放，不代表底層弱點已修補或主機整體安全。",
             "弱點清單未再列出的項目列為「待確認」：無法得知該檢查項目在複測時確實執行，需人工確認。",
             "nmap 的服務曝險證據不能證明特定弱點（CVE）已修補或仍存在；不同來源只有在同一檢查項目、同一位置時才比對衝突。",
             "報告未涵蓋的主機與連接埠，狀態不明。",
