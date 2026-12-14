@@ -81,7 +81,7 @@ jobs:
           uvx pip-audit==2.10.1 --disable-pip -r "$RUNNER_TEMP/requirements.txt"
 
   frontend:
-    name: Frontend (typecheck, lint, build, Playwright E2E)
+    name: Frontend (typecheck, Oxlint+ESLint, Oxfmt, build, nginx image, Playwright E2E)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
@@ -121,14 +121,31 @@ jobs:
         run: npm audit signatures
       - name: Typecheck
         run: npm run typecheck
-      - name: Lint
+      - name: Lint (Oxlint, then ESLint for React Hooks/Compiler rules; ADR-046)
         run: npm run lint
+      - name: Format check (Oxfmt)
+        run: npm run format:check
       - name: Dependency audit (npm, high and above)
         run: npm audit --package-lock-only --audit-level=high
-      - name: Production build (API URL of the E2E server is baked into the rewrites)
+      - name: Production build (Vite; the API URL is not baked in, vite preview proxies at run time)
         run: npm run build
-        env:
-          CS_API_URL: http://127.0.0.1:8010
+      - name: Container image (nginx) serves the SPA with the production security headers
+        run: |
+          docker build -t cs-frontend-ci --build-arg CS_API_URL=http://api:8000 .
+          docker run -d --name cs-frontend-ci --add-host api:127.0.0.1 -p 127.0.0.1:3300:3000 \
+            --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true cs-frontend-ci
+          for i in $(seq 1 20); do curl -fsS -o /dev/null http://127.0.0.1:3300/login && break; sleep 1; done
+          node --input-type=module -e '
+            import { SECURITY_HEADERS } from "./security-headers.mjs";
+            for (const path of ["/login", "/findings/123"]) {
+              const r = await fetch("http://127.0.0.1:3300" + path);
+              if (r.status !== 200) throw new Error(path + " " + r.status);
+              for (const [k, v] of Object.entries(SECURITY_HEADERS))
+                if (r.headers.get(k) !== v) throw new Error(path + " " + k + ": " + r.headers.get(k));
+              if (/<script(?![^>]*\bsrc=)[^>]*>/.test(await r.text())) throw new Error("inline script in " + path);
+            }
+            console.log("nginx headers OK");'
+          docker rm -f cs-frontend-ci
       - name: Create roles and databases
         run: sh ../docker/db/init.sh
       - name: Install Chromium for Playwright
@@ -146,7 +163,7 @@ jobs:
           retention-days: 7
 
   extension:
-    name: Extension (typecheck, vitest incl. SF-1..SF-6, build, Chromium E2E)
+    name: Extension (typecheck, Oxlint, Oxfmt, vitest incl. SF-1..SF-6, build, Chromium E2E)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -171,6 +188,10 @@ jobs:
         run: npm audit signatures
       - name: Typecheck
         run: npm run typecheck
+      - name: Lint (Oxlint)
+        run: npm run lint
+      - name: Format check (Oxfmt)
+        run: npm run format:check
       - name: Vitest (unit + SF-1..SF-6 security regression)
         run: npm test
       - name: Dependency audit (npm, high and above)
@@ -186,3 +207,20 @@ jobs:
           name: extension-e2e-results
           path: extension/test-results/
           retention-days: 7
+
+  secrets:
+    name: Secret scan (gitleaks, full history)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # Official image, pinned by digest (v8.30.0). Reviewed false positives are listed in .gitleaksignore.
+      - name: gitleaks
+        run: >-
+          docker run --rm -v "$PWD:/repo" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory
+          -e GIT_CONFIG_VALUE_0=/repo
+          ghcr.io/gitleaks/gitleaks@sha256:691af3c7c5a48b16f187ce3446d5f194838f91238f27270ed36eef6359a574d9
+          git /repo --redact --no-banner --gitleaks-ignore-path /repo/.gitleaksignore
