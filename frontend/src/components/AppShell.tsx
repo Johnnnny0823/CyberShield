@@ -139,62 +139,64 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <p className="sidebar-note">AI 僅輔助解釋與建議；處置需人工核准。本系統不保證安全、不取代資安專家。</p>
           </aside>
           <div className="main">
-            <div className="topbar">
-              <div className="tenant">
-                {me.tenants.length > 1 ? (
-                  <select
-                    aria-label="切換企業"
-                    value={me.tenant.id}
-                    onChange={(e) => void switchTenant(e.target.value)}
-                  >
-                    {me.tenants.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <strong>{me.tenant.name}</strong>
-                )}
-                {me.tenant.data_origin !== "authorized_real" && (
-                  <span className="badge origin-sim">{ORIGIN_ZH[me.tenant.data_origin]}租戶</span>
-                )}
-              </div>
-              <div className="user">
-                {/* Only the Dashboard has a simple view (PRODUCT_USABILITY_REVIEW §2); elsewhere the switch would do nothing. */}
-                {path === "/" && (
-                  <div className="mode-switch" role="group" aria-label="顯示模式" data-testid="mode-switch">
-                    <button
-                      type="button"
-                      className={mode === "simple" ? "active" : ""}
-                      aria-pressed={mode === "simple"}
-                      onClick={() => setMode("simple")}
+            <header>
+              <div className="topbar">
+                <div className="tenant">
+                  {me.tenants.length > 1 ? (
+                    <select
+                      aria-label="切換企業"
+                      value={me.tenant.id}
+                      onChange={(e) => void switchTenant(e.target.value)}
                     >
-                      簡易
-                    </button>
-                    <button
-                      type="button"
-                      className={mode === "expert" ? "active" : ""}
-                      aria-pressed={mode === "expert"}
-                      onClick={() => setMode("expert")}
-                    >
-                      專業
-                    </button>
-                  </div>
-                )}
-                <Link href="/account" className="user-link" title="我的帳號">
-                  {me.user.display_name}（{ROLE_ZH[me.role]}）
-                </Link>
-                <button className="btn small ghost" onClick={() => void logout()}>
-                  登出
-                </button>
+                      {me.tenants.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <strong>{me.tenant.name}</strong>
+                  )}
+                  {me.tenant.data_origin !== "authorized_real" && (
+                    <span className="badge origin-sim">{ORIGIN_ZH[me.tenant.data_origin]}租戶</span>
+                  )}
+                </div>
+                <div className="user">
+                  {/* Only the Dashboard has a simple view (PRODUCT_USABILITY_REVIEW §2); elsewhere the switch would do nothing. */}
+                  {path === "/" && (
+                    <div className="mode-switch" role="group" aria-label="顯示模式" data-testid="mode-switch">
+                      <button
+                        type="button"
+                        className={mode === "simple" ? "active" : ""}
+                        aria-pressed={mode === "simple"}
+                        onClick={() => setMode("simple")}
+                      >
+                        簡易
+                      </button>
+                      <button
+                        type="button"
+                        className={mode === "expert" ? "active" : ""}
+                        aria-pressed={mode === "expert"}
+                        onClick={() => setMode("expert")}
+                      >
+                        專業
+                      </button>
+                    </div>
+                  )}
+                  <Link href="/account" className="user-link" title="我的帳號">
+                    {me.user.display_name}（{ROLE_ZH[me.role]}）
+                  </Link>
+                  <button className="btn small ghost" onClick={() => void logout()}>
+                    登出
+                  </button>
+                </div>
               </div>
-            </div>
-            {canWrite(me, "admin") && !me.user.mfa_enabled && !path.startsWith("/account") && (
-              <div className="mfa-nudge" role="note" data-testid="mfa-nudge">
-                你的帳號是管理者，但尚未啟用兩步驟驗證。<Link href="/account">現在設定（約 1 分鐘）</Link>
-              </div>
-            )}
+              {canWrite(me, "admin") && !me.user.mfa_enabled && !path.startsWith("/account") && (
+                <div className="mfa-nudge" role="note" data-testid="mfa-nudge">
+                  你的帳號是管理者，但尚未啟用兩步驟驗證。<Link href="/account">現在設定（約 1 分鐘）</Link>
+                </div>
+              )}
+            </header>
             <main className="content">{children}</main>
           </div>
         </div>

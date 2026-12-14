@@ -62,7 +62,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="login-wrap">
+    <main className="login-wrap">
       {challenge === null ? (
         <form className="login-card" onSubmit={submit}>
           <h1>CyberShield AI</h1>
@@ -159,6 +159,6 @@ export default function LoginPage() {
           </div>
         </form>
       )}
-    </div>
+    </main>
   );
 }

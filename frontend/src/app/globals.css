@@ -10,10 +10,12 @@
   --side-ink: #cfd8e6;
   --crit: #8b1e2d;
   --high: #c0392b;
-  --med: #b9770e;
+  /* 2026-12-14: darkened for WCAG AA 4.5:1 on tinted badge backgrounds (was #b9770e, 3.4:1) */
+  --med: #8a5a00;
   --low: #2471a3;
   --info: #6c7a89;
-  --ok: #1e8449;
+  /* was #1e8449 (4.15:1 on #e6f4ea) */
+  --ok: #17693a;
   --radius: 8px;
   font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
   color: var(--ink);
@@ -247,6 +249,11 @@ tr:hover td {
 }
 /* On phones a wrapped table scrolls sideways instead of squashing columns to one character per line. */
 @media (max-width: 720px) {
+  /* List filters: two per row on phones instead of four full-width selects. */
+  .row.filters > * {
+    flex: 1 1 calc(50% - 6px);
+    min-width: 0;
+  }
   .table-wrap > table {
     min-width: 600px;
   }
@@ -400,6 +407,14 @@ textarea.code {
 .row > * {
   flex: 1;
   min-width: 160px;
+}
+/* Badges inside a .row keep their natural width instead of stretching to 160px. */
+.row > .badge {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.evidence .row > * {
+  min-width: 0;
 }
 .hint {
   font-size: 0.8rem;

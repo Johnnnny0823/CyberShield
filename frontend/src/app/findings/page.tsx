@@ -19,7 +19,7 @@ export default function Findings() {
         title="發現事項"
         desc="所有來源的風險，依序位規則排序（優先等級 P1 最高）。點選可查看證據、排序理由與人工決策。"
       />
-      <div className="card row">
+      <div className="card row filters">
         <div>
           <label htmlFor="f-status">狀態</label>
           <select id="f-status" value={status} onChange={(e) => setStatus(e.target.value)}>

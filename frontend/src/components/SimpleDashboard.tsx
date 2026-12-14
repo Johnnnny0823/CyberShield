@@ -113,7 +113,7 @@ export default function SimpleDashboard() {
             {g.tasks.none > 0 && (
               <button
                 type="button"
-                className="btn small"
+                className="btn small ghost"
                 disabled={busy === g.key}
                 onClick={() => createTasks(g.key)}
                 data-testid="group-create-tasks"

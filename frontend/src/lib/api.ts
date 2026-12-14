@@ -26,11 +26,13 @@ async function parse(res: Response) {
   if (!res.ok) {
     const detail = (data as { detail?: unknown })?.detail;
     const msg =
-      typeof detail === "string"
-        ? detail
-        : Array.isArray(detail)
-          ? detail.map((d: { msg?: string }) => d.msg).join("；")
-          : `請求失敗（${res.status}）`;
+      res.status >= 500
+        ? `伺服器暫時無法處理這個要求（${res.status}），請稍後按「重試」；持續發生時請聯絡系統管理者。`
+        : typeof detail === "string"
+          ? detail
+          : Array.isArray(detail)
+            ? detail.map((d: { msg?: string }) => d.msg).join("；")
+            : `請求失敗（${res.status}）`;
     if (res.status === 401 && typeof window !== "undefined" && !location.pathname.startsWith("/login")) {
       // Outside React tree: hard redirect on expired session.
       location.href = "/login";
@@ -45,7 +47,12 @@ export async function api<T = unknown>(path: string, init: RequestInit = {}): Pr
   const headers: Record<string, string> = { ...(init.headers as Record<string, string>) };
   if (method !== "GET") headers["X-CSRF-Token"] = csrf();
   if (init.body && !(init.body instanceof FormData)) headers["Content-Type"] = "application/json";
-  const res = await fetch(path, { ...init, method, headers, credentials: "same-origin", cache: "no-store" });
+  let res: Response;
+  try {
+    res = await fetch(path, { ...init, method, headers, credentials: "same-origin", cache: "no-store" });
+  } catch {
+    throw new ApiError(0, "無法連線到伺服器，請確認網路連線或服務是否已啟動，再按「重試」。");
+  }
   return parse(res) as Promise<T>;
 }
 

@@ -142,7 +142,9 @@ export default function FindingPage() {
           <div data-testid="explanation">
             <p className="hint">
               產生方式：
-              {f.explanation.provider === "template" ? "確定性範本（未使用外部 AI 模型）" : f.explanation.provider} ·{" "}
+              {f.explanation.provider === "template"
+                ? "確定性範本（未使用外部 AI 模型）"
+                : f.explanation.provider} ·{" "}
               {f.explanation.model} · {fmtTime(f.explanation.created_at)}
             </p>
             <p>{f.explanation.content.summary}</p>
