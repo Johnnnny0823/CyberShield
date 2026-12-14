@@ -115,7 +115,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 className="menu-toggle"
                 aria-expanded={menuOpen}
                 aria-controls="main-nav"
-                aria-label={menuOpen ? "收合選單" : "展開選單"}
+                // the name starts with the visible text (WCAG 2.5.3 label in name)
+                aria-label={`${current?.label ?? "選單"}，${menuOpen ? "收合選單" : "展開選單"}`}
                 onClick={() => setMenuOpen(!menuOpen)}
               >
                 <span>{current?.label ?? "選單"}</span>

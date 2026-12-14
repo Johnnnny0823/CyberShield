@@ -1158,3 +1158,16 @@ a.btn.block {
   overflow-wrap: anywhere;
   max-width: 28ch;
 }
+label a {
+  text-decoration: underline;
+}
+.mfa-nudge a {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}
+input[type="checkbox"],
+input[type="radio"] {
+  width: 18px;
+  height: 18px;
+}
