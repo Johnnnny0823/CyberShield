@@ -104,6 +104,21 @@ def _item(f: Finding, t: RemediationTask | None, mask: bool, state: str = "", re
     }
 
 
+def _ports_limited(ports: dict | None) -> bool:
+    """True unless every scanned protocol covers all of 1-65535 (a full nmap -p- scan is not "partial")."""
+    if not ports:
+        return False
+    for ranges in ports.values():
+        covered_to = 0
+        for lo, hi in sorted((int(lo), int(hi)) for lo, hi in ranges):
+            if lo > covered_to + 1:
+                return True
+            covered_to = max(covered_to, hi)
+        if covered_to < 65535:
+            return True
+    return False
+
+
 def _analysis(a: Analysis | None) -> dict | None:
     if a is None:
         return None
@@ -116,7 +131,7 @@ def _analysis(a: Analysis | None) -> dict | None:
         "format": meta.get("format"),
         "scan_started": meta.get("scan_started") or None,
         "hosts_covered": len(cov.get("hosts") or []),
-        "ports_limited": bool(cov.get("ports")),
+        "ports_limited": _ports_limited(cov.get("ports")),
         "out_of_scope_count": meta.get("out_of_scope_count", 0),
         "finding_count": (a.summary or {}).get("finding_count", 0),
         "data_origin": a.data_origin,
