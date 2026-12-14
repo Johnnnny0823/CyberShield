@@ -4,9 +4,11 @@
 
 **中小企業的證據導向資安風險管理平台**｜Evidence-grounded Security Risk Management for SMEs｜研究原型・作品集
 
-> **版本：Research Prototype v0.1.3-alpha**（2026-11-30，Reliability & Usability Maintenance Release：修正改善任務優先等級並回填、UI/UX 局部修正，見 [驗收紀錄](docs/RELEASE_ACCEPTANCE_v0.1.3-alpha.md)；v0.1.0～v0.1.2-alpha 保留為歷史版本；`main` 另含 v0.1.3-alpha 之後的 GitHub Actions CI、研究凍結檢查與 npm 安裝政策，屬於 Unreleased、不改變產品行為，見 CHANGELOG）｜[CHANGELOG](CHANGELOG.md)｜[發布檢查清單](RELEASE_CHECKLIST.md)｜[展示流程](docs/DEMO.md)｜[路線圖](docs/ROADMAP.md)｜本階段功能開發已結束，之後以研究規劃與驗證為主。
+> **本分支狀態**：`refactor/vite-frontend`（GOAL V2.1 Phase 1）。前端已由 Next.js 遷移到 React＋Vite＋nginx，**尚未合併到 `main`、未推送、未發布**；`main` 仍為 Next.js，且功能凍結中。下文標示「分支」的內容只存在於未合併的分支。
 
-## 專案概述（Project Overview）
+**目錄**：[1 專案概述](#1-專案概述project-overview)｜[2 問題陳述](#2-問題陳述problem-statement)｜[3 使命與社會影響](#3-使命與社會影響mission--social-impact)｜[4 功能](#4-功能features)｜[5 畫面與展示](#5-畫面與展示screenshots--demo)｜[6 系統架構](#6-系統架構system-architecture)｜[7 技術組成](#7-技術組成technology-stack)｜[8 證據導向評估](#8-證據導向評估evidence-based-evaluation)｜[9 安全與隱私](#9-安全與隱私security--privacy)｜[10 未來工作](#10-未來工作future-work)｜[11 安裝](#11-安裝installation)｜[12 開發與測試](#12-開發與測試development--testing)｜[13 已知限制](#13-已知限制limitations)｜[14 授權](#14-授權license)
+
+## 1. 專案概述（Project Overview）
 
 面向中小企業的主動式資安風險管理與決策支援平台，定位為**個人長期研究原型與作品集**（非商業產品）。核心理念是**資安普及化（Cybersecurity Democratization）**。
 
@@ -20,13 +22,11 @@
 - **證據可追溯**：每個發現事項都連到證據（來源、工具版本、SHA-256、遮蔽後摘錄）。
 - **未知 ≠ 安全**：缺少證據或工具不可用時，顯示「待確認／無法確認」，不顯示「安全」。
 - **預設不外連、不執行**：不訪問可疑網址、不執行受檢檔案；外部服務由管理者明確設定。
-- **誠實標示**：示範、合成、模擬與實驗資料一律標示；負面結果公開（見[已知限制](#已知限制)）。
+- **誠實標示**：示範、合成、模擬與實驗資料一律標示；負面結果公開（見[已知限制](#13-已知限制limitations)）。
 
 > **定位與限制**：本系統用來降低日常資安維運負擔，**不保證安全，也不取代資安專家**、SOC/MDR 或 24 小時監控。所有分析皆為靜態分析，未偵測到風險不代表安全。AI 只依結構化證據產生說明，不會自動執行任何處置。研究成效請以 [docs/RESULTS.md](docs/RESULTS.md) 為準（多數為模擬或尚未驗證）。
 
-## Research Motivation｜研究背景與動機
-
-### Cybersecurity Should Not Be a Luxury
+## 2. 問題陳述（Problem Statement）
 
 資安不應該只是具備充足預算與專業團隊的大型企業才能享有的能力。以下三份調查的國家、產業與定義都不同，各自說明一個面向，彼此不能直接比較或平均。
 
@@ -58,15 +58,26 @@ CyberShield AI 因此以 Cybersecurity Democratization（資安普及化）為�
    - 數字位置：Skills gaps、Chapter 6。47% 見 Figure 6.4，樣本基礎是 646 家沒有把事件應變職能委外的企業，不是全部受訪企業。
    - 「技能缺口」指企業內負責資安的人員缺乏特定能力，不等於企業沒有聘請資安團隊。
 
-### 開發初衷與長期願景
+## 3. 使命與社會影響（Mission & Social Impact）
 
 中小企業常常沒有專職資安人員、技術能力或預算。CyberShield AI 想把資安管理串成一條**非資安專業人員也看得懂**的流程：
 
 **風險發現 → 證據分析 → 風險排序 → 應變建議 → 改善處置 → 重新驗證 → 隱私保護型協同防禦**
 
-目前它是個人長期 Side Project、研究原型與資訊安全研究所申請作品集；希望進入研究所後，結合指導教授與實驗室資源繼續深化。未來方向見下方 [Future Roadmap](#future-roadmap) 與 [Potential Research Directions](#potential-research-directions)。
+目前它是個人長期 Side Project、研究原型與資訊安全研究所申請作品集；希望進入研究所後，結合指導教授與實驗室資源繼續深化。未來方向見下方 [Future Roadmap](#10-未來工作future-work) 與 [Potential Research Directions](#候選研究方向potential-research-directions)。
 
-## 主要功能（Key Features）
+**社會影響的現況（誠實說明）**：目前**沒有**任何真實企業部署、真人使用者測試或風險降低的量測，因此本專案的社會影響是**目標，不是已證明的成果**。能說的只有：程式與文件公開、可在單機免費自架、預設不外送資料，以及所有限制與負面結果都公開記錄（見[已知限制](#13-已知限制limitations)）。
+
+## 4. 功能（Features）
+
+依實作狀態分四類（**已完成**＝在 `main` 有程式與自動化測試；**實驗性**＝原型或模擬，或結果為負面；**開發中**＝只在未合併的分支；**規劃中**＝只有規格或構想，沒有可用功能）：
+
+| 狀態 | 功能 |
+|---|---|
+| ✅ 已完成 | 釣魚訊息／URL 檢查（165 涉詐網域情資）、AI Skill 與 MCP 設定稽核、授權原始碼與依賴掃描、證據導向排序與引用式應變建議、改善任務與驗證、Chrome MV3 擴充功能（本機載入）、事件知識庫、多租戶安全基礎、Dashboard 簡易／專業模式（總覽頁） |
+| 🧪 實驗性 | 隱私保護協同防禦（單機多容器模擬）；網址啟發式（開發集召回 0.10%，負面結果）；提示注入偵測（AgentDojo 24.0%）；選用 LLM 說明介面（只有輸出驗證層，未接實際供應商） |
+| 🔧 開發中（分支，未合併） | React＋Vite 前端與 nginx 容器、Oxlint／Oxfmt、CI 秘密掃描（`refactor/vite-frontend`）；Exposure Advisor：nmap XML／弱點清單匯入、修補前後比對報告（以瀏覽器列印存成 PDF）（`feat/exposure-advisor`，**發布 HOLD**：尚無真實報告與真人驗證）；cross-spawn 安全更新（`fix/deps-cross-spawn`） |
+| 📝 規劃中 | CyberVerity 新聞主張查核（`feat/cyberverity-prep` 只有資料格式、27 則樣本書目登錄與測試框架，**沒有查核結果**）；公開反詐騙資料集評估（只有候選清單，在分支 `feat/cyberverity-prep` 的 `docs/DATASET_CANDIDATES.md`，未下載）；Gmail／Outlook／LINE 整合、SSO、TLS 正式部署 |
 
 | 功能 | 說明 | 狀態 |
 |---|---|---|
@@ -80,15 +91,65 @@ CyberShield AI 因此以 Cybersecurity Democratization（資安普及化）為�
 | 多租戶安全基礎 | RBAC、CSRF、CSP（`script-src 'self'`）、PostgreSQL RLS、TOTP、雜湊鏈稽核紀錄 | Implemented |
 | 隱私保護協同防禦 | n-of-n 加法秘密分享＋安全聚合 | **Experimental**（單機模擬，非跨企業部署） |
 
-完整清單與測試狀態見下方[功能狀態](#功能狀態)。
+逐項測試狀態見下方[功能狀態](#功能狀態)。
 
 ### 沒有 CyberShield AI vs 有 CyberShield AI
 
 ![沒有 CyberShield AI vs 有 CyberShield AI：中小企業日常資安工作的對照](docs/demo/without-vs-with.png)
 
-左欄是常見情境的示意，不是調查或量測結果；右欄只列 v0.1.3-alpha 已實作的功能。本系統不保證安全，限制見[已知限制](#已知限制)。圖片由 [`docs/demo/tools/without_vs_with.mjs`](docs/demo/tools/without_vs_with.mjs) 產生。
+左欄是常見情境的示意，不是調查或量測結果；右欄只列 v0.1.3-alpha 已實作的功能。本系統不保證安全，限制見[已知限制](#13-已知限制limitations)。圖片由 [`docs/demo/tools/without_vs_with.mjs`](docs/demo/tools/without_vs_with.mjs) 產生。
 
-## 展示（Demo）
+### 功能狀態
+
+| 範圍 | 功能 | 狀態 |
+|---|---|---|
+| P0 | 租戶隔離（ORM＋PostgreSQL RLS）、RBAC、CSRF、argon2id、雜湊鏈稽核紀錄 | ✅ 已實作並測試 |
+| P0 | 企業資產管理與掃描授權紀錄 | ✅ |
+| P0 | 釣魚訊息／URL 靜態分析（繁中＋英文規則、IDN 同形、仿冒網域、品牌不符） | ✅ 網址啟發式對真實詐騙網域召回低（見評估協定），主要靠 165 情資 |
+| P0 | AI Skill 靜態稽核（安全解壓、提示注入、外傳、遠端執行、版本差異） | ✅ |
+| P0 | MCP 設定與工具描述稽核（秘密遮蔽、未鎖版、過寬權限、工具投毒） | ✅ |
+| P0 | 授權原始碼／依賴掃描：內建秘密與依賴檢查、Semgrep（自有規則）、Gitleaks、SARIF 匯入 | ✅ worker 容器實跑 |
+| P0 | OSV-Scanner、Trivy | ⚠️ 已安裝於 worker，但**未配置離線漏洞庫時顯示 unavailable**（預設不連網） |
+| P0 | AI 風險說明 | ✅ 確定性範本；⚠️ **外部 LLM 未整合**（僅有輸出驗證層與測試替身） |
+| P0 | 繁中管理 Dashboard 與各功能頁 | ✅ Playwright E2E |
+| P1 | 統一 Finding/Evidence schema、序位風險排序與理由、候選事件關聯、關聯圖、人工審核 | ✅ |
+| P2 | 3 家合成企業聯防：n-of-n 加法秘密分享、3 個聚合節點（HTTP 容器或行程內）、k_min、中止處理 | ✅ 研究原型（模擬信任域） |
+| P2 | 正確性與效能實驗（H5）、早期預警模擬（H6） | ✅ 結果見 RESULTS |
+| P3 | 瀏覽器擴充功能（單一 MV3）：ScamLens（使用者按下時的頁面分析）、AI Privacy Shield（本機偵測與遮罩） | ✅ Vitest＋真實 Chromium E2E；**未上架商店** |
+| P3 | Web Agent Shield（偵測）、Supply Chain「送到 Scanner」捷徑、Extension Guardian（唯讀） | ✅ 基本版（依 ADR-028、029 縮減） |
+| P4 | 事件知識庫：21 段官方原文（法規、NIST、CISA）、6 件臺灣公開事件（事實＋連結）、1,550 起臺灣資安事件時間軸（ipas-quiz，經營者同意）、引用式應變建議＋同類事件統計 | ✅ 不使用生成模型；H9 評估 |
+| P5 | 跨系統整合：瀏覽器事件→決策引擎→知識庫→Dashboard→聯防；Security Lab（三家合成企業） | ✅ 模擬 |
+| 強化 | 改善任務：負責人、步驟、期限；**完成必須經重新掃描或第二人確認**，不能勾選（ADR-037） | ✅ |
+| 強化 | Dashboard 簡易模式（白話說明：什麼風險、為何重要、怎麼做、怎麼確認）／專業模式 | ✅ 未做使用者實測 |
+| 強化 | 真實威脅情資：165 涉詐網域（警政署，每月）；情資過期或未匯入時明確標示「未命中不代表安全」（ADR-038） | ✅ 其他來源已評估未接入 |
+| 強化 | 擴充功能同步 165 清單：預設在使用者按下分析時本機比對；使用者在設定頁明確啟用後，由瀏覽器（declarativeNetRequest，必要權限、功能預設關閉）**自動**封鎖清單上的網域（ADR-040） | ✅ 啟用／關閉／重啟／模擬更新／自動同步／同步失敗／過期／規則建立失敗皆有 E2E；真實 Chrome 安裝權限警告**未手動測試** |
+| 強化 | 接受風險到期自動重開、單人企業 3 天冷卻後自我確認（標示未經獨立驗證）、已修好問題再出現時重開（ADR-041） | ✅ |
+| 強化 | 一鍵安裝腳本、網頁初始化、擴充功能綁定碼；評估協定與時間切分保留集 | ✅ |
+| — | Gmail/Outlook 整合、LINE Bot、SSO、外部 LLM、向量檢索、ScamLens 自動頁面內容分析（主動模式；已知涉詐網域的自動封鎖則已實作，見上） | ❌ 未實作（見[未完成清單](#未完成清單)） |
+
+## 5. 畫面與展示（Screenshots & Demo）
+
+### 畫面預覽
+
+以下截圖取自本機 Docker 部署、登入**合成示範租戶**（畫面上的資產與發現事項皆為標示「示範資料／合成資料」的假資料；事件時間軸為公開新聞彙整）。重新產生：`cd frontend; node scripts/capture-screenshots.mjs --readme`（需設定 `CS_DEMO_PASSWORD`；不加 `--readme` 只輸出到 `frontend/test-output/screenshots/` 供檢查）。
+
+| 資安總覽 | 發現事項：證據、排序理由、引用式應變建議 |
+|---|---|
+| ![資安總覽](docs/screenshots/02-dashboard.png) | ![發現事項與應變建議](docs/screenshots/04-finding-playbook.png) |
+| **訊息／URL 檢查** | **事件知識庫：臺灣資安事件時間軸** |
+| ![訊息檢查](docs/screenshots/06-message-check.png) | ![事件時間軸](docs/screenshots/05-knowledge-timeline.png) |
+| **事件與關聯圖** | **企業聯防（研究原型）** |
+| ![事件與關聯](docs/screenshots/07-events-graph.png) | ![企業聯防](docs/screenshots/08-federation.png) |
+
+手機版（響應式網頁，非 PWA，見下方說明；導覽列預設收合，按右上角按鈕展開）：
+
+<p>
+<img src="docs/screenshots/09-mobile-dashboard.png" alt="手機版總覽" width="260">
+<img src="docs/screenshots/10-mobile-knowledge.png" alt="手機版知識庫" width="260">
+<img src="docs/screenshots/11-mobile-menu-open.png" alt="手機版選單展開" width="260">
+</p>
+
+### 展示影片
 
 [![CyberShield AI 展示影片（2:50，點擊下載 MP4）](docs/demo/demo-cover.png)](https://github.com/Johnnnny0823/CyberShield/releases/download/v0.1.3-alpha/cybershield-demo.mp4)
 
@@ -113,42 +174,28 @@ CyberShield AI 因此以 Cybersecurity Democratization（資安普及化）為�
 - **影片腳本**：[docs/DEMO_VIDEO_SCRIPT.md](docs/DEMO_VIDEO_SCRIPT.md)（分鏡、旁白、錄製前後檢查）。
 - 展示一律使用標示「示範資料」的合成企業；不造訪真實詐騙網站。
 
-## 畫面預覽（Screenshots）
+## 6. 系統架構（System Architecture）
 
-以下截圖取自本機 Docker 部署、登入**合成示範租戶**（畫面上的資產與發現事項皆為標示「示範資料／合成資料」的假資料；事件時間軸為公開新聞彙整）。重新產生：`cd frontend; node scripts/capture-screenshots.mjs --readme`（需設定 `CS_DEMO_PASSWORD`；不加 `--readme` 只輸出到 `frontend/test-output/screenshots/` 供檢查）。
+以下七張圖以 draw.io 繪製，給非程式背景的讀者看；每個方塊標示狀態（實線＝已實作、橘色虛線＝實驗性、藍色虛線＝分支開發中、灰色點線＝規劃中）。可編輯原始檔、SVG 與 PNG 見[架構圖索引](docs/diagrams/README.md)。
 
-| 資安總覽 | 發現事項：證據、排序理由、引用式應變建議 |
+![系統架構](docs/diagrams/png/07-system-architecture.png)
+
+| 圖 | 說明 |
 |---|---|
-| ![資安總覽](docs/screenshots/02-dashboard.png) | ![發現事項與應變建議](docs/screenshots/04-finding-playbook.png) |
-| **訊息／URL 檢查** | **事件知識庫：臺灣資安事件時間軸** |
-| ![訊息檢查](docs/screenshots/06-message-check.png) | ![事件時間軸](docs/screenshots/05-knowledge-timeline.png) |
-| **事件與關聯圖** | **企業聯防（研究原型）** |
-| ![事件與關聯](docs/screenshots/07-events-graph.png) | ![企業聯防](docs/screenshots/08-federation.png) |
+| [資料流程](docs/diagrams/svg/08-data-flow.svg) | 輸入 → 驗證與遮蔽 → 規則分析 → 發現事項 → 改善任務 → 改善驗證；AI 只產生說明 |
+| [安全架構與信任邊界](docs/diagrams/svg/09-security-trust-boundaries.svg) | 四個信任邊界與跨邊界連線上的實際控制 |
+| [部署架構](docs/diagrams/svg/10-deployment.svg) | 單機 Docker Compose；CI 只驗證、不部署 |
+| [AI 與證據管線](docs/diagrams/svg/11-ai-evidence-pipeline.svg) | 已實作的說明層與規劃中的 CyberVerity 分開 |
+| [資料集與評估管線](docs/diagrams/svg/12-dataset-evaluation.svg) | 時間切分、保留集只用一次、研究凍結 |
+| [產品路線圖](docs/diagrams/svg/13-product-roadmap.svg) | Phase 0–6 現況與阻礙 |
 
-手機版（響應式網頁，非 PWA，見下方說明；導覽列預設收合，按右上角按鈕展開）：
+![資料流程](docs/diagrams/png/08-data-flow.png)
 
-<p>
-<img src="docs/screenshots/09-mobile-dashboard.png" alt="手機版總覽" width="260">
-<img src="docs/screenshots/10-mobile-knowledge.png" alt="手機版知識庫" width="260">
-<img src="docs/screenshots/11-mobile-menu-open.png" alt="手機版選單展開" width="260">
-</p>
+![安全架構與信任邊界](docs/diagrams/png/09-security-trust-boundaries.png)
 
-## 系統架構（Architecture）
+另有六張以 Archify 產生、偏技術細節的圖：[系統架構](docs/diagrams/svg/01-system-architecture.svg)、[安全架構](docs/diagrams/svg/02-security-architecture.svg)、[瀏覽器擴充功能](docs/diagrams/svg/03-browser-extension-architecture.svg)、[隱私保護協同防禦](docs/diagrams/svg/04-privacy-preserving-collaborative-defense.svg)（實驗性）、[風險管理生命週期](docs/diagrams/svg/05-security-risk-management-lifecycle.svg)、[威脅情資管線](docs/diagrams/svg/06-threat-intelligence-pipeline.svg)。
 
-![CyberShield AI 系統架構](docs/diagrams/png/01-system-architecture.png)
-
-正式版架構圖（SVG＋高解析 PNG，16:9；依 `main@0f5b741` 的程式與 ADR 繪製，[索引與來源對照](docs/diagrams/README.md)）：
-
-| # | 圖 | 狀態 |
-|---|---|---|
-| 01 | [系統架構](docs/diagrams/svg/01-system-architecture.svg) | 已實作；聯防節點為實驗性 |
-| 02 | [安全架構](docs/diagrams/svg/02-security-architecture.svg)：AuthN／AuthZ、RBAC、RLS、CSRF、CSP nonce、稽核、秘密管理、信任邊界 | 已實作；TLS 為規劃中 |
-| 03 | [瀏覽器擴充功能架構](docs/diagrams/svg/03-browser-extension-architecture.svg)（含 SF-1～SF-6） | 已實作 |
-| 04 | [隱私保護協同防禦](docs/diagrams/svg/04-privacy-preserving-collaborative-defense.svg) | **Experimental・單機模擬** |
-| 05 | [資安風險管理生命週期](docs/diagrams/svg/05-security-risk-management-lifecycle.svg)（ADR-037／041） | 已實作 |
-| 06 | [威脅情資管線](docs/diagrams/svg/06-threat-intelligence-pipeline.svg)（ADR-038／040） | 已實作；情資簽章為規劃中 |
-
-簡化版（Mermaid）：
+簡化版（Mermaid，可在 GitHub 直接渲染）：
 
 ```mermaid
 flowchart LR
@@ -186,7 +233,55 @@ flowchart LR
 
 若之後確實需要「加到主畫面」，只加 manifest 與圖示、**不快取任何 API 回應**，風險最低。
 
-## Engineering & Security Casebook
+## 7. 技術組成（Technology Stack）
+
+| 層 | 技術 | 備註 |
+|---|---|---|
+| 前端 | React 19.3、TypeScript 5、Vite 8.4、react-router 8.5；正式環境為 nginx-unprivileged 靜態服務 | 分支；`main` 為 Next.js 16（ADR-042 → ADR-046） |
+| 前端品質 | Oxlint 1.98（45 條規則）＋ESLint（只保留 React Hooks／Compiler 規則）、Oxfmt 0.83、Playwright E2E | 分支 |
+| 後端 | Python 3.12、FastAPI、SQLAlchemy 2、Alembic、Pydantic Settings、argon2-cffi、uv、ruff | |
+| 資料庫 | PostgreSQL 17（Row-Level Security 租戶隔離） | |
+| 掃描 | Semgrep、Gitleaks、OSV-Scanner、Trivy，在無法連外的 worker 容器執行 | OSV／Trivy 需離線漏洞庫 |
+| 瀏覽器擴充功能 | Chrome Manifest V3、TypeScript、esbuild、Vitest、Playwright | 本機載入，未上架 |
+| 部署 | Docker Compose（單機）、非 root、唯讀根目錄、`cap_drop: ALL` | 沒有公開部署 |
+| CI | GitHub Actions（lint、型別、測試、依賴稽核、研究凍結檢查；分支另加格式、nginx 標頭、gitleaks） | 分支新增步驟尚未在 GitHub 執行 |
+| 文件與圖 | Markdown、Mermaid、Archify 3.3.2、draw.io 32.8 | |
+
+## 8. 證據導向評估（Evidence-Based Evaluation）
+
+> 所有數字都附來源；模擬、合成或負面結果都照實標示。
+
+### 8.1 研究評估結果
+
+| 評估 | 結果 | 限制 |
+|---|---|---|
+| T1 網域辨識：165 涉詐網域開發集（9.7 萬網域） | 網址啟發式主要判定召回 **0.10%** | 負面結果；主要偵測靠 165 情資本身；保留集（115 年 11 月起）尚未公布、尚未評估，評估版本已凍結 |
+| 提示注入：AgentDojo（英文） | 整體 **24.0%**、誤報 0／527；important_instructions 攻擊只有 **8.1%** | 只認得明說句型 |
+| H2／H4 合成資料 | 見 [RESULTS](docs/RESULTS.md) | 資料與規則同作者，結果偏樂觀 |
+| H5／H6 聯防 | 正確性與效能、早期預警**模擬** | 單機模擬，不是跨組織部署 |
+| 真人使用者、真實企業 | **未做** | 測試計畫見 [USER_TEST_PLAN](docs/USER_TEST_PLAN.md) |
+
+協定見 [評估協定](docs/EVALUATION_PROTOCOL.md)、[保留集凍結](docs/HOLDOUT_FREEZE.md)；資料集候選（未下載、未使用）在分支 `feat/cyberverity-prep` 的 `docs/DATASET_CANDIDATES.md`。
+
+### 8.2 前端遷移量測：Next.js vs Vite（分支，ADR-046）
+
+同一台 Windows 電腦、同一份頁面程式，2026-12-14 實測（原始數據在 [工程現代化評估 §7](docs/ENGINEERING_MODERNIZATION.md)）：
+
+| 指標 | Next.js 16（main） | Vite 8 ＋ nginx（分支） |
+|---|---|---|
+| 正式建置時間（3 次） | 38.7／56.4／57.6 秒 | 2.7／2.4／2.3 秒 |
+| 建置產物 | 靜態 JS 742 KB（32 檔）；standalone 29.3 MB | dist 398 KB；JS 378 KB（gzip 115.6 KB） |
+| `node_modules` | 427.6 MB／351 套件 | 143.7 MB／306 套件 |
+| 前端容器映像 | 86.0 MB | 23.2 MB |
+| 容器閒置記憶體 | 140.7–143.7 MiB | 13.6 MiB |
+| TTFB（localhost） | 12–23 ms | 5–8 ms |
+| **DOMContentLoaded（localhost）** | **42–57 ms** | **57–68 ms（較慢，約 +10 ms）** |
+| 傳輸 JS | 141–144 KB／7 檔 | 132 KB／1 檔 |
+| Lint 時間 | ESLint 14.5 秒 | Oxlint 0.3–0.4 秒＋ESLint（hooks）7.6–8.0 秒 |
+
+**怎麼解讀**：效益在**建置、部署與資源成本**（建置時間、映像大小、記憶體、依賴數），**不是使用者端效能**。使用者端的 DOMContentLoaded 反而變慢約 10 ms（單一 bundle、未做路由分割）；localhost 量測不代表真實網路。代價：未知路徑的 HTTP 狀態由 404 改為 200（SPA 回退，畫面仍顯示找不到頁面）、nginx 啟動時需能解析 `api` 主機名稱。ADR-042 的原始評估與反向結論完整保留。
+
+### 8.3 工程與資安案例集
 
 **[工程與資安問題案例集（CASEBOOK）](docs/CASEBOOK.md)** 整理開發期間真實發生的 52 個問題，每個案例都有以下欄位：
 
@@ -248,7 +343,25 @@ flowchart LR
 
 **原始報告**：[系統自身安全稽核](docs/SELF_SECURITY_AUDIT.md)（7 輪）、[擴充功能資安發現 SF-1～SF-6](docs/SECURITY_FINDINGS.md)、[真實 Chrome 資安回歸](docs/CHROME_SECURITY_REGRESSION.md)、[套件管理器安全評估](docs/PACKAGE_MANAGER_SECURITY_EVALUATION.md)、[UI/UX 審查](docs/UI_UX_REVIEW_2026-11-30.md)、[實驗結果](docs/RESULTS.md)。
 
-### Security & Engineering Evidence
+## 9. 安全與隱私（Security & Privacy）
+
+**已實作的控制**（細節見圖 09 與 [威脅模型](docs/THREAT_MODEL.md)）：多租戶 RBAC 預設拒絕、PostgreSQL RLS、argon2id、HttpOnly＋SameSite session cookie、CSRF double-submit、TOTP、雜湊鏈稽核紀錄；CSP `script-src 'self'`（分支改由 nginx 送出靜態 CSP，與 `main` 的 per-request nonce 不同）、`frame-ancestors 'none'`；掃描 worker 無法連外；AI 只收已遮蔽的證據且不能觸發動作。
+
+**沒有做到的**：沒有 TLS 與正式部署設定；Secrets 只用 `.env` 環境變數；稽核鏈擁有資料庫管理者權限者仍可重寫；擴充功能情資清單沒有數位簽章；沒有獨立第三方稽核。自我稽核仍有未修項目（[SELF_SECURITY_AUDIT](docs/SELF_SECURITY_AUDIT.md) K1–K10）。**本系統不保證安全。**
+
+**隱私**：預設不外送資料、不造訪可疑網址、不執行受檢檔案；AI Privacy Shield 在瀏覽器本機偵測；聯防只分享秘密分享後的統計且**不具差分隱私**。見 [隱私說明](docs/PRIVACY_POLICY.md)。
+
+**通報**：發現弱點請私下聯絡專案負責人，不要公開 issue 利用細節。
+
+### 帳號與登入安全
+
+- **成員加入**：管理者在「成員與邀請」建立一次性邀請連結（24 小時、單次使用），以可信管道傳給對方，由對方自己設定密碼。管理者不會知道任何人的密碼。
+- **密碼**：依 NIST SP 800-63B-4，不要求大小寫或符號組合，**不會要求定期更換**。未啟用兩步驟驗證時至少 15 字元（中文一個字算一個字元，一句好記的話就夠，也可以按「幫我產生一組」讓瀏覽器記住）；**啟用兩步驟驗證後最短 8 字元**。
+- **兩步驟驗證**：在「我的帳號」用任何驗證器 App 掃描 QR code 啟用，並保存 10 組單次備用碼。管理者未啟用時，畫面上方會提醒。
+- **忘記密碼／遺失手機**：管理者可產生 1 小時有效的重設連結，或重設成員的兩步驟驗證；擁有者自己也無法登入時，在伺服器執行 `docker compose exec -it api python -m app.cli reset-account --email <信箱> [--disable-mfa]`。
+- 需要在 `.env` 設定 `CS_MFA_ENCRYPTION_KEY`（產生方式見 `.env.example`），之後不要更換。
+
+### 資安與工程視覺證據
 
 以下截圖來自 2026-11-30 的 `main@19b13a6` 與 CI run [46445611725](https://github.com/Johnnnny0823/CyberShield/actions/runs/46445611725)：
 
@@ -265,7 +378,7 @@ flowchart LR
 
 CI 日誌圖是把 `gh run view --log` 的原始日誌行排成終端機樣式後截圖；日誌行未改寫，也不是 GitHub 網頁本身的截圖。
 
-## Future Roadmap
+## 10. 未來工作（Future Work）
 
 以下是**規劃，不是成果**。標為 Planned／Future Research 的項目都還沒有實作，也沒有實驗數據。逐項狀態與近／中／長期時程見 [ROADMAP](docs/ROADMAP.md) §3。
 
@@ -281,13 +394,13 @@ CI 日誌圖是把 `gh run view --log` 的原始日誌行排成終端機樣式�
 | **F. Cyber Deception** | 尚未實作 | Honeytoken、Honeyfile、誘餌資料庫、AI 合成誘餌、協同 honeypot（Future Research，只在隔離的 Security Lab 與合成資料） |
 | **G. Self-Security & Trustworthiness** | 自我安全稽核 7 輪（[SELF_SECURITY_AUDIT](docs/SELF_SECURITY_AUDIT.md) 第一～七輪；套件管理器評估不計入）、稽核紀錄外部錨定、安全回歸測試、GitHub Actions CI、npm 安裝腳本停用與 registry 簽章檢查（ADR-044）（Implemented）；[Casebook](docs/CASEBOOK.md) 彙整 52 個案例 | SBOM、Signed Release、Signed Intelligence Feed、repo 秘密掃描、fuzz／property-based 測試、漏洞通報政策（Planned）；獨立第三方稽核（Pending External Validation） |
 | **H. Empirical Evaluation** | 165 開發集、AgentDojo、H2／H4 合成資料、H5／H6 模擬（Experimental） | pii-bench-zh、MCPSecBench（Planned）；繁中獨立保留集、獨立標註、使用者測試、真實企業與聯防、成本效益（Pending External Validation） |
-| **I. Engineering Optimization & Developer Experience**（工程效能優化與開發品質） | Next.js Standalone 與 Docker 多階段建置、ESLint、TypeScript、自動化回歸測試（Implemented）；Impeccable UI/UX 審查與 v0.1.3-alpha 局部修正（Implemented，未修項目見 [UI/UX 審查](docs/UI_UX_REVIEW_2026-11-30.md) §6.2）；GitHub Actions CI、Next.js 資源與載入基準、Oxlint／Oxfmt 與 React＋Vite 評估（2026-11-30，結論：保留 ESLint 與 Next.js；localhost 量測未觀察到迫切效能瓶頸，未與 Vite 實測比較，見 [工程現代化評估](docs/ENGINEERING_MODERNIZATION.md)）；套件管理器評估（2026-11-30，結論：保留 npm 10.9 並停用安裝腳本、CI 驗證 registry 簽章；pnpm 因開發碟 exFAT 無法使用 isolated 模式而延後，見 [套件管理器安全評估](docs/PACKAGE_MANAGER_SECURITY_EVALUATION.md)、ROADMAP I6） | 完整 DevSecOps：Docker image 建置驗證、SBOM、repository 秘密掃描；負載下的 RAM／CPU 量測（Planned）；持續改善 UI/UX、響應式與無障礙品質（Planned） |
+| **I. Engineering Optimization & Developer Experience**（工程效能優化與開發品質） | Next.js Standalone 與 Docker 多階段建置、ESLint、TypeScript、自動化回歸測試（Implemented）；Impeccable UI/UX 審查與 v0.1.3-alpha 局部修正（Implemented，未修項目見 [UI/UX 審查](docs/UI_UX_REVIEW_2026-11-30.md) §6.2）；GitHub Actions CI；2026-11-30 評估曾保留 ESLint 與 Next.js（ADR-042，紀錄保留）；2026-12-14 依專案負責人決定在分支 `refactor/vite-frontend` 遷移到 React＋Vite 並採用 Oxlint／Oxfmt（ADR-046，Proposed、未合併；實測結果見[證據導向評估](#8-證據導向評估evidence-based-evaluation)）；套件管理器評估（2026-11-30，結論：保留 npm 10.9 並停用安裝腳本、CI 驗證 registry 簽章；pnpm 因開發碟 exFAT 無法使用 isolated 模式而延後，見 [套件管理器安全評估](docs/PACKAGE_MANAGER_SECURITY_EVALUATION.md)、ROADMAP I6） | SBOM、Signed Release（分支已加入 nginx 映像建置檢查與 gitleaks 秘密掃描，尚未在 GitHub 執行）；負載下的 RAM／CPU 量測（Planned）；持續改善 UI/UX、響應式與無障礙品質（Planned） |
 
 ### Future UX Vision
 
 **One Security Platform, Two Levels of Understanding.** 目前只有總覽頁有簡易／專業模式；未來規劃把雙模式擴大到發現事項、改善任務、事件、掃描、情資、AI Security、聯防、報告與設定。兩種模式共用相同資料與安全控制，只改變呈現方式，切換模式不改變權限。**Planned，尚未實作、未經真人驗證**；設計規劃見 [DUAL_MODE_UX_DESIGN](docs/DUAL_MODE_UX_DESIGN.md)（ROADMAP D13）。
 
-## Potential Research Directions
+### 候選研究方向（Potential Research Directions）
 
 四條**候選**碩士研究方向。**尚未經文獻回顧確認具有學術原創性**，實際題目會依指導教授與實驗室方向調整。每條的研究問題、現有技術基礎、未解決限制與評估方法見 [FUTURE_RESEARCH §3](docs/FUTURE_RESEARCH.md#3-候選碩士研究方向potential-masters-research-directions)。
 
@@ -295,43 +408,24 @@ CI 日誌圖是把 `gh run view --log` 的原始日誌行排成終端機樣式�
 2. **Evidence-grounded AI Agent Security**：以可追溯證據做提示注入與工具濫用的偵測與授權，並量測受控 Agent 的實際攻擊成功率。
 3. **Privacy-Preserving Collaborative Cyber Defense**：多家中小企業只分享威脅統計時，掉線容忍、隱私與偵測早期性的取捨。
 4. **AI-assisted Cyber Deception**：以 AI 生成的誘餌取得低誤報的異常存取訊號，並在隔離的 Security Lab 量測可信度、誤報與成本。
-## 功能狀態
 
-| 範圍 | 功能 | 狀態 |
-|---|---|---|
-| P0 | 租戶隔離（ORM＋PostgreSQL RLS）、RBAC、CSRF、argon2id、雜湊鏈稽核紀錄 | ✅ 已實作並測試 |
-| P0 | 企業資產管理與掃描授權紀錄 | ✅ |
-| P0 | 釣魚訊息／URL 靜態分析（繁中＋英文規則、IDN 同形、仿冒網域、品牌不符） | ✅ 網址啟發式對真實詐騙網域召回低（見評估協定），主要靠 165 情資 |
-| P0 | AI Skill 靜態稽核（安全解壓、提示注入、外傳、遠端執行、版本差異） | ✅ |
-| P0 | MCP 設定與工具描述稽核（秘密遮蔽、未鎖版、過寬權限、工具投毒） | ✅ |
-| P0 | 授權原始碼／依賴掃描：內建秘密與依賴檢查、Semgrep（自有規則）、Gitleaks、SARIF 匯入 | ✅ worker 容器實跑 |
-| P0 | OSV-Scanner、Trivy | ⚠️ 已安裝於 worker，但**未配置離線漏洞庫時顯示 unavailable**（預設不連網） |
-| P0 | AI 風險說明 | ✅ 確定性範本；⚠️ **外部 LLM 未整合**（僅有輸出驗證層與測試替身） |
-| P0 | 繁中管理 Dashboard 與各功能頁 | ✅ Playwright E2E |
-| P1 | 統一 Finding/Evidence schema、序位風險排序與理由、候選事件關聯、關聯圖、人工審核 | ✅ |
-| P2 | 3 家合成企業聯防：n-of-n 加法秘密分享、3 個聚合節點（HTTP 容器或行程內）、k_min、中止處理 | ✅ 研究原型（模擬信任域） |
-| P2 | 正確性與效能實驗（H5）、早期預警模擬（H6） | ✅ 結果見 RESULTS |
-| P3 | 瀏覽器擴充功能（單一 MV3）：ScamLens（使用者按下時的頁面分析）、AI Privacy Shield（本機偵測與遮罩） | ✅ Vitest＋真實 Chromium E2E；**未上架商店** |
-| P3 | Web Agent Shield（偵測）、Supply Chain「送到 Scanner」捷徑、Extension Guardian（唯讀） | ✅ 基本版（依 ADR-028、029 縮減） |
-| P4 | 事件知識庫：21 段官方原文（法規、NIST、CISA）、6 件臺灣公開事件（事實＋連結）、1,550 起臺灣資安事件時間軸（ipas-quiz，經營者同意）、引用式應變建議＋同類事件統計 | ✅ 不使用生成模型；H9 評估 |
-| P5 | 跨系統整合：瀏覽器事件→決策引擎→知識庫→Dashboard→聯防；Security Lab（三家合成企業） | ✅ 模擬 |
-| 強化 | 改善任務：負責人、步驟、期限；**完成必須經重新掃描或第二人確認**，不能勾選（ADR-037） | ✅ |
-| 強化 | Dashboard 簡易模式（白話說明：什麼風險、為何重要、怎麼做、怎麼確認）／專業模式 | ✅ 未做使用者實測 |
-| 強化 | 真實威脅情資：165 涉詐網域（警政署，每月）；情資過期或未匯入時明確標示「未命中不代表安全」（ADR-038） | ✅ 其他來源已評估未接入 |
-| 強化 | 擴充功能同步 165 清單：預設在使用者按下分析時本機比對；使用者在設定頁明確啟用後，由瀏覽器（declarativeNetRequest，必要權限、功能預設關閉）**自動**封鎖清單上的網域（ADR-040） | ✅ 啟用／關閉／重啟／模擬更新／自動同步／同步失敗／過期／規則建立失敗皆有 E2E；真實 Chrome 安裝權限警告**未手動測試** |
-| 強化 | 接受風險到期自動重開、單人企業 3 天冷卻後自我確認（標示未經獨立驗證）、已修好問題再出現時重開（ADR-041） | ✅ |
-| 強化 | 一鍵安裝腳本、網頁初始化、擴充功能綁定碼；評估協定與時間切分保留集 | ✅ |
-| — | Gmail/Outlook 整合、LINE Bot、SSO、外部 LLM、向量檢索、ScamLens 自動頁面內容分析（主動模式；已知涉詐網域的自動封鎖則已實作，見上） | ❌ 未實作（見[未完成清單](#未完成清單)） |
+### 未完成清單
 
-## 帳號與登入安全
+1. 其他真實情資（165 詐騙 LINE ID、KEV、EPSS）；165 保留集（115 年 11 月起）公布後執行一次評估；提示注入規則在 AgentDojo 上對 important_instructions 攻擊實際上沒有偵測力（見評估協定 §4.5），需要語意型偵測與未看過的中文資料；擴充功能情資清單的數位簽章。
+2. LLM provider 實作（需金鑰、租戶 opt-in、資料處理評估）；H1 受試者實驗與倫理審查。
+3. Gmail/Outlook OAuth 最小權限整合、LINE Bot 轉傳。
+4. H3 排序評估的獨立人工標註真值；H2/H4 的獨立保留測試集。
+5. 聯防：mTLS、每方獨立身分、掉線容錯（門檻式分享）、範圍證明、跨主機部署量測。
+6. 文獻：R2、R4、R5、R12 全文需由作者以可存取的管道閱讀核對（其餘已完成，見 LITERATURE_VERIFICATION 第四輪）。
+7. SSO、passkey、強制所有管理者啟用兩步驟驗證的企業政策、帳號停用 UI、稽核紀錄匯出。
+8. 第二階段尚未做的：時間軸每週自動更新只在作者電腦的 Windows 工作排程執行（快照變動需人工審閱後 commit）；擴充功能維持本機載入、暫不送審 Chrome Web Store（作者決定）；知識庫擴充（資安署月報、KEV、ATT&CK）、向量檢索（量測證明需要時）、生成式應變建議、後端自動抓取 GitHub repo（需專用下載器）、Extension Guardian 以外的企業允許／限制清單。
+9. 非資安背景使用者操作測試（[USER_TEST_PLAN](docs/USER_TEST_PLAN.md)，未實測）。
+10. 需要真人、真實企業或跨組織部署的驗證（H1、H3、H7、真實聯防）：列於 [FUTURE_RESEARCH](docs/FUTURE_RESEARCH.md)，不屬於本階段工程驗收。
+11. 擴充功能：Chrome 線上應用程式商店審查、商店安裝時的權限對話框、真正的商店更新——**未測**。真實 Chrome（本機載入）的權限警告、啟用／關閉、重啟與同步已手動驗收（2026-11-30，[紀錄](docs/CHROME_MANUAL_ACCEPTANCE.md)）；12 小時自動同步與模擬更新另以 E2E 驗證。
 
-- **成員加入**：管理者在「成員與邀請」建立一次性邀請連結（24 小時、單次使用），以可信管道傳給對方，由對方自己設定密碼。管理者不會知道任何人的密碼。
-- **密碼**：依 NIST SP 800-63B-4，不要求大小寫或符號組合，**不會要求定期更換**。未啟用兩步驟驗證時至少 15 字元（中文一個字算一個字元，一句好記的話就夠，也可以按「幫我產生一組」讓瀏覽器記住）；**啟用兩步驟驗證後最短 8 字元**。
-- **兩步驟驗證**：在「我的帳號」用任何驗證器 App 掃描 QR code 啟用，並保存 10 組單次備用碼。管理者未啟用時，畫面上方會提醒。
-- **忘記密碼／遺失手機**：管理者可產生 1 小時有效的重設連結，或重設成員的兩步驟驗證；擁有者自己也無法登入時，在伺服器執行 `docker compose exec -it api python -m app.cli reset-account --email <信箱> [--disable-mfa]`。
-- 需要在 `.env` 設定 `CS_MFA_ENCRYPTION_KEY`（產生方式見 `.env.example`），之後不要更換。
+v0.1.0-alpha 之後的研究工作依五類整理在 [FUTURE_RESEARCH §0](docs/FUTURE_RESEARCH.md#0-v010-alpha-之後的研究工作總覽)：**真人使用者測試**、**獨立資料集**、**AI 模型整合**、**正式企業聯防**、**進階密碼學**。
 
-## 快速開始（給第一次安裝的人）
+## 11. 安裝（Installation）
 
 需要：一台 Windows、macOS 或 Linux 電腦，並安裝 [Docker Desktop](https://www.docker.com/products/docker-desktop/)（安裝後先開啟一次）。
 
@@ -381,7 +475,9 @@ docker compose exec -it api python -m app.cli create-tenant --name "我的公司
 
 聯防使用容器節點：在 `.env` 設定 `CS_FEDERATION_NODE_URLS=node-a=http://node-a:8100;node-b=http://node-b:8100;node-c=http://node-c:8100`；留空則在 API 行程內模擬三個節點。
 
-## 本機開發
+## 12. 開發與測試（Development & Testing）
+
+### 本機開發
 
 需求：Python 3.12＋[uv](https://docs.astral.sh/uv/)、Node 22、Docker（只用來跑 PostgreSQL）。
 
@@ -417,9 +513,9 @@ cd extension; npm ci; npm run build
 
 程式碼掃描的本機工作區必須位於 `CS_SCAN_WORKSPACE_ROOTS` 指定的根目錄內，且資產需由管理者記錄授權。
 
-## 測試
+### 測試
 
-每個 pull request 與 `main` 的 push 都會由 [GitHub Actions CI](.github/workflows/ci.yml) 自動執行下表的 lint、型別、後端 pytest、前端獨立 E2E、擴充功能 Vitest 與 Chromium E2E、依賴稽核與研究凍結檢查（Docker 堆疊模式與冒煙測試仍在本機執行，見 [工程現代化評估](docs/ENGINEERING_MODERNIZATION.md) §2）。目前是 CI 加上**部分**安全檢查（ruff `S` 規則、pip-audit、npm audit、npm 安裝腳本政策斷言、`npm audit signatures` registry 簽章與 provenance 檢查、研究凍結檢查；簽章檢查不是惡意套件偵測，見 [套件管理器安全評估](docs/PACKAGE_MANAGER_SECURITY_EVALUATION.md)），**尚未**具備完整 DevSecOps：沒有 Docker image 建置驗證、SBOM 或 repository 秘密掃描。
+每個 pull request 與 `main` 的 push 都會由 [GitHub Actions CI](.github/workflows/ci.yml) 自動執行下表的 lint、型別、後端 pytest、前端獨立 E2E、擴充功能 Vitest 與 Chromium E2E、依賴稽核與研究凍結檢查（Docker 堆疊模式與冒煙測試仍在本機執行，見 [工程現代化評估](docs/ENGINEERING_MODERNIZATION.md) §2）。目前是 CI 加上**部分**安全檢查（ruff `S` 規則、pip-audit、npm audit、npm 安裝腳本政策斷言、`npm audit signatures` registry 簽章與 provenance 檢查、研究凍結檢查；簽章檢查不是惡意套件偵測，見 [套件管理器安全評估](docs/PACKAGE_MANAGER_SECURITY_EVALUATION.md)），**尚未**具備完整 DevSecOps：沒有 SBOM 與簽章發布。分支 `refactor/vite-frontend` 另加入 Oxfmt 格式檢查、nginx 映像安全標頭檢查與 gitleaks 秘密掃描；這些步驟只在本機演練過，**尚未在 GitHub Actions 上執行**。
 
 兩欄結果來源不同，不要混用：
 
@@ -429,7 +525,7 @@ cd extension; npm ci; npm run build
 | 類型 | 指令 | main CI | v0.1.3-alpha（本機） |
 |---|---|---|---|
 | 後端單元＋整合（PostgreSQL 測試庫） | `cd backend; uv run pytest` | 277 passed、1 skipped | 278 passed |
-| Lint／型別 | `cd backend; uv run ruff check .; uv run ruff format --check .`；`cd frontend; npx eslint src e2e; npx tsc --noEmit`；`cd extension; npx tsc --noEmit` | 通過 | 通過 |
+| Lint／型別 | `cd backend; uv run ruff check .; uv run ruff format --check .`；`cd frontend; npm run lint; npm run format:check; npx tsc --noEmit`（main 為 `npx eslint src e2e`）；`cd extension; npx tsc --noEmit` | 通過 | 通過 |
 | E2E（獨立環境：自動建立 `cybershield_e2e` 資料庫、API＋worker、前端） | `cd frontend; npx playwright install chromium; npm run test:e2e` | 19 passed | 19 passed |
 | E2E（對執行中的 Docker 堆疊） | 設定 `CS_E2E_BASE_URL=http://127.0.0.1:3000`、`CS_E2E_API_URL=http://127.0.0.1:8000`、`CS_DEMO_PASSWORD`（必須與 `.env` 相同，否則登入失敗會觸發來源限流）後 `cd frontend; npx playwright test` | 不在 CI 執行 | 未重跑此模式；發布前以 Playwright 對 Docker 環境做了 8 頁驗收，見驗收紀錄 §3.1 |
 | 擴充功能單元（含與後端共用的 31 項測試向量、延遲、安全回歸） | `cd extension; npm test` | 96 passed | 96 passed |
@@ -438,7 +534,9 @@ cd extension; npm ci; npm run build
 | 依賴弱點與供應鏈 | `uvx pip-audit -r <uv export>`；`npm audit`；`npm audit signatures`（frontend、extension） | pip-audit 沒有已知弱點；簽章驗證：frontend 354 個套件有 registry 簽章、88 個有 attestation；extension 48／25 | 0 個已知弱點（當時尚未有簽章檢查） |
 | 研究實驗與 Security Lab | `cd backend/experiments; uv run --project .. python <h2_phishing_eval｜h4_ai_tools_eval｜h5_secure_aggregation｜h6_federated_detection｜h9_kb_retrieval_eval｜security_lab>.py` | 見 [RESULTS](docs/RESULTS.md) |
 
-## 專案結構
+**分支 `refactor/vite-frontend`（2026-12-14，本機 Windows 實跑，不是 GitHub CI）**：後端 pytest 278 passed；前端 E2E（vite build＋vite preview）20 passed；`tsc --noEmit`、`oxlint --deny-warnings`、ESLint（react-hooks）、`oxfmt --check` 通過；擴充功能 Vitest 96、E2E 30 passed；`npm audit` 0；nginx 容器部署驗證 `scripts/verify-deployment.mjs` 18／18。細節見 [ADR-046](docs/DECISIONS.md) 與 [工程現代化評估 §7](docs/ENGINEERING_MODERNIZATION.md)。
+
+### 專案結構
 
 ```
 backend/        FastAPI API、分析器、掃描 worker、聯防原型、事件知識庫、Alembic migrations、tests、experiments、scripts
@@ -449,13 +547,13 @@ docker/         PostgreSQL 初始化（建立最小權限角色 cs_app）
 docs/           架構、威脅模型、決策、路線圖、驗收、文獻、實驗計畫與結果、進度
 ```
 
-## 文件
+### 文件
 
 [架構](docs/ARCHITECTURE.md)｜[威脅模型](docs/THREAT_MODEL.md)｜[技術決策](docs/DECISIONS.md)｜[規格審查](docs/SPEC_REVIEW.md)｜[路線圖](docs/ROADMAP.md)｜[驗收標準](docs/ACCEPTANCE.md)｜[功能—研究追溯](docs/FEATURE_TRACEABILITY.md)｜[文獻與查證狀態](docs/LITERATURE.md)｜[文獻書目查證紀錄](docs/LITERATURE_VERIFICATION.md)｜[競品與既有方案比較](docs/COMPETITIVE_LANDSCAPE.md)｜[實驗計畫](docs/EXPERIMENT_PLAN.md)｜[實驗結果](docs/RESULTS.md)｜[評估協定](docs/EVALUATION_PROTOCOL.md)｜[保留集凍結紀錄](docs/HOLDOUT_FREEZE.md)｜[資料來源登錄](docs/DATASET_SOURCES.md)｜[展示流程](docs/DEMO.md)｜[Demo 影片腳本](docs/DEMO_VIDEO_SCRIPT.md)｜[架構圖](docs/diagrams/README.md)｜[使用者測試計畫](docs/USER_TEST_PLAN.md)｜[進度與測試紀錄](docs/PROGRESS.md)｜[未來研究](docs/FUTURE_RESEARCH.md)
 
 第二階段：[規格（原文）](CyberShield_AI_Phase2.md)｜[規格審查與範圍縮減](docs/PHASE2_REVIEW.md)｜[瀏覽器擴充功能](docs/BROWSER_EXTENSION.md)｜[事件知識庫](docs/INCIDENT_INTELLIGENCE.md)｜[Security Lab](docs/SECURITY_LAB.md)｜[系統自身安全稽核](docs/SELF_SECURITY_AUDIT.md)｜[可用性與安全強化審查](docs/PRODUCT_USABILITY_REVIEW.md)｜[雙模式 UX 設計規劃](docs/DUAL_MODE_UX_DESIGN.md)｜[隱私說明](docs/PRIVACY_POLICY.md)｜**[學習指南](docs/LEARNING_GUIDE.md)**｜**[工程與資安案例集](docs/CASEBOOK.md)**｜[資安與工程視覺證據](docs/screenshots/security/README.md)
 
-## 已知限制
+## 13. 已知限制（Limitations）
 
 - 真實情資只有 165 涉詐網域（已被停止解析者）；URL 分析不連線、不展開短網址。網址啟發式在 9.7 萬個真實詐騙網域上的主要判定召回只有 0.10%（ADR-039 調整後、開發集；調整前 0.38%，兩者分母相同，差異無法逐項歸因，見 [Casebook RES-02](docs/CASEBOOK.md#res-02)），115 年 11 月起的保留集尚未公布、尚未評估，評估版本已凍結（[評估協定](docs/EVALUATION_PROTOCOL.md)、[凍結紀錄](docs/HOLDOUT_FREEZE.md)）。
 - 提示注入偵測（Web Agent Shield、Skill 稽核）在獨立基準 AgentDojo 上整體 24.0%、誤報 0／527，但只認得「忽略先前指示」這類明說句型；AgentDojo 最有效的 important_instructions 攻擊只有 8.1%，禮貌包裝的攻擊幾乎全漏（英文、範本生成資料；結果檔 `docs/results/external/20261129T135523Z_agentdojo.json`）。
@@ -473,18 +571,6 @@ docs/           架構、威脅模型、決策、路線圖、驗收、文獻、�
 - Security Lab 與 H2／H4 共用作者自寫資料，不是獨立驗證。
 - 其餘系統自身弱點見 [SELF_SECURITY_AUDIT](docs/SELF_SECURITY_AUDIT.md)（K1–K10）。擴充功能信任邊界的六項修補與剩餘風險，見 [SECURITY_FINDINGS](docs/SECURITY_FINDINGS.md)。
 
-## 未完成清單
+## 14. 授權（License）
 
-1. 其他真實情資（165 詐騙 LINE ID、KEV、EPSS）；165 保留集（115 年 11 月起）公布後執行一次評估；提示注入規則在 AgentDojo 上對 important_instructions 攻擊實際上沒有偵測力（見評估協定 §4.5），需要語意型偵測與未看過的中文資料；擴充功能情資清單的數位簽章。
-2. LLM provider 實作（需金鑰、租戶 opt-in、資料處理評估）；H1 受試者實驗與倫理審查。
-3. Gmail/Outlook OAuth 最小權限整合、LINE Bot 轉傳。
-4. H3 排序評估的獨立人工標註真值；H2/H4 的獨立保留測試集。
-5. 聯防：mTLS、每方獨立身分、掉線容錯（門檻式分享）、範圍證明、跨主機部署量測。
-6. 文獻：R2、R4、R5、R12 全文需由作者以可存取的管道閱讀核對（其餘已完成，見 LITERATURE_VERIFICATION 第四輪）。
-7. SSO、passkey、強制所有管理者啟用兩步驟驗證的企業政策、帳號停用 UI、稽核紀錄匯出。
-8. 第二階段尚未做的：時間軸每週自動更新只在作者電腦的 Windows 工作排程執行（快照變動需人工審閱後 commit）；擴充功能維持本機載入、暫不送審 Chrome Web Store（作者決定）；知識庫擴充（資安署月報、KEV、ATT&CK）、向量檢索（量測證明需要時）、生成式應變建議、後端自動抓取 GitHub repo（需專用下載器）、Extension Guardian 以外的企業允許／限制清單。
-9. 非資安背景使用者操作測試（[USER_TEST_PLAN](docs/USER_TEST_PLAN.md)，未實測）。
-10. 需要真人、真實企業或跨組織部署的驗證（H1、H3、H7、真實聯防）：列於 [FUTURE_RESEARCH](docs/FUTURE_RESEARCH.md)，不屬於本階段工程驗收。
-11. 擴充功能：Chrome 線上應用程式商店審查、商店安裝時的權限對話框、真正的商店更新——**未測**。真實 Chrome（本機載入）的權限警告、啟用／關閉、重啟與同步已手動驗收（2026-11-30，[紀錄](docs/CHROME_MANUAL_ACCEPTANCE.md)）；12 小時自動同步與模擬更新另以 E2E 驗證。
-
-v0.1.0-alpha 之後的研究工作依五類整理在 [FUTURE_RESEARCH §0](docs/FUTURE_RESEARCH.md#0-v010-alpha-之後的研究工作總覽)：**真人使用者測試**、**獨立資料集**、**AI 模型整合**、**正式企業聯防**、**進階密碼學**。
+本 repository **目前沒有 LICENSE 檔案**。依著作權法預設，未取得作者書面同意前，不得複製、修改或再散布本專案程式碼與文件；授權條款由專案負責人決定後另行加入。第三方元件依其各自授權（見 [DEPENDENCIES](docs/DEPENDENCIES.md)）；事件時間軸資料（ipas-quiz）經營者同意使用，不隨本專案再授權。
