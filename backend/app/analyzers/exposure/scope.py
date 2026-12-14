@@ -11,7 +11,8 @@ the new report covered its location and did not list it again. Absence outside c
 import ipaddress
 import re
 
-_TOKEN = re.compile(r"[^\s,;，；、：]+")
+# ASCII runs only: Chinese text, full-width punctuation and spaces all act as separators.
+_TOKEN = re.compile(r"[A-Za-z0-9*][A-Za-z0-9.*:/\-]*")
 _HOST = re.compile(r"^(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
 
 
@@ -21,7 +22,7 @@ class Scope:
         self.hosts: set[str] = set()
         self.wildcards: set[str] = set()
         for raw in _TOKEN.findall(text or ""):
-            tok = raw.strip("()[]（）「」<>").lower()
+            tok = raw.rstrip(".:").lower()
             try:
                 self.networks.append(ipaddress.ip_network(tok, strict=False))
                 continue

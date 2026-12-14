@@ -46,6 +46,7 @@ type Report = {
   asset: { id: string; name: string; authorization_scope: string };
   latest: Imp | null;
   previous: Imp | null;
+  sources: { latest: Imp; previous: Imp | null }[];
   import_count: number;
   summary: Record<"open" | "new" | "fixed_now" | "fixed_total" | "false_positive" | "accepted_risk" | "overdue", number>;
   sections: Record<"new" | "still_open" | "fixed_now" | "fixed_before" | "false_positive" | "accepted_risk", Item[]>;
@@ -179,10 +180,17 @@ function ExposureReport({ assetId }: { assetId: string }) {
         </div>
       </div>
       <ul className="hint">
-        <ImportLine title="本次報告" a={d.latest} />
-        <ImportLine title="上次報告" a={d.previous} />
+        {d.sources.map((src) => (
+          <li key={src.latest.id} style={{ listStyle: "none" }}>
+            <ul>
+              <ImportLine title={`${src.latest.tools.join("、")}：本次報告`} a={src.latest} />
+              <ImportLine title="上次報告" a={src.previous} />
+            </ul>
+          </li>
+        ))}
       </ul>
-      {d.import_count < 2 && <p className="hint">目前只匯入過一份報告；修補後匯入同來源的新報告，才會出現前後比較。</p>}
+      {d.sources.every((src) => !src.previous) && <p className="hint">每個來源都只匯入過一份報告；修補後匯入同來源的新報告，才會出現前後比較。</p>}
+      {d.sources.length > 1 && <p className="hint">「本次新發現」「本次驗證已修補」是各來源分別與自己的上一份報告比較的結果；不同來源的結論可能不一致，請以證據為準。</p>}
 
       <h3>本次新發現（{s.new}）</h3>
       <ItemTable items={d.sections.new} label="本次新發現" />
@@ -301,7 +309,7 @@ export default function Exposure() {
           {fmt === "vuln_table" && (
             <div>
               <label htmlFor="tool">報告來源（廠商或工具名稱）</label>
-              <input id="tool" value={tool} maxLength={80} onChange={(e) => setTool(e.target.value)} placeholder="例如：某某資安公司、Nessus" required />
+              <input id="tool" style={{ width: "100%" }} value={tool} maxLength={80} onChange={(e) => setTool(e.target.value)} placeholder="例如：某某資安公司、Nessus" required />
               <p className="hint">複測報告請用相同名稱，系統才會比對前後差異。</p>
             </div>
           )}

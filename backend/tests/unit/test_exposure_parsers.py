@@ -108,3 +108,16 @@ def test_nessus_csv_rows_merge_per_plugin_and_port():
 def test_table_requires_core_columns():
     with pytest.raises(ValueError, match="風險等級"):
         parse_vuln_table("弱點名稱,IP\nx,203.0.113.2\n".encode(), SCOPE, "v")
+
+
+def test_scope_tolerates_chinese_text_around_hosts():
+    s = Scope("公司固定 IP 203.0.113.0/28 與 erp.demo-a.test（合成示範）；備援：198.51.100.1。")
+    assert s.contains("erp.demo-a.test") and s.contains("203.0.113.9") and s.contains("198.51.100.1")
+    assert Scope("IP：203.0.113.5與erp.example.test").contains("erp.example.test")
+
+
+def test_specific_port_beats_generic_http_name():
+    from app.analyzers.exposure.services import classify
+
+    assert classify(5001, "http").key == "nas"
+    assert classify(8080, "http").key == "http" and classify(3389, "ms-wbt-server").key == "rdp"

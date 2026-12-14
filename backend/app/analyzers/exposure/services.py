@@ -134,4 +134,6 @@ def classify(port: int, nmap_name: str = "", tunnel: str = "") -> ServiceInfo:
     if tunnel == "ssl" and name == "http":
         name = "https"
     key = NMAP_NAMES.get(name) or PORTS.get(port)
+    if key in ("http", "https") and PORTS.get(port) not in (None, "http", "https"):
+        key = PORTS[port]  # e.g. a NAS admin page on 5001 is reported by nmap as plain "http"
     return SERVICES.get(key, DEFAULT) if key else DEFAULT

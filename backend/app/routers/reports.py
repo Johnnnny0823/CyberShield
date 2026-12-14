@@ -24,6 +24,12 @@ from app.routers.tasks import STATUS_ZH
 
 router = APIRouter(prefix="/api/assets", tags=["reports"])
 _IPV4 = re.compile(r"\b(\d{1,3}\.\d{1,3}\.\d{1,3})\.(\d{1,3})\b")
+# Internal ranges only (RFC 1918, CGNAT, loopback, link-local). ipaddress.is_private also covers documentation and
+# other reserved ranges, which would hide public-looking addresses in reports.
+_INTERNAL = [
+    ipaddress.ip_network(n)
+    for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16")
+]
 
 
 def mask_private(text: str) -> str:
@@ -31,7 +37,8 @@ def mask_private(text: str) -> str:
 
     def sub(m: re.Match) -> str:
         try:
-            return f"{m.group(1)}.x" if ipaddress.ip_address(m.group(0)).is_private else m.group(0)
+            ip = ipaddress.ip_address(m.group(0))
+            return f"{m.group(1)}.x" if any(ip in n for n in _INTERNAL) else m.group(0)
         except ValueError:
             return m.group(0)
 
@@ -100,6 +107,12 @@ def exposure_report(
         .order_by(Analysis.created_at.desc())
     ).all()
     latest = imports[0] if imports else None
+    # Each report source (tool / vendor name) is compared with its own previous report: an nmap rescan and a vendor
+    # retest list answer different questions, and the most recent import alone would hide the other's changes.
+    by_source: dict[tuple, list[Analysis]] = {}
+    for a in imports:
+        key = tuple(sorted(((a.summary or {}).get("tool_status") or {}).keys())) or ("unknown",)
+        by_source.setdefault(key, []).append(a)
     findings = db.scalars(
         select(Finding).where(
             Finding.tenant_id == ctx.tenant_id, Finding.asset_id == asset.id, Finding.source_module == "exposure"
@@ -112,24 +125,28 @@ def exposure_report(
         ).all()
     }
     rel: dict[str, str] = {}
-    if latest:
+    compared: set[str] = set()  # findings whose source has an earlier report to compare with
+    for runs in by_source.values():
         for e in db.scalars(
             select(GraphEdge).where(
                 GraphEdge.tenant_id == ctx.tenant_id,
                 GraphEdge.src_type == "analysis",
-                GraphEdge.src_id == str(latest.id),
+                GraphEdge.src_id == str(runs[0].id),
                 GraphEdge.dst_type == "finding",
             )
         ).all():
             rel[e.dst_id] = e.relation  # produced | reobserved | verified_absent
+            if len(runs) > 1:
+                compared.add(e.dst_id)
     rank = sorted(findings, key=lambda f: f.rank_key or "", reverse=True)
 
     def pick(cond) -> list[dict]:
         return [_item(f, tasks.get(f.id), mask) for f in rank if cond(f)]
 
     is_open = lambda f: f.status in ("open", "needs_confirmation")  # noqa: E731
-    new = pick(lambda f: is_open(f) and rel.get(str(f.id)) == "produced" and len(imports) > 1)
-    still_open = pick(lambda f: is_open(f) and not (rel.get(str(f.id)) == "produced" and len(imports) > 1))
+    is_new = lambda f: rel.get(str(f.id)) == "produced" and str(f.id) in compared  # noqa: E731
+    new = pick(lambda f: is_open(f) and is_new(f))
+    still_open = pick(lambda f: is_open(f) and not is_new(f))
     fixed_now = pick(lambda f: f.status == "remediated" and rel.get(str(f.id)) == "verified_absent")
     fixed_before = pick(lambda f: f.status == "remediated" and rel.get(str(f.id)) != "verified_absent")
     false_pos = pick(lambda f: f.status == "false_positive")
@@ -156,6 +173,9 @@ def exposure_report(
         "asset": {"id": str(asset.id), "name": asset.name, "authorization_scope": asset.authorization_scope},
         "latest": _analysis(latest),
         "previous": _analysis(imports[1] if len(imports) > 1 else None),
+        "sources": [
+            {"latest": _analysis(r[0]), "previous": _analysis(r[1] if len(r) > 1 else None)} for r in by_source.values()
+        ],
         "import_count": len(imports),
         "summary": {
             "open": len(still_open) + len(new),

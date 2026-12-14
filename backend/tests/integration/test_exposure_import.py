@@ -172,3 +172,21 @@ def test_exposure_finding_playbook_cites_official_text(tenant_a):
     pb = c.get(f"/api/findings/{fid}/playbook").json()
     prevention = next(ph for ph in pb["phases"] if ph["phase"] == "prevention")["items"]
     assert any(it["passage_id"] in ("CISA-PREV-NOEXPOSE", "CISA-PREV-RDP-LIMIT") for it in prevention), prevention
+
+
+def test_report_compares_each_source_with_its_own_previous_report(tenant_a):
+    c = tenant_a["client"]
+    a = _authorized(c)
+    _import(c, a["id"], nmap(host("203.0.113.2", port(3389, "ms-wbt-server")), services="1-65535"))
+    _import(c, a["id"], TW_TABLE.encode(), fmt="vuln_table", source_tool="某資安廠商")
+    _import(c, a["id"], nmap(host("203.0.113.2", port(23, "telnet")), services="1-65535"))
+    retest = "弱點名稱,IP/URL,Portname,風險等級\nTLS 1.0 啟用,203.0.113.2,443,低\n"
+    _import(c, a["id"], retest.encode(), fmt="vuln_table", source_tool="某資安廠商", covered_hosts="erp.example.test")
+    rep = c.get(f"/api/assets/{a['id']}/exposure-report").json()
+    assert [i["rule_id"] for i in rep["sections"]["new"]] == [
+        "EXPOSED-TELNET"
+    ]  # from the nmap source, not the latest import
+    fixed = {i["title"] for i in rep["sections"]["fixed_now"]}
+    assert any("RDP" in t for t in fixed) and any("SQL" in t for t in fixed)
+    assert len(rep["sources"]) == 2 and all(s["previous"] for s in rep["sources"])
+    assert "203.0.113.2" in rep["sections"]["new"][0]["title"]  # documentation/public range is not masked
