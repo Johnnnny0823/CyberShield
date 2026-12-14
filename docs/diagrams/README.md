@@ -1,20 +1,42 @@
 # 架構圖索引（Architecture Diagrams）
 
-> 2026-11-30 建立｜依據 `main@0f5b741`（v0.1.2-alpha 之後、功能凍結中）｜六張圖皆由 JSON 原始檔重建，`tools/build.sh` 重跑結果與本目錄的 SVG 逐位元組相同（2026-11-30 實測）。
+> 2026-11-30 建立（依據 `main@0f5b741`）；2026-12-14 於分支 `refactor/vite-frontend` 更新：01／02 改為 Vite＋nginx 前端並重建（03–06 重建後逐位元組不變），新增 07–13 七張 draw.io 正式圖。
 > 既有的 Mermaid 圖（`docs/ARCHITECTURE.md`、`docs/BROWSER_EXTENSION.md`、README）**保留不動**；本目錄是給申請文件與簡報用的正式版。
 
 ## 圖表清單
 
 | # | 圖 | 狀態 | 對應程式位置 | 依據文件／ADR |
 |---|---|---|---|---|
-| 01 | [系統架構](svg/01-system-architecture.svg)（[PNG](png/01-system-architecture.png)） | 已實作；聯防節點為實驗性 | `docker-compose.yml`、`frontend/src/proxy.ts`、`backend/app/main.py`、`backend/app/{risk,correlation,remediation,intel_feeds,incidents,kb_refresh,worker,db}.py`、`backend/app/federation/`、`extension/src/background.ts` | ARCHITECTURE §2、§9；ADR-003、004、017、020、021、024、025、038 |
-| 02 | [安全架構](svg/02-security-architecture.svg)（[PNG](png/02-security-architecture.png)） | 已實作；TLS 反向代理為規劃中；Secrets 為部分實作 | `backend/app/{security,mfa,deps,audit,db,config}.py`、`backend/app/routers/{auth,browser}.py`、`backend/migrations/versions/0002_rls_and_privileges.py`、`frontend/src/proxy.ts`、`docker-compose.yml` | ADR-003、004、007、017、019、025、033；SELF_SECURITY_AUDIT；THREAT_MODEL |
+| 01 | [系統架構](svg/01-system-architecture.svg)（[PNG](png/01-system-architecture.png)） | 已實作；聯防節點為實驗性 | `docker-compose.yml`、`frontend/nginx.conf`、`frontend/security-headers.mjs`、`backend/app/main.py`、`backend/app/{risk,correlation,remediation,intel_feeds,incidents,kb_refresh,worker,db}.py`、`backend/app/federation/`、`extension/src/background.ts` | ARCHITECTURE §2、§9；ADR-003、004、017、020、021、024、025、038 |
+| 02 | [安全架構](svg/02-security-architecture.svg)（[PNG](png/02-security-architecture.png)） | 已實作；TLS 反向代理為規劃中；Secrets 為部分實作 | `backend/app/{security,mfa,deps,audit,db,config}.py`、`backend/app/routers/{auth,browser}.py`、`backend/migrations/versions/0002_rls_and_privileges.py`、`frontend/nginx.conf`、`frontend/security-headers.mjs`、`docker-compose.yml` | ADR-003、004、007、017、019、025、033；SELF_SECURITY_AUDIT；THREAT_MODEL |
 | 03 | [瀏覽器擴充功能架構](svg/03-browser-extension-architecture.svg)（[PNG](png/03-browser-extension-architecture.png)） | 已實作（含 SF-1～SF-6） | `extension/src/{background,popup,options,settings}.ts`、`extension/src/content/privacy.ts`、`extension/src/lib/{intel,apibase,url,text,page,agent}.ts`、`extension/build.mjs`、`backend/app/routers/browser.py` | ADR-024、025、040；BROWSER_EXTENSION；SECURITY_FINDINGS |
 | 04 | [隱私保護協同防禦](svg/04-privacy-preserving-collaborative-defense.svg)（[PNG](png/04-privacy-preserving-collaborative-defense.png)） | **實驗性・單機模擬** | `backend/app/federation/{sharing,coordinator,node}.py`、`backend/app/routers/federation.py`、`backend/app/risk.py`、`docker-compose.yml`（node-a/b/c） | ADR-012、013、021；THREAT_MODEL T17–T20 |
 | 05 | [資安風險管理生命週期](svg/05-security-risk-management-lifecycle.svg)（[PNG](png/05-security-risk-management-lifecycle.png)） | 已實作 | `backend/app/{findings_service,risk,correlation,remediation}.py`、`backend/app/routers/{findings,tasks}.py` | ADR-005、011、018、037、041 |
 | 06 | [威脅情資管線](svg/06-threat-intelligence-pipeline.svg)（[PNG](png/06-threat-intelligence-pipeline.png)） | 已實作；情資數位簽章為規劃中 | `backend/app/{intel_feeds,cli}.py`、`backend/migrations/versions/0011_intel_feeds.py`、`backend/app/routers/browser.py`（`intel_bundle`）、`extension/src/lib/intel.ts`、`extension/src/background.ts`（`syncIntel`）、`backend/app/analyzers/message_url.py` | ADR-038、039、040；BROWSER_EXTENSION §3；EVALUATION_PROTOCOL §4 |
 
 每個元件的程式位置也寫在 Archify JSON 的 `explanation` 欄位。
+
+## draw.io 正式圖（07–13，GOAL V2.1）
+
+給非程式背景讀者的七張圖。每個方塊都標示狀態：**已實作**（實線）、**實驗性**（橘色虛線）、**開發中（分支，未合併）**（藍色虛線）、**規劃中**（灰色點線）。規劃中的項目不畫成實線，也不代表已有的能力。在 draw.io 中把滑鼠停在方塊上，會顯示對應的程式位置。
+
+| # | 圖 | 可編輯原始檔 | 重點 |
+|---|---|---|---|
+| 07 | [系統架構](svg/07-system-architecture.svg)（[PNG](png/07-system-architecture.png)） | [drawio](drawio/07-system-architecture.drawio) | 使用者裝置、單機 Docker Compose、外部服務；Exposure Advisor 與 CyberVerity 的實際狀態 |
+| 08 | [資料流程](svg/08-data-flow.svg)（[PNG](png/08-data-flow.png)） | [drawio](drawio/08-data-flow.drawio) | 輸入 → 驗證與遮蔽 → 規則分析 → 發現事項 → 改善任務 → 改善驗證；AI 只產生說明 |
+| 09 | [安全架構與信任邊界](svg/09-security-trust-boundaries.svg)（[PNG](png/09-security-trust-boundaries.png)） | [drawio](drawio/09-security-trust-boundaries.drawio) | 四個信任邊界與每條跨邊界連線上的實際控制 |
+| 10 | [部署架構](svg/10-deployment.svg)（[PNG](png/10-deployment.png)） | [drawio](drawio/10-deployment.drawio) | Compose 網路、容器強化、CI 只驗證不部署 |
+| 11 | [AI 與證據管線](svg/11-ai-evidence-pipeline.svg)（[PNG](png/11-ai-evidence-pipeline.png)） | [drawio](drawio/11-ai-evidence-pipeline.drawio) | 已實作的說明層（ADR-010）與規劃中的 CyberVerity 分開畫 |
+| 12 | [資料集與評估管線](svg/12-dataset-evaluation.svg)（[PNG](png/12-dataset-evaluation.png)） | [drawio](drawio/12-dataset-evaluation.drawio) | 時間切分、保留集只用一次、凍結檢查；候選資料集未下載 |
+| 13 | [產品路線圖](svg/13-product-roadmap.svg)（[PNG](png/13-product-roadmap.png)） | [drawio](drawio/13-product-roadmap.drawio) | Phase 0–6 現況、阻礙與不做的事 |
+
+重建（需要 draw.io desktop；本次使用官方 GitHub release v32.8.0 Windows zip，已核對 SHA-256 與簽章）：
+
+```powershell
+python docs/diagrams/drawio/build_drawio.py "<path-to>\draw.io.exe"
+```
+
+`build_drawio.py` 是圖的事實來源：元件、狀態與程式位置都寫在裡面；只產生 `.drawio` 不給 draw.io 路徑時不匯出。直接在 draw.io 編輯 `.drawio` 也可以，但下次執行腳本會覆寫，請把修改同步回腳本。PNG 為 2 倍解析度；字形取自主機字型（Windows：Microsoft JhengHei）。
 
 ## 狀態標示
 
@@ -91,7 +113,7 @@ python -I docs/diagrams/tools/check-collisions.py ../cs-scratch/archify-out 12
 逐圖對照程式與文件確認的重點：
 
 - **01**：服務、網路、連接埠依 `docker-compose.yml`（只綁 127.0.0.1；worker 只接 `scan` internal 網路；node-a/b/c 在 `federation` 網路）。
-- **02**：CSP nonce 依 `frontend/src/proxy.ts`；RLS 以 `set_config('app.tenant_id', …)` 依 `backend/app/db.py`；節點 bearer token 依 `federation/coordinator.py`、`node.py`。TLS 在 compose 中不存在，所以標為規劃中。
+- **02**：CSP nonce 依 `frontend/nginx.conf`、`frontend/security-headers.mjs`；RLS 以 `set_config('app.tenant_id', …)` 依 `backend/app/db.py`；節點 bearer token 依 `federation/coordinator.py`、`node.py`。TLS 在 compose 中不存在，所以標為規劃中。
 - **03**：`TRUSTED_CONTEXTS` 依 `background.ts` 的 `setAccessLevel`；權限清單依 BROWSER_EXTENSION §2（ADR-040 修訂後，`declarativeNetRequest` 為必要權限但封鎖預設關閉）。
 - **04**：q = 2^61 − 1、`check_params` 依 `sharing.py`；UI 回合只限合成／示範租戶依 `routers/federation.py`。
 - **05**：狀態值 `todo`／`in_progress`／`fix_submitted`／`verified`／`verification_failed`／`risk_accepted`／`false_positive` 依 `remediation.py` 與 `routers/tasks.py`；回歸與到期依 `on_regression`、`expire_risk_acceptances`。

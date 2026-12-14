@@ -2,8 +2,8 @@
   "title": "01 系統架構 System Architecture",
   "subtitle": "使用者端、Docker Compose 單機部署的服務與資料流；聯防節點為同機模擬的研究原型",
   "status": "mixed",
-  "revision": "0f5b741",
-  "date": "2026-11-30",
+  "revision": "refactor/vite-frontend@b9cb870",
+  "date": "2026-12-14",
   "panels": [
     {
       "title": "閱讀重點",

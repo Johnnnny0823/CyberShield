@@ -32,6 +32,6 @@
     }
   ],
   "sources": "backend/app/security.py、deps.py、audit.py、db.py、routers/browser.py、frontend/security-headers.mjs、frontend/nginx.conf、docker-compose.yml、docs/SELF_SECURITY_AUDIT.md",
-  "revision": "0f5b741",
-  "date": "2026-11-30"
+  "revision": "refactor/vite-frontend@b9cb870",
+  "date": "2026-12-14"
 }
