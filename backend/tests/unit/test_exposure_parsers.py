@@ -59,11 +59,50 @@ def test_nmap_only_open_ports_in_scope():
 
 
 def test_nmap_coverage_respects_scanned_ports():
-    r = parse_nmap_xml(nmap(host("203.0.113.2", port(22, "ssh")), services="22,80"), SCOPE)
+    r = parse_nmap_xml(nmap(host("203.0.113.2", port(22, "ssh") + port(80, state="closed")), services="22,80"), SCOPE)
     cov = r.meta["coverage"]
-    assert covered(cov, "203.0.113.2:80/tcp")
+    assert covered(cov, "203.0.113.2:80/tcp")  # seen closed
     assert not covered(cov, "203.0.113.2:3389/tcp")  # port not scanned this time: absence proves nothing
     assert not covered(cov, "203.0.113.4:80/tcp")  # host not in this report
+
+
+def extraports(state: str, count: int, reason: str = "", ports: str = "") -> str:
+    r = f'<extrareasons reason="{reason}" count="{count}" proto="tcp" ports="{ports}"/>' if ports else ""
+    return f'<extraports state="{state}" count="{count}">{r}</extraports>'
+
+
+def test_nmap_only_closed_ports_prove_absence():
+    # Scanned but not listed, with no closed evidence: unknown (G1 of the 2026-12 benchmark).
+    cov = parse_nmap_xml(nmap(host("203.0.113.2", ""), services="22,80"), SCOPE).meta["coverage"]
+    assert not covered(cov, "203.0.113.2:80/tcp")
+    # -Pn on an offline host: "up" (user-set) with every port filtered, as nmap 7.99 writes it.
+    data = nmap(host("203.0.113.2", extraports("filtered", 1003, "no-response", "1-1000,3389,5000-5001")))
+    assert not covered(parse_nmap_xml(data, SCOPE).meta["coverage"], "203.0.113.2:3389/tcp")
+    # open -> filtered is not closed.
+    data = nmap(host("203.0.113.2", port(3389, state="filtered") + extraports("closed", 1002)))
+    cov = parse_nmap_xml(data, SCOPE).meta["coverage"]
+    assert not covered(cov, "203.0.113.2:3389/tcp") and covered(cov, "203.0.113.2:22/tcp")
+    # Recent nmap lists the closed ports per reason.
+    data = nmap(host("203.0.113.2", extraports("closed", 1003, "conn-refused", "1-1000,3389,5000-5001")))
+    assert covered(parse_nmap_xml(data, SCOPE).meta["coverage"], "203.0.113.2:3389/tcp")
+    # Older nmap: one count-only group must add up to the unlisted scanned ports, else nothing is proven.
+    data = nmap(host("203.0.113.2", port(80, "http") + extraports("closed", 1002)))
+    cov = parse_nmap_xml(data, SCOPE).meta["coverage"]
+    assert covered(cov, "203.0.113.2:3389/tcp") and not covered(cov, "203.0.113.2:80/tcp")
+    data = nmap(host("203.0.113.2", extraports("closed", 500)))
+    assert not covered(parse_nmap_xml(data, SCOPE).meta["coverage"], "203.0.113.2:3389/tcp")
+    # No scaninfo: the scanned set is unknown, so a count-only group proves nothing.
+    data = nmap(host("203.0.113.2", extraports("closed", 1003))).replace(
+        b'services="1-1000,3389,5000-5001"', b'services=""'
+    )
+    assert not covered(parse_nmap_xml(data, SCOPE).meta["coverage"], "203.0.113.2:3389/tcp")
+
+
+def test_vendor_url_with_ipv6_literal():
+    r = parse_vuln_table(
+        "弱點名稱,IP/URL,風險等級\nX,https://[2001:db8::11]/x,中\n".encode(), Scope("2001:db8::/64"), "廠商A"
+    )
+    assert len(r.findings) == 1 and r.meta["out_of_scope_count"] == 0
 
 
 def test_nmap_rejects_entities_and_non_nmap():

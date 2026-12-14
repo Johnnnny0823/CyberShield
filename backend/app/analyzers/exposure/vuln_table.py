@@ -91,7 +91,7 @@ def _columns(header: list[str]) -> dict[str, int]:
 
 def _host_from(cell: str) -> str:
     v = (cell or "").strip()
-    m = re.match(r"^[a-z][a-z0-9+.-]*://([^/:?#]+|\[[^\]]+\])", v, re.IGNORECASE)
+    m = re.match(r"^[a-z][a-z0-9+.-]*://(\[[^\]]+\]|[^/:?#]+)", v, re.IGNORECASE)
     if m:
         return m.group(1).strip("[]")
     return v.split("/")[0].strip()

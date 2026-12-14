@@ -1,7 +1,7 @@
 """ADR-045 pre-merge review: verdict states, reconciliation, evidence semantics, import safety."""
 
 from tests.integration.test_exposure_import import _authorized, _import
-from tests.unit.test_exposure_parsers import host, nmap, port
+from tests.unit.test_exposure_parsers import extraports, host, nmap, port
 
 VENDOR = "某資安廠商"
 
@@ -57,7 +57,9 @@ def test_nmap_cannot_close_or_conflict_with_vendor_cve(tenant_a):
     a = _authorized(c)
     v = _vt(c, a["id"], "弱點名稱,IP/URL,Portname,風險等級,CVE\nOpenSSH 弱點,203.0.113.2,22,高,CVE-2024-6387\n")
     _import(c, a["id"], nmap(host("203.0.113.2", port(22, "ssh")), services="1-65535"))
-    _import(c, a["id"], nmap(host("203.0.113.2", ""), services="1-65535"))  # port 22 now closed
+    _import(
+        c, a["id"], nmap(host("203.0.113.2", extraports("closed", 65535)), services="1-65535")
+    )  # port 22 now closed
     vf = c.get(f"/api/findings/{v.json()['findings'][0]['id']}").json()
     assert vf["status"] == "open" and vf["category"] == "vulnerability"
     rep = c.get(f"/api/assets/{a['id']}/exposure-report").json()

@@ -92,6 +92,13 @@ def covered(coverage: dict | None, location: str) -> bool:
     host, port = split_location(location)
     if host not in set(coverage.get("hosts") or []):
         return False
+    closed = coverage.get("closed")
+    if closed is not None:  # nmap: only a port the report saw closed counts (filtered / offline proves nothing)
+        num, _, proto = port.partition("/")
+        if not num.isdigit():
+            return False
+        n = int(num)
+        return any(lo <= n <= hi for lo, hi in (closed.get(host) or {}).get(proto or "tcp", []))
     ports = coverage.get("ports")
     if ports is None or not port:
         return True  # report does not restrict ports (e.g. a vendor list covering whole hosts)

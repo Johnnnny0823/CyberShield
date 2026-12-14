@@ -4,7 +4,7 @@ import re
 import xml.etree.ElementTree as ET
 
 from app.analyzers.base import AnalyzerResult, EvidenceDraft, FindingDraft
-from app.analyzers.exposure.scope import Scope, location_of, parse_port_ranges
+from app.analyzers.exposure.scope import Scope, location_of, parse_port_ranges, split_location
 from app.analyzers.exposure.services import classify
 
 TOOL = "nmap"
@@ -27,6 +27,55 @@ def _safe_root(data: bytes) -> ET.Element:
     return root
 
 
+def _minus(ranges: list[tuple[int, int]], drop: set[int]) -> list[tuple[int, int]]:
+    out = []
+    for lo, hi in ranges:
+        cur = lo
+        for n in sorted(x for x in drop if lo <= x <= hi):
+            if cur <= n - 1:
+                out.append((cur, n - 1))
+            cur = n + 1
+        if cur <= hi:
+            out.append((cur, hi))
+    return out
+
+
+def _closed_ports(h: ET.Element, scanned: dict[str, list[tuple[int, int]]]) -> dict[str, list[tuple[int, int]]]:
+    """Ports this report saw refuse a connection (state "closed").
+
+    Only a closed port shows the service is gone. "filtered" / no-response can be a dropped probe, a firewall, or a
+    host that is offline: with -Pn nmap reports every target as up (reason "user-set") and every port as filtered.
+    """
+    closed: dict[str, list[tuple[int, int]]] = {}
+    listed: dict[str, set[int]] = {}
+    for p in h.findall("ports/port"):
+        proto = (p.get("protocol") or "tcp").lower()
+        try:
+            n = int(p.get("portid", ""))
+        except ValueError:
+            continue
+        listed.setdefault(proto, set()).add(n)
+        st = p.find("state")
+        if st is not None and st.get("state") == "closed":
+            closed.setdefault(proto, []).append((n, n))
+    groups = h.findall("ports/extraports")
+    for g in groups:
+        if g.get("state") != "closed":
+            continue
+        reasons = [r for r in g.findall("extrareasons") if r.get("ports")]
+        if reasons:  # recent nmap lists the ports behind each reason
+            for r in reasons:
+                proto = (r.get("proto") or "tcp").lower()
+                closed.setdefault(proto, []).extend(parse_port_ranges(r.get("ports", "")))
+        elif len(groups) == 1 and len(scanned) == 1:
+            # Older output gives only a count: it covers every scanned port not listed one by one, if the numbers agree.
+            proto, ranges = next(iter(scanned.items()))
+            rest = _minus(ranges, listed.get(proto, set()))
+            if (g.get("count") or "").isdigit() and int(g.get("count")) == sum(hi - lo + 1 for lo, hi in rest):
+                closed.setdefault(proto, []).extend(rest)
+    return closed
+
+
 def parse_nmap_xml(data: bytes, scope: Scope) -> AnalyzerResult:
     root = _safe_root(data)
     version = (root.get("version") or "unknown")[:40]
@@ -38,6 +87,7 @@ def parse_nmap_xml(data: bytes, scope: Scope) -> AnalyzerResult:
 
     findings: list[FindingDraft] = []
     covered_hosts: list[str] = []
+    closed_by_host: dict[str, dict[str, list[tuple[int, int]]]] = {}
     out_of_scope: list[str] = []
     hosts = root.findall("host")
     if len(hosts) > MAX_HOSTS:
@@ -57,6 +107,7 @@ def parse_nmap_xml(data: bytes, scope: Scope) -> AnalyzerResult:
             out_of_scope.append(host)
             continue
         covered_hosts.append(location_of(host))
+        closed_by_host[split_location(location_of(host))[0]] = _closed_ports(h, ports)
         label_name = f"（{shown[0]}）" if shown else ""
         for p in h.findall("ports/port")[:MAX_PORTS_PER_HOST]:
             state = p.find("state")
@@ -106,6 +157,7 @@ def parse_nmap_xml(data: bytes, scope: Scope) -> AnalyzerResult:
         limitations=[
             "結果來自匯入的 nmap 報告；系統沒有執行掃描，正確性取決於掃描的時間、位置與參數。",
             "只列出報告中狀態為 open 的連接埠；filtered／closed 不列為發現事項。",
+            "只有複掃時明確回報為 closed 的連接埠，才會讓先前開放的項目標記為已驗證修補；filtered（無回應）不算。",
             "「有服務回應」不等於「有漏洞」。嚴重度是依服務類型的預設排序，請確認實際用途。",
             "nmap 的服務曝險證據不能證明特定弱點（CVE）已修補或仍存在。",
             "報告未涵蓋的主機或連接埠，不能據此判斷已關閉。",
@@ -115,7 +167,8 @@ def parse_nmap_xml(data: bytes, scope: Scope) -> AnalyzerResult:
             "format": "nmap_xml",
             "scan_started": started,
             "scan_start_epoch": int(root.get("start")) if (root.get("start") or "").isdigit() else None,
-            "coverage": {"hosts": covered_hosts, "ports": ports or None},
+            # "closed": per host, the ports seen closed; only those prove a previously open port is fixed.
+            "coverage": {"hosts": covered_hosts, "ports": ports or None, "closed": closed_by_host},
             "out_of_scope_count": len(out_of_scope),  # count only: third-party addresses are not kept
             "result_count": len(findings),
         },

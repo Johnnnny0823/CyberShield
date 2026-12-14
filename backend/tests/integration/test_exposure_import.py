@@ -2,7 +2,7 @@
 
 from tests.conftest import login
 from tests.integration.test_analysis_flow import _asset
-from tests.unit.test_exposure_parsers import TW_TABLE, host, nmap, port
+from tests.unit.test_exposure_parsers import TW_TABLE, extraports, host, nmap, port
 
 SCOPE_TEXT = "203.0.113.0/29、erp.example.test"
 
@@ -58,8 +58,12 @@ def test_reimport_verifies_fix_only_where_covered(tenant_a):
     assert c.get(f"/api/findings/{rdp}").json()["status"] == "open"
     assert c.get(f"/api/findings/{rdp}/task").json()["status"] == "fix_submitted"
 
-    # full rescan: RDP gone, 8080 still there
-    _import(c, a["id"], nmap(host("203.0.113.2", port(8080, "http-proxy")), services="1-65535"))
+    # full rescan: RDP gone (refused, as nmap reports the unlisted ports), 8080 still there
+    _import(
+        c,
+        a["id"],
+        nmap(host("203.0.113.2", port(8080, "http-proxy") + extraports("closed", 65534)), services="1-65535"),
+    )
     assert c.get(f"/api/findings/{rdp}").json()["status"] == "remediated"
     assert c.get(f"/api/findings/{rdp}/task").json()["status"] == "verified"
     assert c.get(f"/api/findings/{web}").json()["status"] == "open"
@@ -138,7 +142,11 @@ def test_before_after_report_with_vendor_list(tenant_a, admin_engine):
     c.post(f"/api/tasks/{nas_t['id']}/false-positive", json={"reason": "5000 埠是內部測試網頁，非 NAS 管理介面"})
 
     after = nmap(
-        host("203.0.113.2", port(3389, "ms-wbt-server") + port(22, "ssh") + port(23, "telnet")) + host("10.0.0.5", ""),
+        host(
+            "203.0.113.2",
+            port(3389, "ms-wbt-server") + port(22, "ssh") + port(23, "telnet") + extraports("closed", 65532),
+        )
+        + host("10.0.0.5", ""),
         services="1-65535",
     )
     _import(c, a["id"], after)
@@ -182,7 +190,7 @@ def test_report_compares_each_source_with_its_own_previous_report(tenant_a):
     a = _authorized(c)
     _import(c, a["id"], nmap(host("203.0.113.2", port(3389, "ms-wbt-server")), services="1-65535"))
     _import(c, a["id"], TW_TABLE.encode(), fmt="vuln_table", source_tool="某資安廠商")
-    _import(c, a["id"], nmap(host("203.0.113.2", port(23, "telnet")), services="1-65535"))
+    _import(c, a["id"], nmap(host("203.0.113.2", port(23, "telnet") + extraports("closed", 65534)), services="1-65535"))
     retest = "弱點名稱,IP/URL,Portname,風險等級\nTLS 1.0 啟用,203.0.113.2,443,低\n"
     _import(c, a["id"], retest.encode(), fmt="vuln_table", source_tool="某資安廠商", covered_hosts="erp.example.test")
     rep = c.get(f"/api/assets/{a['id']}/exposure-report").json()
