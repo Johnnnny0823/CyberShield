@@ -46,7 +46,8 @@ def test_nmap_import_drops_out_of_scope_hosts_and_audits(tenant_a):
 def test_reimport_verifies_fix_only_where_covered(tenant_a):
     c = tenant_a["client"]
     a = _authorized(c)
-    before = nmap(host("203.0.113.2", port(3389, "ms-wbt-server") + port(8080, "http-proxy")))
+    # every report carries nmap's scan start time: closed ports only count when the order is known (V3.1 IR-03)
+    before = nmap(host("203.0.113.2", port(3389, "ms-wbt-server") + port(8080, "http-proxy")), start=2000000000)
     fs = {f["rule_id"]: f["id"] for f in _import(c, a["id"], before).json()["findings"]}
     rdp, web = fs["EXPOSED-RDP"], fs["EXPOSED-HTTP"]
     t = c.post(f"/api/findings/{rdp}/task", json={}).json()
@@ -54,7 +55,7 @@ def test_reimport_verifies_fix_only_where_covered(tenant_a):
     c.post(f"/api/tasks/{t['id']}/submit", json={"note": "關閉 RDP 轉送，改用 VPN"})
 
     # a narrower scan (only 22,80) must not "verify" anything it did not look at
-    _import(c, a["id"], nmap(host("203.0.113.2", ""), services="22,80"))
+    _import(c, a["id"], nmap(host("203.0.113.2", ""), services="22,80", start=2000000100))
     assert c.get(f"/api/findings/{rdp}").json()["status"] == "open"
     assert c.get(f"/api/findings/{rdp}/task").json()["status"] == "fix_submitted"
 
@@ -62,7 +63,11 @@ def test_reimport_verifies_fix_only_where_covered(tenant_a):
     _import(
         c,
         a["id"],
-        nmap(host("203.0.113.2", port(8080, "http-proxy") + extraports("closed", 65534)), services="1-65535"),
+        nmap(
+            host("203.0.113.2", port(8080, "http-proxy") + extraports("closed", 65534)),
+            services="1-65535",
+            start=2000000200,
+        ),
     )
     assert c.get(f"/api/findings/{rdp}").json()["status"] == "remediated"
     assert c.get(f"/api/findings/{rdp}/task").json()["status"] == "verified"
@@ -71,7 +76,8 @@ def test_reimport_verifies_fix_only_where_covered(tenant_a):
     assert any("回報此連接埠為 closed" in e["excerpt"] for e in ev)
 
     # RDP reappears later: the same finding reopens, no duplicate
-    r = _import(c, a["id"], nmap(host("203.0.113.2", port(3389, "ms-wbt-server")), services="1-65535")).json()
+    again = nmap(host("203.0.113.2", port(3389, "ms-wbt-server")), services="1-65535", start=2000000300)
+    r = _import(c, a["id"], again).json()
     assert [f["id"] for f in r["findings"]] == [rdp]
     assert c.get(f"/api/findings/{rdp}").json()["status"] == "open"
 
@@ -125,7 +131,8 @@ def test_before_after_report_with_vendor_list(tenant_a, admin_engine):
     a = _authorized(c, scope="203.0.113.0/29 10.0.0.0/24")
     before = nmap(
         host("203.0.113.2", port(3389, "ms-wbt-server") + port(445, "microsoft-ds") + port(22, "ssh"))
-        + host("10.0.0.5", port(5000))
+        + host("10.0.0.5", port(5000)),
+        start=2000000000,
     )
     fs = {f["rule_id"]: f["id"] for f in _import(c, a["id"], before).json()["findings"]}
     rdp_t = c.post(
@@ -148,6 +155,7 @@ def test_before_after_report_with_vendor_list(tenant_a, admin_engine):
         )
         + host("10.0.0.5", ""),
         services="1-65535",
+        start=2000000100,
     )
     _import(c, a["id"], after)
     r = c.get(f"/api/assets/{a['id']}/exposure-report")
@@ -188,9 +196,12 @@ def test_exposure_finding_playbook_cites_official_text(tenant_a):
 def test_report_compares_each_source_with_its_own_previous_report(tenant_a):
     c = tenant_a["client"]
     a = _authorized(c)
-    _import(c, a["id"], nmap(host("203.0.113.2", port(3389, "ms-wbt-server")), services="1-65535"))
+    _import(c, a["id"], nmap(host("203.0.113.2", port(3389, "ms-wbt-server")), services="1-65535", start=2000000000))
     _import(c, a["id"], TW_TABLE.encode(), fmt="vuln_table", source_tool="某資安廠商")
-    _import(c, a["id"], nmap(host("203.0.113.2", port(23, "telnet") + extraports("closed", 65534)), services="1-65535"))
+    later = nmap(
+        host("203.0.113.2", port(23, "telnet") + extraports("closed", 65534)), services="1-65535", start=2000000100
+    )
+    _import(c, a["id"], later)
     retest = "弱點名稱,IP/URL,Portname,風險等級\nTLS 1.0 啟用,203.0.113.2,443,低\n"
     _import(c, a["id"], retest.encode(), fmt="vuln_table", source_tool="某資安廠商", covered_hosts="erp.example.test")
     rep = c.get(f"/api/assets/{a['id']}/exposure-report").json()

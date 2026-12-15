@@ -9,7 +9,7 @@ from app.analyzers import mcp_audit as _mcp
 from app.analyzers import skill_audit as _skill
 from app.analyzers.base import AnalyzerResult, FindingDraft, overall_level
 from app.analyzers.exposure.reconcile import Item, reconcile
-from app.analyzers.exposure.scope import covered
+from app.analyzers.exposure.scope import closed_port_observed, host_covered
 from app.intel import get_intel
 from app.models import Analysis, Asset, Evidence, Finding, GraphEdge, Indicator, now
 from app.remediation import on_regression, on_rescan_absent, on_rescan_present
@@ -18,6 +18,8 @@ from app.security import excerpt as make_excerpt
 from app.security import redact, sha256_hex
 
 BUILTIN_TOOL = {"skill_audit": _skill.TOOL, "mcp_audit": _mcp.TOOL}
+# Evidence type each exposure report format produces (ADR-045, V3.1 IR-01).
+EXPOSURE_EVIDENCE = {"nmap_xml": "exposure_scan", "vuln_table": "vuln_report"}
 
 
 def fingerprint(tenant_id, module: str, d: FindingDraft, asset_id) -> str:
@@ -266,15 +268,19 @@ def persist(
             ):
                 continue
             if module == "exposure":
-                if fp in held or not any(
-                    covered(result.meta.get("coverage"), e.location)
-                    for e in f.evidence
-                    if e.source_type in ("exposure_scan", "vuln_report")
-                ):
-                    continue  # absence outside the new report's coverage, or of a possibly re-keyed item, proves nothing
-                if not any(e.source_type == "exposure_scan" for e in f.evidence):
-                    _absent_unconfirmed(db, tenant_id, analysis, f, fp, tools, data_origin)
-                    continue
+                # V3.1 IR-01: only evidence of the SAME format as the new report is compared, never by name alone.
+                # nmap XML -> an open port is fixed only where this report saw it closed; a vendor list -> "pending".
+                cov = result.meta.get("coverage")
+                kind = EXPOSURE_EVIDENCE.get(result.meta.get("format"))
+                evs = [e for e in f.evidence if e.source_type in EXPOSURE_EVIDENCE.values()]
+                if fp in held or not kind or not evs or any(e.source_type != kind for e in evs):
+                    continue  # a possibly re-keyed item, or evidence of another format: proves nothing
+                if kind == "vuln_report":
+                    if any(host_covered(cov, e.location) for e in evs):
+                        _absent_unconfirmed(db, tenant_id, analysis, f, fp, tools, data_origin)
+                    continue  # absence outside the list's coverage proves nothing
+                if not any(closed_port_observed(cov, e.location) for e in evs):
+                    continue  # not seen closed (filtered, no response, offline, not scanned): unknown
             f.status = "remediated"
             f.evidence.append(
                 Evidence(
@@ -292,7 +298,9 @@ def persist(
                         else f"重新掃描未再偵測到此項（工具：{', '.join(sorted(tools))} 本次正常執行）"
                     ),
                     detail=(
-                        "只代表該次掃描時此服務不再對外開放；不能證明底層弱點已修補或主機整體安全。建議人工確認修補內容。"
+                        f"只代表該次掃描（掃描時間：{result.meta.get('scan_started') or '未記錄'}；掃描位置：報告未記錄）"
+                        "時此連接埠拒絕連線；不能證明底層弱點已修補、主機整體安全，或從其他網路位置也無法連線。"
+                        "建議人工確認修補內容。"
                         if module == "exposure"
                         else "依重新掃描自動標記為已修補；建議人工確認修補內容。"
                     ),
@@ -300,7 +308,7 @@ def persist(
                 )
             )
             add_edge(db, tenant_id, "analysis", analysis.id, "finding", f.id, "verified_absent", "fact")
-            on_rescan_absent(db, f, analysis.id)
+            on_rescan_absent(db, f, analysis.id, closed_port=module == "exposure")
     db.flush()
     from app.correlation import correlate  # local import: correlation depends on this module
 

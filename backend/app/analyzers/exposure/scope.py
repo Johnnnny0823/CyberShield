@@ -87,21 +87,39 @@ def parse_port_ranges(spec: str) -> list[tuple[int, int]]:
     return out
 
 
-def covered(coverage: dict | None, location: str) -> bool:
-    """True when the report described by `coverage` examined `location` (see module docstring)."""
+def _host_listed(coverage: dict, host: str) -> bool:
+    # hosts are stored as locations ("[2001:db8::1]" for IPv6); compare bare addresses on both sides
+    return host in {split_location(h)[0] for h in coverage.get("hosts") or []}
+
+
+def closed_port_observed(coverage: dict | None, location: str) -> bool:
+    """nmap only (V3.1 IR-01): True when THIS report saw the port at `location` refuse a connection ("closed").
+
+    Requires the report's own per-host closed-port record. Host coverage, an unlisted item, a tool name or a vendor
+    list never count. filtered / no response / host offline prove nothing.
+    """
+    if not coverage or not isinstance(coverage.get("closed"), dict):
+        return False
+    host, port = split_location(location)
+    if not _host_listed(coverage, host):
+        return False
+    num, _, proto = port.partition("/")
+    if not num.isdigit():
+        return False
+    n = int(num)
+    return any(lo <= n <= hi for lo, hi in (coverage["closed"].get(host) or {}).get(proto or "tcp", []))
+
+
+def host_covered(coverage: dict | None, location: str) -> bool:
+    """Vendor lists: True when the report declares it examined this host (and port, if it restricts ports).
+
+    Only ever used to move an item to "pending" (a person confirms); never to mark anything fixed.
+    """
     if not coverage:
         return False
     host, port = split_location(location)
-    # hosts are stored as locations ("[2001:db8::1]" for IPv6); compare bare addresses on both sides
-    if host not in {split_location(h)[0] for h in coverage.get("hosts") or []}:
+    if not _host_listed(coverage, host):
         return False
-    closed = coverage.get("closed")
-    if closed is not None:  # nmap: only a port the report saw closed counts (filtered / offline proves nothing)
-        num, _, proto = port.partition("/")
-        if not num.isdigit():
-            return False
-        n = int(num)
-        return any(lo <= n <= hi for lo, hi in (closed.get(host) or {}).get(proto or "tcp", []))
     ports = coverage.get("ports")
     if ports is None or not port:
         return True  # report does not restrict ports (e.g. a vendor list covering whole hosts)
@@ -111,3 +129,10 @@ def covered(coverage: dict | None, location: str) -> bool:
     except ValueError:
         return False
     return any(lo <= n <= hi for lo, hi in ports.get(proto or "tcp", []))
+
+
+def covered(coverage: dict | None, location: str) -> bool:
+    """The report's own semantics: nmap reports (with a closed record) prove only closed ports; lists cover hosts."""
+    if coverage and "closed" in coverage:
+        return closed_port_observed(coverage, location)
+    return host_covered(coverage, location)

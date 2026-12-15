@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app import audit
+from app.analyzers.exposure.scope import closed_port_observed
 from app.db import get_db
 from app.deps import Ctx, require_role
 from app.models import Analysis, Finding, GraphEdge, RemediationTask, Tenant, now
@@ -54,6 +55,7 @@ STATE_ZH = {
     "still_open": "未修補",
     "new": "本次新發現",
     "undetermined": "無法判定",
+    "manually_confirmed": "人工確認處置（未經掃描驗證）",
     "false_positive": "誤判",
     "accepted_risk": "接受風險",
 }
@@ -62,6 +64,31 @@ STATE_ZH = {
 def _source_of(f: Finding) -> str:
     ev = next((e for e in f.evidence if e.source_type in ("exposure_scan", "vuln_report")), None)
     return ev.tool if ev else "unknown"
+
+
+_FORMAT_OF = {"exposure_scan": "nmap_xml", "vuln_report": "vuln_table"}
+
+
+def _source_key(f: Finding) -> str:
+    """Report format + tool/vendor name (V3.1 IR-01): a vendor list never shares a source with an nmap scan."""
+    ev = next((e for e in f.evidence if e.source_type in _FORMAT_OF), None)
+    return f"{_FORMAT_OF[ev.source_type]}:{ev.tool}" if ev else "unknown"
+
+
+def _run_key(a: Analysis) -> str:
+    tools = ",".join(sorted(((a.summary or {}).get("tool_status") or {}).keys())) or "unknown"
+    return f"{(a.input_meta or {}).get('format') or 'unknown'}:{tools}"
+
+
+def _closure(f: Finding, t: RemediationTask | None) -> str | None:
+    """What a "remediated" status rests on (V3.1 IR-02): scan | second_person | self_attested | None (insufficient)."""
+    if any(e.source_type == "rescan" for e in f.evidence) and any(e.source_type == "exposure_scan" for e in f.evidence):
+        return "scan"  # an nmap report saw the port closed (vendor-list items are never closed by a rescan)
+    if t is not None and t.status == "verified" and t.verified_by is not None:
+        return "self_attested" if t.self_attested else "second_person"
+    if any(e.source_type == "manual" for e in f.evidence):
+        return "second_person"
+    return None
 
 
 def _location_of(f: Finding) -> str:
@@ -156,8 +183,7 @@ def exposure_report(
     # retest list answer different questions, and the most recent import alone would hide the other's changes.
     by_source: dict[str, list[Analysis]] = {}
     for a in imports:
-        key = ",".join(sorted(((a.summary or {}).get("tool_status") or {}).keys())) or "unknown"
-        by_source.setdefault(key, []).append(a)
+        by_source.setdefault(_run_key(a), []).append(a)
     findings = db.scalars(
         select(Finding)
         .options(selectinload(Finding.evidence))
@@ -189,11 +215,25 @@ def exposure_report(
             return "false_positive", ""
         if f.status == "accepted_risk":
             return "accepted_risk", ""
-        src = _source_of(f)
+        src = _source_key(f)
         runs = by_source.get(src, [])
         rel = latest_rel.get(src, {}).get(str(f.id), set())
+        latest_meta = (runs[0].input_meta or {}) if runs else {}
         if f.status == "remediated":
-            return "verified_fixed", "verified_absent" if "verified_absent" in rel else "earlier"
+            basis = _closure(f, tasks.get(f.id))
+            if basis == "second_person":
+                return "manually_confirmed", "由另一位管理者人工確認處置；未經掃描驗證"
+            if basis == "self_attested":
+                return "manually_confirmed", "單人企業冷卻期後由本人自我確認；未經獨立驗證，也未經掃描驗證"
+            if basis is None:
+                return "undetermined", "標記為已處置，但沒有掃描觀測或人工確認紀錄（證據不足）"
+            if "verified_absent" in rel or closed_port_observed(latest_meta.get("coverage"), _location_of(f)):
+                return "verified_fixed", "verified_absent" if "verified_absent" in rel else "earlier"
+            # V3.1 IR-03: an earlier closed observation is history; the latest report of the source did not see it
+            return (
+                "undetermined",
+                "曾有較早的 nmap 報告回報此連接埠為 closed；最新的同來源報告沒有回報 closed，目前狀態無法判定",
+            )
         if any(e.source_type == "reconcile" for e in f.evidence) and f.status == "needs_confirmation":
             return "pending", "可能與既有項目相同，待人工對應"
         if "reconcile_pending" in rel:
@@ -205,6 +245,8 @@ def exposure_report(
         if "produced" in rel:
             return ("new", "") if len(runs) > 1 else ("not_retested", "此來源只有一份報告")
         if len(runs) > 1:
+            if latest_meta.get("closed_withheld") and any(e.source_type == "exposure_scan" for e in f.evidence):
+                return "undetermined", latest_meta["closed_withheld"]
             if any(e.source_type == "exposure_scan" for e in f.evidence):
                 return "undetermined", "同來源較新的 nmap 報告沒有回報此連接埠為 closed（未掃描、被過濾或主機無回應）"
             return "undetermined", "同來源較新的報告沒有涵蓋此主機"
@@ -216,15 +258,16 @@ def exposure_report(
     for f in findings:
         groups.setdefault((f.rule_id, _location_of(f)), []).append(f)
     for members in groups.values():
-        if len({_source_of(f) for f in members}) < 2:
+        if len({_source_key(f) for f in members}) < 2:
             continue
         kinds = {states[f.id][0] for f in members}
-        if kinds & {"still_open", "new"} and kinds & {"verified_fixed", "pending"}:
+        if kinds & {"still_open", "new"} and kinds & {"verified_fixed", "pending", "manually_confirmed"}:
             for f in members:
                 states[f.id] = ("conflict", "不同來源對同一檢查項目的結論不一致")
 
     rank = sorted(findings, key=lambda f: f.rank_key or "", reverse=True)
-    order = ["new", "still_open", "conflict", "pending", "undetermined", "not_retested", "verified_fixed"]
+    order = ["new", "still_open", "conflict", "pending", "undetermined", "not_retested"]
+    order += ["manually_confirmed", "verified_fixed"]
     order += ["false_positive", "accepted_risk"]
     sections: dict[str, list[dict]] = {k: [] for k in order}
     for f in rank:
@@ -272,6 +315,9 @@ def exposure_report(
             "「已驗證修補」只用於 nmap 服務曝險：較新的 nmap 報告明確回報該連接埠為 closed（連線被拒絕）。"
             "filtered、無回應、主機離線或未掃描都不算；這只代表該次觀測時服務不再開放，不代表底層弱點已修補或主機整體安全。",
             "弱點清單未再列出的項目列為「待確認」：無法得知該檢查項目在複測時確實執行，需人工確認。",
+            "「人工確認處置」是管理者的確認紀錄（另一位管理者，或單人企業冷卻期後的自我確認），不是掃描觀測，與「已驗證修補」分開列出。",
+            "nmap 報告沒有記錄掃描位置；缺少掃描時間、先後順序無法確認或掃描未正常完成時，不會自動判定修補。"
+            "較早的 closed 結果若未在最新同來源報告中再次出現，列為「無法判定」。",
             "nmap 的服務曝險證據不能證明特定弱點（CVE）已修補或仍存在；不同來源只有在同一檢查項目、同一位置時才比對衝突。",
             "報告未涵蓋的主機與連接埠，狀態不明。",
             (

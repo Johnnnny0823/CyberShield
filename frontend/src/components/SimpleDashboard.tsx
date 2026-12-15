@@ -22,7 +22,13 @@ interface Simple {
   active_total: number;
   high_total: number;
   groups: Group[];
-  tasks: { verified: number; waiting_verification: number; in_progress: number };
+  tasks: {
+    verified: number;
+    verified_by_scan: number;
+    confirmed_by_person: number;
+    waiting_verification: number;
+    in_progress: number;
+  };
 }
 
 /** Simple mode: what are the risks, why they matter, what to do, how to confirm — in plain Traditional Chinese. */
@@ -70,7 +76,8 @@ export default function SimpleDashboard() {
         <div className="summary-chips">
           <span className="badge neutral">改善中 {data.tasks.in_progress}</span>
           <span className="badge warn">等待驗證 {data.tasks.waiting_verification}</span>
-          <span className="badge ok">已驗證改善 {data.tasks.verified}</span>
+          <span className="badge ok">掃描驗證 {data.tasks.verified_by_scan}</span>
+          <span className="badge neutral">人工確認（未經掃描驗證） {data.tasks.confirmed_by_person}</span>
           <Link href="/tasks" className="hint">
             查看改善任務 →
           </Link>

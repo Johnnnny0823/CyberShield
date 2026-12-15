@@ -15,12 +15,14 @@ from app.db import get_db
 from app.deps import Ctx, current_ctx, require_role, writer
 from app.models import Finding, Membership, RemediationTask, User, now
 from app.remediation import (
+    BASIS_ZH,
     CLOSED_STATES,
     attestation_evidence,
     default_steps,
     expire_risk_acceptances,
     method_for,
     priority_for,
+    verification_basis,
 )
 from app.routers.findings import get_finding
 
@@ -89,6 +91,8 @@ def task_dict(db: Session, t: RemediationTask, f: Finding | None = None) -> dict
         "risk_until": t.risk_until.isoformat() if t.risk_until else None,
         "risk_expiring_soon": bool(t.status == "risk_accepted" and t.risk_until and (t.risk_until - today).days <= 14),
         "self_attested": bool(t.self_attested),
+        "verification_basis": verification_basis(t),
+        "verification_basis_zh": BASIS_ZH.get(verification_basis(t) or "", None),
         "created_at": t.created_at.isoformat(),
         "updated_at": t.updated_at.isoformat(),
     }

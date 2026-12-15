@@ -170,3 +170,29 @@ def test_ipv6_coverage_uses_bare_address_and_closed_ports():
     assert covered(cov, location_of("2001:db8::5", "22/tcp"))
     cov = parse_nmap_xml(nmap(v6.format(port(22, state="filtered")), services="22"), scope).meta["coverage"]
     assert not covered(cov, location_of("2001:db8::5", "22/tcp"))
+
+
+def test_ir01_vendor_coverage_never_proves_a_closed_port():
+    from app.analyzers.exposure.scope import closed_port_observed, host_covered
+
+    vendor = parse_vuln_table(TW_TABLE.encode(), SCOPE, "nmap").meta["coverage"]
+    assert host_covered(vendor, "203.0.113.2:3389/tcp")  # the list covers the host ...
+    assert not closed_port_observed(vendor, "203.0.113.2:3389/tcp")  # ... but says nothing about a closed port
+    scan = parse_nmap_xml(nmap(host("203.0.113.2", port(3389, state="closed"))), SCOPE).meta["coverage"]
+    assert closed_port_observed(scan, "203.0.113.2:3389/tcp")
+
+
+def test_ir03_incomplete_run_and_duplicate_hosts_prove_nothing_closed():
+    from app.analyzers.exposure.scope import closed_port_observed
+
+    closed = host("203.0.113.2", port(3389, state="closed"))
+    err = nmap(closed).replace(b"</nmaprun>", b'<runstats><finished exit="error"/></runstats></nmaprun>')
+    r = parse_nmap_xml(err, SCOPE)
+    assert r.meta["run_complete"] is False
+    assert not closed_port_observed(r.meta["coverage"], "203.0.113.2:3389/tcp")
+    ok = nmap(closed).replace(b"</nmaprun>", b'<runstats><finished exit="success"/></runstats></nmaprun>')
+    assert closed_port_observed(parse_nmap_xml(ok, SCOPE).meta["coverage"], "203.0.113.2:3389/tcp")
+    twice = nmap(closed + host("203.0.113.2", port(3389, state="filtered")))
+    r = parse_nmap_xml(twice, SCOPE)
+    assert not closed_port_observed(r.meta["coverage"], "203.0.113.2:3389/tcp")
+    assert any("出現多次" in x for x in r.limitations)

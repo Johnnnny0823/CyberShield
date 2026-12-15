@@ -14,10 +14,12 @@ def _v6(addr: str, ports: str) -> str:
 def test_filtered_rescan_is_undetermined_with_reason(tenant_a):
     c = tenant_a["client"]
     a = _authorized(c)
-    rdp = _import(c, a["id"], nmap(host("203.0.113.2", port(3389, "ms-wbt-server")))).json()["findings"][0]["id"]
+    first = nmap(host("203.0.113.2", port(3389, "ms-wbt-server")), start=2000000000)
+    rdp = _import(c, a["id"], first).json()["findings"][0]["id"]
     assert c.post(f"/api/findings/{rdp}/task", json={}).status_code in (200, 201)
     # -Pn against an offline host: "up", every port filtered. Must not verify anything.
-    _import(c, a["id"], nmap(host("203.0.113.2", extraports("filtered", 1003, "no-response", "1-1000,3389,5000-5001"))))
+    offline = host("203.0.113.2", extraports("filtered", 1003, "no-response", "1-1000,3389,5000-5001"))
+    _import(c, a["id"], nmap(offline, start=2000000100))
     assert c.get(f"/api/findings/{rdp}").json()["status"] == "open"
     rep = c.get(f"/api/assets/{a['id']}/exposure-report").json()
     item = next(i for i in rep["sections"]["undetermined"] if i["id"] == rdp)
@@ -31,7 +33,7 @@ def test_filtered_rescan_is_undetermined_with_reason(tenant_a):
 def test_ipv6_exposure_can_be_verified_only_when_closed(tenant_a):
     c = tenant_a["client"]
     a = _authorized(c, scope="公司 IPv6 網段 2001:db8:10::/64")
-    first = _import(c, a["id"], nmap(_v6("2001:db8:10::5", port(22, "ssh")), services="22"))
+    first = _import(c, a["id"], nmap(_v6("2001:db8:10::5", port(22, "ssh")), services="22", start=1999999900))
     assert first.status_code == 201, first.text
     fid = first.json()["findings"][0]["id"]
     _import(c, a["id"], nmap(_v6("2001:db8:10::5", port(22, state="filtered")), services="22", start=2000000000))

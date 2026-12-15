@@ -68,6 +68,7 @@ type SectionKey =
   | "pending"
   | "undetermined"
   | "not_retested"
+  | "manually_confirmed"
   | "verified_fixed"
   | "false_positive"
   | "accepted_risk";
@@ -78,8 +79,10 @@ const SECTION_HINT: Record<SectionKey, string> = {
   conflict: "不同來源對同一檢查項目、同一位置的結論不一致，請對照證據確認。",
   pending: "清單未再列出、或欄位改變而無法確定是否為同一項；需人工確認，系統不會自動結案。",
   undetermined:
-    "同一來源較新的報告沒有足夠證據：nmap 未回報此連接埠為 closed（未掃描、被過濾或主機無回應），或廠商清單沒有涵蓋此主機。缺少證據不代表已修補。",
+    "證據不足以下結論：nmap 未回報此連接埠為 closed（未掃描、被過濾或主機無回應）、報告缺少掃描時間或先後順序無法確認、掃描未正常完成、較早的 closed 未在最新報告再次出現，或廠商清單沒有涵蓋此主機。缺少證據不代表已修補。",
   not_retested: "此來源只有一份報告，尚未複測。",
+  manually_confirmed:
+    "管理者確認已處置（另一位管理者，或單人企業冷卻期後的自我確認）。這是人工確認紀錄，不是掃描觀測，不能等同「已驗證修補」。",
   verified_fixed:
     "只限 nmap 服務曝險：較新的 nmap 報告明確回報該連接埠為 closed（連線被拒絕）。這只代表當次觀測時服務不再開放，不代表底層弱點已修補或主機整體安全。",
   false_positive: "",
@@ -92,6 +95,7 @@ const ORDER: SectionKey[] = [
   "pending",
   "undetermined",
   "not_retested",
+  "manually_confirmed",
   "verified_fixed",
 ];
 

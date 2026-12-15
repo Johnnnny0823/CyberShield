@@ -89,6 +89,7 @@ def parse_nmap_xml(data: bytes, scope: Scope) -> AnalyzerResult:
     covered_hosts: list[str] = []
     closed_by_host: dict[str, dict[str, list[tuple[int, int]]]] = {}
     out_of_scope: list[str] = []
+    duplicates: set[str] = set()
     hosts = root.findall("host")
     if len(hosts) > MAX_HOSTS:
         raise ValueError(f"主機數超過上限 {MAX_HOSTS}")
@@ -106,8 +107,14 @@ def parse_nmap_xml(data: bytes, scope: Scope) -> AnalyzerResult:
         if not any(scope.contains(x) for x in addrs + names):
             out_of_scope.append(host)
             continue
-        covered_hosts.append(location_of(host))
-        closed_by_host[split_location(location_of(host))[0]] = _closed_ports(h, ports)
+        bare = split_location(location_of(host))[0]
+        if bare in closed_by_host:
+            # V3.1 IR-03: the same address twice in one report can disagree; trust neither entry's closed ports.
+            closed_by_host[bare] = {}
+            duplicates.add(bare)
+        else:
+            covered_hosts.append(location_of(host))
+            closed_by_host[bare] = _closed_ports(h, ports)
         label_name = f"（{shown[0]}）" if shown else ""
         for p in h.findall("ports/port")[:MAX_PORTS_PER_HOST]:
             state = p.find("state")
@@ -152,21 +159,35 @@ def parse_nmap_xml(data: bytes, scope: Scope) -> AnalyzerResult:
                     location_key=loc,
                 )
             )
+    # V3.1 IR-03: a run nmap itself marked as not finished (exit="error") cannot show that a port is closed.
+    finished = root.find("runstats/finished")
+    exit_state = (finished.get("exit") or "") if finished is not None else ""
+    incomplete = bool(exit_state) and exit_state != "success"
+    if incomplete:
+        closed_by_host = {h: {} for h in closed_by_host}
+    extra = []
+    if incomplete:
+        extra.append("這份 nmap 掃描未正常完成（nmap 記錄為未成功結束）；其中的 closed 結果不用於判定修補。")
+    if duplicates:
+        extra.append(f"有 {len(duplicates)} 個位址在報告中出現多次；這些位址的 closed 結果不用於判定修補。")
     return AnalyzerResult(
         findings=findings,
-        limitations=[
+        limitations=extra
+        + [
             "結果來自匯入的 nmap 報告；系統沒有執行掃描，正確性取決於掃描的時間、位置與參數。",
             "只列出報告中狀態為 open 的連接埠；filtered／closed 不列為發現事項。",
             "只有複掃時明確回報為 closed 的連接埠，才會讓先前開放的項目標記為已驗證修補；filtered（無回應）不算。",
             "「有服務回應」不等於「有漏洞」。嚴重度是依服務類型的預設排序，請確認實際用途。",
             "nmap 的服務曝險證據不能證明特定弱點（CVE）已修補或仍存在。",
             "報告未涵蓋的主機或連接埠，不能據此判斷已關閉。",
+            "報告沒有記錄掃描位置（公司內部或外部網路）；closed 只代表從該次掃描位置連線被拒絕。",
         ],
         meta={
             "tools": [f"{TOOL} {version}"],
             "format": "nmap_xml",
             "scan_started": started,
             "scan_start_epoch": int(root.get("start")) if (root.get("start") or "").isdigit() else None,
+            "run_complete": not incomplete,
             # "closed": per host, the ports seen closed; only those prove a previously open port is fixed.
             "coverage": {"hosts": covered_hosts, "ports": ports or None, "closed": closed_by_host},
             "out_of_scope_count": len(out_of_scope),  # count only: third-party addresses are not kept

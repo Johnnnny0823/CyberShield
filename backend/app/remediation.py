@@ -76,14 +76,38 @@ def default_steps(f: Finding, method: str) -> list[dict]:
     return steps
 
 
-def on_rescan_absent(db: Session, f: Finding, analysis_id) -> None:
-    """Called when a rescan no longer observes the finding (finding already marked remediated)."""
+def on_rescan_absent(db: Session, f: Finding, analysis_id, closed_port: bool = False) -> None:
+    """Called when a rescan verified the finding (finding already marked remediated).
+
+    closed_port (exposure, V3.1 IR-02): the evidence is a new nmap report that saw the port closed, NOT "no longer
+    detected"; the note says so and states what it does not prove.
+    """
     t = db.query(RemediationTask).filter_by(finding_id=f.id).one_or_none()
     if t is None or t.status in ("risk_accepted", "false_positive", "verified"):
         return
     t.status, t.verified_at, t.verified_by = "verified", now(), None
     t.verification_analysis_id = analysis_id
-    t.verification_note = "重新掃描同一資產未再偵測到，且相關工具本次正常執行。"
+    t.verification_note = (
+        "新匯入的 nmap 報告回報此連接埠為 closed（連線被拒絕）；只代表該次掃描觀測，不代表底層弱點已修補或主機整體安全。"
+        if closed_port
+        else "重新掃描同一資產未再偵測到，且相關工具本次正常執行。"
+    )
+
+
+def verification_basis(t: RemediationTask) -> str | None:
+    """How a verified task was closed (V3.1 IR-02): never shown as one undifferentiated "verified"."""
+    if t.status != "verified":
+        return None
+    if t.verified_by is None:
+        return "scan_observation"
+    return "self_attested" if t.self_attested else "second_person"
+
+
+BASIS_ZH = {
+    "scan_observation": "掃描觀測：系統依新報告或重新掃描驗證",
+    "second_person": "人工確認：由另一位管理者確認（未經掃描驗證）",
+    "self_attested": "自我確認：單人企業冷卻期後由本人確認（未經獨立驗證，也未經掃描驗證）",
+}
 
 
 def on_rescan_present(db: Session, f: Finding, analysis_id) -> None:

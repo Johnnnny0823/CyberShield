@@ -32,6 +32,8 @@ export interface Task {
   risk_until: string | null;
   risk_expiring_soon: boolean;
   self_attested: boolean;
+  verification_basis: "scan_observation" | "second_person" | "self_attested" | null;
+  verification_basis_zh: string | null;
 }
 
 export const TASK_STATUS_CLASS: Record<string, string> = {
@@ -274,6 +276,12 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
       )}
       {t.verification_note && (
         <p className={t.status === "verification_failed" ? "form-error" : "form-ok"} data-testid="task-verification">
+          {t.verification_basis_zh && (
+            <>
+              <strong>{t.verification_basis_zh}</strong>
+              <br />
+            </>
+          )}
           {t.verification_note}
           {t.verified_by && `（${t.verified_by}${t.verified_at ? "，" + fmtTime(t.verified_at) : ""}）`}
           {t.verification_analysis_id && (
