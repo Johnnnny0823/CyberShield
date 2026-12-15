@@ -339,6 +339,11 @@
   - IPv6：先前涵蓋判斷比較 `[addr]` 與 `addr`，IPv6 項目永遠無法結案（保守但錯誤）；已改為比較位址本身，仍只認 closed。
   - 授權（GOAL V3.0）：授權改為頁內表單，確認前可預覽系統辨識到的匯入範圍（`POST /api/assets/scope-preview`，只解析、不儲存）；管理者可更新授權範圍，稽核紀錄另記 `asset.reauthorize` 與先前範圍。RBAC（admin＋CSRF）與租戶隔離不變。
   - 相容性：上方「涵蓋 Nessus 與 Greenbone/OpenVAS CSV」只是依公開文件寫的欄位別名，**沒有以真實匯出檔驗證**；Greenbone 25 的自訂 CSV（VT Name、數值 Severity）不支援。nmap XML 已用 nmap 7.99 實際輸出驗證。
+- **勘誤 IR（2026-12-15，GOAL V3.1 獨立審查，分支，尚未合併）**：
+  - IR-01 跨格式證據（已重現）：弱點清單 CSV 的來源名稱由使用者填寫，比對只看工具名稱；CSV 的涵蓋只到主機層級。結果：一份來源名稱填 `nmap`、涵蓋該主機但沒列出連接埠的 CSV，會把 nmap 的開放連接埠自動標成「已驗證修補」。修正：(1) 弱點清單不得以 `nmap`（不分大小寫）為來源名稱，回 422；(2) 「同來源」＝同報告格式＋同名稱，報告的來源分組也加上格式；(3) 複測只比對與新報告同一證據類型的項目：nmap XML 只能以該報告自己的 closed 紀錄結案（`closed_port_observed`），弱點清單只能把項目移到「待確認」（`host_covered`）；名稱、主機涵蓋、項目缺席或既有發現的證據類型都不能單獨構成修補結論。
+  - IR-02 驗證語意（已重現）：報告把所有 `remediated` 都列為「已驗證修補」，包括另一位管理者的人工確認與單人企業冷卻期後的自我確認。修正：報告新增「人工確認處置（未經掃描驗證）」區段，只有 nmap closed 證據的項目列為「已驗證修補」；沒有任何掃描或人工紀錄的 `remediated` 列為「無法判定（證據不足）」。改善任務 API 新增 `verification_basis`（scan_observation／second_person／self_attested），任務卡與總覽分開顯示「掃描驗證」與「人工確認」。Exposure 的自動驗證說明改為「新 nmap 報告回報 closed」，不再寫「未再偵測到」。
+  - IR-03 觀測可比性（已重現）：缺少掃描時間的 nmap 報告仍會自動結案；先前報告沒有掃描時間時先後順序無從判斷；nmap 記錄為未成功結束（`runstats/finished exit≠success`）的掃描仍採用其 closed；同一位址在報告中出現兩次時，後一筆會覆蓋前一筆。修正：上述情形一律不採用 closed（fail closed），報告列為「無法判定」並寫明原因；較早的 closed 若未在最新同來源報告中再次出現，也列為「無法判定」。nmap 報告不記錄掃描位置，closed 證據說明改為「只代表該次掃描（掃描時間、掃描位置未記錄）」。不新增掃描排程或主動掃描。
+  - 測試：新增獨立回歸集合 `tests/integration/test_exposure_ir.py`（13 項）與 2 項解析器單元測試。在 `c90889b` 上 13 項失敗，修正後全部通過。既有 4 個測試的合成 nmap 檔原本沒有掃描時間，已補上 `start`；這是讓測試資料符合實際 nmap 輸出，判定門檻沒有放寬。127 案例凍結基準不變：仍為 123/127、核心違反 0。
 
 ### ADR-046 前端改用 React＋Vite＋react-router，採用 Oxlint／Oxfmt，CI 加入映像標頭檢查與秘密掃描 — Proposed（2026-12-14，分支 `refactor/vite-frontend`，尚未合併）
 - **背景**：專案負責人在 Unified Development GOAL V2.0 正式要求採用 React＋Vite、Oxlint、Oxfmt。這推翻 [ADR-042](#adr-042-採用-github-actions-ci保留-eslint-與-nextjs不採用-oxlintoxfmt不做-vite-poc--accepted2026-11-30) 的「保留 Next.js、不採用 Oxlint／Oxfmt」。ADR-042 的理由（沒有效能瓶頸、遷移須重做 CSP nonce 與 API 代理）仍然成立；本 ADR 是負責人的選型決定，不是因為出現新的效能問題。量測見 [ENGINEERING_MODERNIZATION §7](ENGINEERING_MODERNIZATION.md#7-2026-12-14-vite-遷移與-oxc-採用adr-046)。

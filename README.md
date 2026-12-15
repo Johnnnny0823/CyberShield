@@ -86,7 +86,7 @@ CyberShield AI 因此以 Cybersecurity Democratization（資安普及化）為�
 | 授權原始碼與依賴掃描 | Semgrep、Gitleaks、OSV-Scanner、Trivy，在無法連外的 worker 容器執行 | Implemented（OSV／Trivy 需離線漏洞庫） |
 | 證據導向排序與應變建議 | 序位風險排序附理由；建議只引用已查證的官方原文 | Implemented |
 | 改善任務與驗證 | 完成必須經重新掃描或第二人確認；接受風險會到期；回歸自動重開 | Implemented |
-| 外部曝險改善（報告匯入） | 匯入已取得的弱點清單 CSV 或 nmap XML；只收授權範圍內主機；只有同來源較新的 nmap 報告**明確回報該連接埠為 closed** 才標記「已驗證修補」（filtered、無回應、主機離線或未掃描都不算，且只代表當次服務不再開放，不代表弱點已修補），弱點清單未再列出只算「待確認」；改善前後報告（可列印）、外包廠商待回覆清單 | **開發中（Draft PR #5，未合併，發布 HOLD）**：**不執行掃描**；nmap 7.99 實際輸出已在隔離實驗室驗證；Nessus／OpenVAS CSV 欄位只依公開文件對應、未以真實匯出驗證；Greenbone 25 自訂 CSV 不支援（安全拒絕）；未做真人使用者測試 |
+| 外部曝險改善（報告匯入） | 匯入已取得的弱點清單 CSV 或 nmap XML；只收授權範圍內主機；只有同來源較新的 nmap 報告**明確回報該連接埠為 closed** 才標記「已驗證修補」（filtered、無回應、主機離線、未掃描、缺少掃描時間或掃描未完成都不算，且只代表當次服務不再開放，不代表弱點已修補），弱點清單未再列出只算「待確認」，人工確認另列「人工確認處置（未經掃描驗證）」；改善前後報告（可列印）、外包廠商待回覆清單 | **開發中（Draft PR #5，未合併，發布 HOLD）**：**不執行掃描**；nmap 7.99 實際輸出已在隔離實驗室驗證；Nessus／OpenVAS CSV 欄位只依公開文件對應、未以真實匯出驗證；Greenbone 25 自訂 CSV 不支援（安全拒絕）；未做真人使用者測試 |
 | 瀏覽器擴充功能（MV3） | 本機頁面分析、AI Privacy Shield、165 清單本機比對與選用封鎖 | Implemented（本機載入，未上架商店） |
 | 事件知識庫 | 1,550 起臺灣資安事件時間軸＋官方原文段落，引用式檢索 | Implemented |
 | 多租戶安全基礎 | RBAC、CSRF、CSP（`script-src 'self'`）、PostgreSQL RLS、TOTP、雜湊鏈稽核紀錄 | Implemented |
@@ -536,7 +536,9 @@ cd extension; npm ci; npm run build
 | 依賴弱點與供應鏈 | `uvx pip-audit -r <uv export>`；`npm audit`；`npm audit signatures`（frontend、extension） | pip-audit 沒有已知弱點；簽章驗證：frontend 354 個套件有 registry 簽章、88 個有 attestation；extension 48／25 | 0 個已知弱點（當時尚未有簽章檢查） |
 | 研究實驗與 Security Lab | `cd backend/experiments; uv run --project .. python <h2_phishing_eval｜h4_ai_tools_eval｜h5_secure_aggregation｜h6_federated_detection｜h9_kb_retrieval_eval｜security_lab>.py` | 見 [RESULTS](docs/RESULTS.md) |
 
-**分支 `integration/exposure-vite`（GOAL V3.0，2026-12-15，本機 Windows 實跑；遠端 CI 結果見 Draft PR #5）**：後端 pytest 319 passed、0 skipped；前端 E2E 22 passed（含 Exposure 匯入 2 項）——分別對 vite preview 與全新安裝的 docker compose 部署各跑一次；擴充功能 Vitest 96、E2E 30 passed；全路由走查（桌面＋手機 36 次頁面載入）axe WCAG 2.2 AA 違規 0；gitleaks（101 commits）0；pip-audit／npm audit 0；Exposure 凍結基準 127 案例 123 通過、核心門檻違反 0（剩 4 件為不支援的 Greenbone 25 自訂 CSV）。
+**分支 `integration/exposure-vite`（GOAL V3.0，2026-12-15，本機 Windows 實跑；遠端 CI 結果見 Draft PR #5）**：後端 pytest 319 passed、0 skipped；前端 E2E 22 passed（含 Exposure 匯入 2 項）——分別對 vite preview 與全新安裝的 docker compose 部署各跑一次；擴充功能 Vitest 96、E2E 30 passed；全路由走查（桌面＋手機 36 次頁面載入）axe WCAG 2.2 AA 違規 0；gitleaks（101 commits）0；pip-audit／npm audit 0；Exposure 凍結基準 127 案例 123 通過、核心門檻違反 0（剩 4 件為不支援的 Greenbone 25 自訂 CSV）。凍結基準是白箱回歸測試，同一批案例也用於引導修補，不是保留集。
+
+**GOAL V3.1 獨立審查修正（同分支）**：審查指出的三個問題在 `c90889b` 都已重現並修正（ADR-045「勘誤 IR」）：弱點清單冒用 nmap 名稱可讓 nmap 項目結案、人工確認被列為「已驗證修補」、缺少掃描時間或掃描未完成仍自動結案。新增 13 項獨立回歸測試，在 `c90889b` 上全部失敗，修正後全部通過。後端 pytest 334 passed、0 skipped（本機 Windows）；前端 E2E 22 passed；擴充功能 Vitest 96 passed；凍結基準仍為 123/127、核心違反 0。可用性結果只來自 AI 模擬評估，不是真人研究；企業效益尚未驗證。
 
 **分支 `refactor/vite-frontend`（2026-12-14，本機 Windows 實跑，不是 GitHub CI）**：後端 pytest 278 passed；前端 E2E（vite build＋vite preview）20 passed；`tsc --noEmit`、`oxlint --deny-warnings`、ESLint（react-hooks）、`oxfmt --check` 通過；擴充功能 Vitest 96、E2E 30 passed；`npm audit` 0；nginx 容器部署驗證 `scripts/verify-deployment.mjs` 18／18。細節見 [ADR-046](docs/DECISIONS.md) 與 [工程現代化評估 §7](docs/ENGINEERING_MODERNIZATION.md)。
 

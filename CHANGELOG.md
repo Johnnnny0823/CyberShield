@@ -12,6 +12,11 @@
 - 部署：資料庫健康檢查改走 TCP，修正全新安裝時 migrate 因 Postgres 初始化而被拒的競態。
 - 測試：新增 Exposure 前端 E2E（closed vs filtered、匯入文字以純文字顯示）與後端回歸測試。
 
+### 修正（GOAL V3.1 獨立審查，分支，尚未發布）
+- 外部曝險（IR-01）：弱點清單不得以「nmap」為來源名稱。報告格式不同的證據不會互相產生結案或待確認結論，修補判定只採用 nmap 報告自己的 closed 紀錄。
+- 驗證語意（IR-02）：報告把「人工確認處置（未經掃描驗證）」與「已驗證修補」分開列出；任務與總覽顯示驗證依據（掃描觀測、另一位管理者、自我確認）；沒有任何紀錄的已處置項目列為證據不足。
+- 觀測可比性（IR-03）：缺少掃描時間、先後順序無法確認、掃描未正常完成，或同一位址重複出現時，不自動判定修補；較早的 closed 未在最新報告再次出現時列為「無法判定」。
+
 ### 開發流程（不影響產品行為）
 - 新增 GitHub Actions CI（`.github/workflows/ci.yml`）：後端 ruff／migration／pytest／pip-audit、前端 tsc／eslint／build／Playwright E2E、擴充功能 tsc／Vitest（含 SF-1～SF-6）／Chromium E2E；最小權限、Action 釘選 SHA、不使用 secret（ADR-042）。
 - 新增研究凍結檢查 `backend/scripts/check_research_freeze.py`（規則雜湊換行正規化、freeze tag 固定 commit `590787d` 驗證，ADR-043）與頁面載入量測腳本 `frontend/scripts/bench_page_load.mjs`。
