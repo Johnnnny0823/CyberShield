@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { useState } from "react";
 import { TASK_STATUS_CLASS, type Task } from "@/components/RemediationCard";
 import { Empty, ErrorBox, Loading, PageHeader, SeverityBadge, useApi } from "@/components/ui";
@@ -22,7 +22,13 @@ export default function Tasks() {
       />
       <div className="filter-chips" role="group" aria-label="任務範圍">
         {SCOPES.map(([k, label]) => (
-          <button key={k} type="button" className={scope === k ? "chip active" : "chip"} aria-pressed={scope === k} onClick={() => setScope(k)}>
+          <button
+            key={k}
+            type="button"
+            className={scope === k ? "chip active" : "chip"}
+            aria-pressed={scope === k}
+            onClick={() => setScope(k)}
+          >
             {label}
           </button>
         ))}
@@ -30,7 +36,9 @@ export default function Tasks() {
       {loading && !data && <Loading />}
       {error && <ErrorBox message={error} onRetry={reload} />}
       {data && data.length === 0 && (
-        <Empty>{scope === "mine" ? "目前沒有指派給你的任務。" : "目前沒有任務。可在任一發現事項頁面建立改善任務。"}</Empty>
+        <Empty>
+          {scope === "mine" ? "目前沒有指派給你的任務。" : "目前沒有任務。可在任一發現事項頁面建立改善任務。"}
+        </Empty>
       )}
       {data && data.length > 0 && (
         <div className="table-wrap">
@@ -52,7 +60,8 @@ export default function Tasks() {
                   <td>
                     <Link href={`/findings/${t.finding.id}`}>{t.finding.title}</Link>
                     <span className="sub">
-                      <SeverityBadge s={t.finding.severity} /> 步驟 {t.steps.filter((s) => s.done).length}/{t.steps.length}
+                      <SeverityBadge s={t.finding.severity} /> 步驟 {t.steps.filter((s) => s.done).length}/
+                      {t.steps.length}
                     </span>
                   </td>
                   <td className="nowrap">{t.owner?.name ?? <span className="muted">未指派</span>}</td>

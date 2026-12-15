@@ -306,3 +306,81 @@
   - 依賴的安裝腳本不再在安裝時執行；停用 esbuild 腳本後，建置、Vitest 與 E2E 已實測通過。
   - 新加入需要安裝腳本的依賴時，必須以 `npm rebuild <pkg> --ignore-scripts=false` 顯式處理，並記錄於 PR。
   - **限制安裝腳本不能阻止套件在 import、建置、測試或執行時的惡意行為。** 簽章與 provenance 只證明發布來源，不證明內容安全。npm 10.9 沒有 cooldown，改以流程規則處理：升級預設只採發布滿 7 天的版本；安全例外須附 GHSA／CVE、只釘精確版本，並由擁有者在 PR 中核准。
+
+### ADR-045 外部曝險報告匯入與改善前後報告（不執行掃描） — Accepted（2026-12-14）
+- **背景**：產品探索（repo 外紀錄）判斷中小企業的瓶頸多半不在「偵測」，而在拿到結果之後：看不懂、不知道誰負責、改了沒有、怎麼證明改好了。台灣弱點掃描採購常見交付「初測／複測中文報告」與固定欄位的弱點清單（弱點名稱、描述、設備名稱、IP/URL、Port、風險等級、修補建議），並要求誤判清單、排除清單與差異報表。CyberShield 已有證據、排序、任務、重新掃描驗證與回歸重開，但只接受程式碼類輸入，SARIF 匯入也不算重新掃描。
+- **決策**：
+  - 新增 `POST /api/analyses/exposure-import`（module `exposure`、kind `exposure_import`），只解析使用者上傳的報告：nmap XML（`-oX`）與弱點清單 CSV（中英欄位別名，涵蓋常見廠商清單、Nessus 與 Greenbone/OpenVAS CSV；UTF-8 或 Big5）。**系統不執行任何掃描，也不提供對外檢測服務。**
+  - 資產必須已記錄授權，且授權範圍文字中要有可辨識的 IP、網段或主機名稱；報告中範圍外的主機不匯入，只計數並寫入稽核紀錄。
+  - 同資產、同來源（工具名稱一致）的新報告視為重新掃描，但只有在新報告**涵蓋**該位置（主機在報告中，且 nmap 有掃描該連接埠）卻未再列出時，才標記為已修補並附 rescan 證據。弱點清單複測可另外宣告「有檢測但已無弱點」的主機。範圍外的缺席不代表修好。
+  - XML 拒絕實體宣告與含內部子集的 DOCTYPE；沿用既有上傳大小上限。
+  - 改善任務可填外部負責廠商（公司名稱與一個聯絡窗口，不存個人識別資料，migration 0013）。
+  - `GET /api/assets/{id}/exposure-report`（analyst 以上）：本次新發現、尚未修補、本次驗證已修補、誤判清單（附理由）、接受風險清單（附理由與重新檢視日）、請廠商回覆清單；預設遮蔽內部 IP 末段；每次產生都寫稽核紀錄並附浮水印。前端 `/exposure` 可列印或存成 PDF。
+  - 知識庫新增 7 段 CISA #StopRansomware 原文（RDP、SMB、VPN、弱點掃描、對外系統修補），版本改為 2026-12-14.1；H9 評估結果仍對應 2026-11-29.1 的 21 段。
+  - 修正既有問題：重新掃描時，已接受風險或標為誤報的發現事項不再被重複建立為新的 open 項目，維持原決定（到期由 ADR-041 處理）。
+- **理由**：補上既有閉環的入口（使用者已有的報告）與出口（給老闆、廠商、稽核看的前後報告），而不是自建掃描器；偵測已商品化，主動檢測服務有授權與誤用風險。
+- **後果**：
+  - 「已修補」只代表同來源的新報告涵蓋且未再列出，不代表主機沒有其他問題；報告頁明確標示。
+  - 沒有以真實廠商報告驗證欄位對應；PDF、Excel（xlsx）與 OpenVAS／Nessus 原生 XML 不支援。
+  - 未做使用者實測。
+  - 改善前後比較以「來源」為單位：每個來源只和自己的上一份報告比較。不同來源的結論可能矛盾（合成演練中 nmap 仍見 5001 開放，廠商複測卻未再列出 NAS 項目），系統並列呈現，不自動調和。
+  - ~~位置比對包含連接埠，欄位不一致會產生錯誤的新發現與已修補~~：已由下方合併前審查修正。
+- **合併前審查修正（2026-12-14，尚未合併）**：
+  - 「已驗證修補」只用於 nmap 服務曝險（較新的同來源 nmap 掃描了該主機與連接埠且不再開放）。弱點清單未再列出時只記錄「同來源未再列出」證據並列為「待確認」，不自動結案；這類任務的驗證方式改為第二人確認。理由：主機或位置有被檢測，不代表同一檢查項目有執行。
+  - 報告狀態固定為：本次新發現、未修補、證據衝突、待確認、無法判定、未複測、已驗證修補，另列誤判與接受風險；每一項只屬於一個狀態，摘要數字直接由各區塊項數計算。
+  - Finding reconciliation（`analyzers/exposure/reconcile.py`）：同來源前後報告中，缺少連接埠、一份用 IP 一份用主機名稱、弱點名稱相似（固定門檻 0.75）、或 nmap 同埠服務辨識改變時，只標為「可能相同」：新項目設為待確認並附推論證據，舊項目不做缺席判定。不自動合併。
+  - 證據語義：發現事項 category 為 exposure（nmap）、vulnerability／misconfiguration／observation（弱點清單的「類型」欄，無此欄時為 vulnerability）。弱點清單的指紋加入來源名稱，不同來源不會合併；nmap 證據不能關閉或對沖弱點清單項目。「證據衝突」只在不同來源對同一規則編號、同一位置結論相反時成立。
+  - 匯入安全：拒絕外部 DTD（SYSTEM／PUBLIC）；nmap 只以使用者輸入的目標名稱（type="user"）判斷範圍，PTR 反查名稱不再擴大範圍；弱點清單的「設備名稱」欄不再擴大範圍；不保存範圍外位址（只記數量）；CSV 格式錯誤與超大儲存格回 422；同來源重複匯入同一檔案、或 nmap 掃描時間早於已匯入報告時回 409。
+  - 報告的遮蔽只處理內部 IP 末段，報告與 ADR 都明確說明這不是完整去識別化。
+- **勘誤 G1（2026-12-15，分支，尚未合併）**：上方「新報告**涵蓋**該位置卻未再列出才標記為已修補」與「nmap 掃描了該主機與連接埠且不再開放」**不足以構成修補證據**，已改為：
+  - 只有同來源較新的 nmap 報告**明確回報該連接埠為 closed**（逐埠列出、`extrareasons` 的埠範圍，或唯一一組只有數量、且數量剛好等於未列出埠數的 closed 群組）才標記「已驗證修補」。filtered、無回應、主機離線（`-Pn` 時 nmap 會把離線主機報為 up、所有埠 filtered）、沒有 `scaninfo`、或未掃描該埠，都列為「無法判定」。
+  - 發現經過：GOAL V2.2 的 127 案例凍結基準測試在原版本（`a0bf89c`）找到 5 件核心門檻違反（3 件合成、2 件來自隔離實驗室中 nmap 7.99 的真實輸出：離線主機的 8080 被標記為已驗證修補）。原版本 117/127；修補後 123/127、核心違反 0；剩下 4 件是不支援的 Greenbone 25 自訂 CSV（明確拒絕，422）。基準測試為白箱、且同一批案例用於引導修補，**不是**保留集評估。
+  - 語意：closed 只代表當次觀測時服務不再開放，不代表底層弱點已修補、主機整體安全或之後不會再開放；證據摘要、改善任務提示、報告限制與畫面說明都改為這個說法（GOAL V3.0）。
+  - IPv6：先前涵蓋判斷比較 `[addr]` 與 `addr`，IPv6 項目永遠無法結案（保守但錯誤）；已改為比較位址本身，仍只認 closed。
+  - 授權（GOAL V3.0）：授權改為頁內表單，確認前可預覽系統辨識到的匯入範圍（`POST /api/assets/scope-preview`，只解析、不儲存）；管理者可更新授權範圍，稽核紀錄另記 `asset.reauthorize` 與先前範圍。RBAC（admin＋CSRF）與租戶隔離不變。
+  - 相容性：上方「涵蓋 Nessus 與 Greenbone/OpenVAS CSV」只是依公開文件寫的欄位別名，**沒有以真實匯出檔驗證**；Greenbone 25 的自訂 CSV（VT Name、數值 Severity）不支援。nmap XML 已用 nmap 7.99 實際輸出驗證。
+- **勘誤 IR（2026-12-15，GOAL V3.1 獨立審查，分支，尚未合併）**：
+  - IR-01 跨格式證據（已重現）：弱點清單 CSV 的來源名稱由使用者填寫，比對只看工具名稱；CSV 的涵蓋只到主機層級。結果：一份來源名稱填 `nmap`、涵蓋該主機但沒列出連接埠的 CSV，會把 nmap 的開放連接埠自動標成「已驗證修補」。修正：(1) 弱點清單不得以 `nmap`（不分大小寫）為來源名稱，回 422；(2) 「同來源」＝同報告格式＋同名稱，報告的來源分組也加上格式；(3) 複測只比對與新報告同一證據類型的項目：nmap XML 只能以該報告自己的 closed 紀錄結案（`closed_port_observed`），弱點清單只能把項目移到「待確認」（`host_covered`）；名稱、主機涵蓋、項目缺席或既有發現的證據類型都不能單獨構成修補結論。
+  - IR-02 驗證語意（已重現）：報告把所有 `remediated` 都列為「已驗證修補」，包括另一位管理者的人工確認與單人企業冷卻期後的自我確認。修正：報告新增「人工確認處置（未經掃描驗證）」區段，只有 nmap closed 證據的項目列為「已驗證修補」；沒有任何掃描或人工紀錄的 `remediated` 列為「無法判定（證據不足）」。改善任務 API 新增 `verification_basis`（scan_observation／second_person／self_attested），任務卡與總覽分開顯示「掃描驗證」與「人工確認」。Exposure 的自動驗證說明改為「新 nmap 報告回報 closed」，不再寫「未再偵測到」。
+  - IR-03 觀測可比性（已重現）：缺少掃描時間的 nmap 報告仍會自動結案；先前報告沒有掃描時間時先後順序無從判斷；nmap 記錄為未成功結束（`runstats/finished exit≠success`）的掃描仍採用其 closed；同一位址在報告中出現兩次時，後一筆會覆蓋前一筆。修正：上述情形一律不採用 closed（fail closed），報告列為「無法判定」並寫明原因；較早的 closed 若未在最新同來源報告中再次出現，也列為「無法判定」。nmap 報告不記錄掃描位置，closed 證據說明改為「只代表該次掃描（掃描時間、掃描位置未記錄）」。不新增掃描排程或主動掃描。
+  - 測試：新增獨立回歸集合 `tests/integration/test_exposure_ir.py`（13 項）與 2 項解析器單元測試。在 `c90889b` 上 13 項失敗，修正後全部通過。既有 4 個測試的合成 nmap 檔原本沒有掃描時間，已補上 `start`；這是讓測試資料符合實際 nmap 輸出，判定門檻沒有放寬。127 案例凍結基準不變：仍為 123/127、核心違反 0。
+
+### ADR-046 前端改用 React＋Vite＋react-router，採用 Oxlint／Oxfmt，CI 加入映像標頭檢查與秘密掃描 — Proposed（2026-12-14，分支 `refactor/vite-frontend`，尚未合併）
+- **背景**：專案負責人在 Unified Development GOAL V2.0 正式要求採用 React＋Vite、Oxlint、Oxfmt。這推翻 [ADR-042](#adr-042-採用-github-actions-ci保留-eslint-與-nextjs不採用-oxlintoxfmt不做-vite-poc--accepted2026-11-30) 的「保留 Next.js、不採用 Oxlint／Oxfmt」。ADR-042 的理由（沒有效能瓶頸、遷移須重做 CSP nonce 與 API 代理）仍然成立；本 ADR 是負責人的選型決定，不是因為出現新的效能問題。量測見 [ENGINEERING_MODERNIZATION §7](ENGINEERING_MODERNIZATION.md#7-2026-12-14-vite-遷移與-oxc-採用adr-046)。
+- **選型目的**：降低建置時間、部署體積與執行資源，簡化前端執行環境：正式環境不再需要 Node.js 伺服器，只剩靜態檔與 nginx。統一工具鏈（Vite、Oxc）。**不是**為了解決使用者端效能問題；量測顯示使用者端差異很小，DOMContentLoaded 反而變慢約 10 ms。
+- **盤點結果**：31 個前端檔案都是 `"use client"`，沒有 Server Actions、API Routes、SSR 資料讀取或伺服器端 Cookie 存取。Next.js 只負責三件事：`src/proxy.ts` 的每次請求 CSP nonce、`next.config.ts` 的 `/api` 改寫與靜態安全標頭、standalone Node 伺服器。工作階段、CSRF、RBAC、RLS 都在 FastAPI，沒有移到瀏覽器。
+- **決策**：
+  - **框架**：Vite 8.4.3＋`@vitejs/plugin-react` 6.3.1＋react-router 8.5.4（皆 MIT，固定版本）。網址與頁面不變；`src/lib/router.tsx` 讓既有的 `Link href`、`useRouter`、`usePathname` 呼叫方式不變，頁面邏輯不改。
+  - **CSP**：建置結果沒有 inline script，因此改為靜態 `script-src 'self'`，不再需要 nonce 與 `'strict-dynamic'`。這比原本嚴格：DOM 動態插入的 inline `<script>` 現在也會被擋（E2E 已驗證）。`style-src 'unsafe-inline'` 維持不變（理由同 K1）。標頭只有一個來源 `security-headers.mjs`，同時供 `vite preview`（E2E）與 nginx 映像使用。
+  - **部署**：前端容器改為 `nginxinc/nginx-unprivileged:1.29-alpine`（NGINX 官方、非 root uid 101），負責靜態檔、SPA fallback、`/api` 同源代理，並只對靜態檔 gzip；API 回應不壓縮，避免 BREACH 類長度洩漏。compose 的唯讀根檔案系統、`cap_drop: ALL`、`no-new-privileges` 不變。
+  - **開發模式**：Vite dev server 不送 CSP，因為 Fast Refresh 需要 inline 前導程式。原本 Next.js dev 也放寬為 `'unsafe-eval'`。正式建置與 preview 一律送完整標頭。
+  - **Lint**：Oxlint 1.98.0 執行原 `eslint-config-next` 啟用的 TypeScript、React、jsx-a11y、import 規則（45 條）。ESLint 只保留 `eslint-plugin-react-hooks`：React Compiler 規則以官方實作為準，因為 Oxlint 的重新實作判準不同（ENGINEERING_MODERNIZATION §3.1）。`@next/next` 規則隨框架移除。擴充功能第一次有 linter（Oxlint 預設規則；偵測程式刻意比對控制字元，因此關閉 `no-control-regex`、`no-misleading-character-class`）。
+  - **格式化**：Oxfmt 0.83.0，`printWidth` 120。格式化是獨立 commit，已列入 `.git-blame-ignore-revs`。lockfile 與擴充功能測試 fixture 不格式化。
+  - **CI**：新增 format check、nginx 映像建置與標頭驗證、gitleaks v8.30.0 秘密掃描（官方映像以 digest 固定，掃描完整歷史）。3 個已審查的誤報（引用文獻的 `"key"` 欄位、標示為 E2E 專用的 MFA 金鑰）列在 `.gitleaksignore`。
+  - **依賴修補**：`cross-spawn` 7.0.6 升到 7.1.2（GHSA-ghv9-86vm-4v8m，critical，只經由 ESLint 的開發依賴）。main 上也有這個問題，須另外處理。
+- **沒有降低的要求**：CSRF（double-submit）、HttpOnly 工作階段、RBAC、RLS、稽核、擴充功能安全控制、`ignore-scripts`、`npm audit signatures`、研究凍結與保留集全部不變；後端與擴充功能的程式邏輯沒有改動。
+- **驗證**：前端 E2E 20/20（原 19 項，加上 1 項 nginx 標頭來源檢查）；擴充功能 Vitest 96/96、E2E 30/30；tsc、Oxlint、ESLint、Oxfmt check 皆通過。容器以 uid 101、唯讀根檔案系統執行，實測標頭、SPA fallback 與 `/api` 代理正常。12 張頁面截圖中，8 張與 Next.js 版逐像素相同；4 張的差異經檢查是截圖腳本本身新增資料造成的。
+- **勘誤（同日，UI/UX 修正時發現）**：上一行「Oxfmt check 通過」與重跑結果不符。在 commit `b4746ff`（前端程式自 `f5e1568` 後未變）執行 `oxfmt --check .`，`src/app/findings/[id]/page.tsx` 一個檔案不符格式，連續三次結果相同；推測是當時記錄的檢查與實際提交內容不一致，原因未確認。若照原樣推上 GitHub，CI 的 Oxfmt 步驟會失敗。已在 UI/UX 修正的 commit 中重新格式化該檔（只有換行），之後 `format:check` 通過。
+- **第二輪驗證（2026-12-14，V2.1 P0）**：
+  - 後端完整測試在本分支重跑：278 passed、0 failed（後端程式未修改）。
+  - 部署層回歸 `frontend/scripts/verify-deployment.mjs` 對 nginx 容器執行，18/18 通過：
+    - 深層連結與重新整理回傳 SPA 與完整標頭。
+    - 未登入導向 `/login`，session cookie 為 HttpOnly＋SameSite=Lax，CSRF cookie 可由頁面讀取。
+    - 重新整理後 session 保持；缺 CSRF 標頭的寫入請求回 403。
+    - 外來 Origin 沒有任何 CORS 授權標頭（後端未啟用 CORS）。
+    - 12 MB 請求回 413；未知 API 資源回 JSON 404；正常使用沒有 CSP 違規；登出後 session 失效。
+    - 第一次執行時，重新整理那一項因為檢查早於頁面重新驗證 session 而失敗，改為等待標題後通過；不是產品缺陷。
+  - **CI 權限檢查**：
+    - workflow 層級仍是 `contents: read`，新 job 沒有提高權限，也不使用 repository secret。
+    - gitleaks 映像以 digest 固定；checkout 使用 `persist-credentials: false`。
+    - nginx 映像檢查只在 runner 本機以 `--read-only`、`--cap-drop ALL` 執行。
+    - 每個新步驟對應一個本 ADR 引入的風險：格式漂移、nginx 設定與標頭不一致、秘密進入歷史。
+  - **CI 狀態**：新 CI 只在本機逐步演練過，**尚未在 GitHub Actions 執行**，不能視為 CI 已通過。
+- **後果與限制**：
+  - 未知網址的 HTTP 狀態由 404 變成 200：nginx 一律回 SPA，由前端顯示「找不到這個頁面」。畫面與文字相同，但爬蟲與監控看到的是 200。
+  - 所有頁面打包成單一 JS（gzip 約 132 KB，原本每頁約 141–144 KB），沒有依路由分割。
+  - DOMContentLoaded 比 Next.js 晚約 10 ms（57–68 ms 對 42–57 ms）。
+  - nginx 在啟動時解析 `api` 主機名稱，API 容器必須先可解析，compose 的 `depends_on: service_healthy` 已保證。
+  - 架構圖 01／02 仍畫 Next.js 與 CSP nonce，須重新產生。
+  - 與 `feat/exposure-advisor`（ADR-045、`frontend/src/app/exposure`）合併時，須把新頁面加入 `src/main.tsx` 的路由表並改用 `@/lib/router`。
+  - **回滾**：還原本分支的 commit 即可回到 Next.js；資料庫與 API 沒有變更。

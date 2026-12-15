@@ -34,4 +34,5 @@ export function describePrivacyStats(raw: unknown): StatRow[] {
   return rows.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "zh-Hant"));
 }
 
-export const EMPTY_STATS_TEXT = "目前沒有偵測紀錄。啟用 AI Privacy Shield 後，在 AI 網站輸入金鑰或個資時，這裡會顯示各類別的次數（只存在本機）。";
+export const EMPTY_STATS_TEXT =
+  "目前沒有偵測紀錄。啟用 AI Privacy Shield 後，在 AI 網站輸入金鑰或個資時，這裡會顯示各類別的次數（只存在本機）。";

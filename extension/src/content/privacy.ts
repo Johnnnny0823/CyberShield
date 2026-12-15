@@ -89,7 +89,12 @@ function act(kind: "mask" | "ignore"): void {
   if (kind === "mask") writeText(el, mask(readText(el), spans));
   else dismissed.set(el, readText(el));
   // No site field: the service worker derives it from sender.url.
-  void chrome.runtime.sendMessage({ type: "privacy-event", action: "masked-or-ignored", rules: ruleFor(spans), counts });
+  void chrome.runtime.sendMessage({
+    type: "privacy-event",
+    action: "masked-or-ignored",
+    rules: ruleFor(spans),
+    counts,
+  });
   current = null;
   hide();
 }
@@ -136,10 +141,12 @@ function onPaste(e: Event): void {
 }
 
 // SF-2: ask the service worker for the two things this script needs; it no longer reads settings (token, API URL).
-void chrome.runtime.sendMessage({ type: "privacy-config" }).then((cfg?: { enabled?: boolean; customRules?: unknown }) => {
-  if (!cfg?.enabled) return;
-  custom = compileCustom((cfg.customRules ?? []) as Parameters<typeof compileCustom>[0]);
-  document.addEventListener("input", onInput, true);
-  document.addEventListener("paste", onPaste, true);
-  document.documentElement.setAttribute("data-cybershield-privacy", "active");
-});
+void chrome.runtime
+  .sendMessage({ type: "privacy-config" })
+  .then((cfg?: { enabled?: boolean; customRules?: unknown }) => {
+    if (!cfg?.enabled) return;
+    custom = compileCustom((cfg.customRules ?? []) as Parameters<typeof compileCustom>[0]);
+    document.addEventListener("input", onInput, true);
+    document.addEventListener("paste", onPaste, true);
+    document.documentElement.setAttribute("data-cybershield-privacy", "active");
+  });

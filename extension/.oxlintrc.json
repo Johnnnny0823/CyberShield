@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "rules": {
+    "no-control-regex": "off",
+    "no-misleading-character-class": "off"
+  },
+  "ignorePatterns": ["dist/**", "dist-test/**", "test-results/**", "test-output/**"]
+}

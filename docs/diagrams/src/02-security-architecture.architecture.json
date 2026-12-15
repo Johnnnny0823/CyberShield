@@ -20,7 +20,7 @@
       "id": "browser",
       "type": "external",
       "label": "瀏覽器 Dashboard 頁面",
-      "sublabel": "CSP nonce・frame-ancestors",
+      "sublabel": "CSP script-src 'self'・frame-ancestors",
       "pos": [
         40,
         40
@@ -30,7 +30,7 @@
         76
       ],
       "tag": "已實作",
-      "explanation": "程式位置：frontend/src/proxy.ts"
+      "explanation": "程式位置：frontend/security-headers.mjs（ADR-046）"
     },
     {
       "id": "ext",
@@ -66,8 +66,8 @@
     {
       "id": "next",
       "type": "frontend",
-      "label": "Next.js 伺服器",
-      "sublabel": "每請求 CSP nonce・rewrite",
+      "label": "nginx（非 root）",
+      "sublabel": "靜態 SPA・安全標頭・/api 代理",
       "pos": [
         640,
         40
@@ -77,7 +77,7 @@
         76
       ],
       "tag": "已實作",
-      "explanation": "程式位置：frontend/src/proxy.ts"
+      "explanation": "程式位置：frontend/nginx.conf、frontend/Dockerfile、frontend/scripts/gen-nginx-headers.mjs（ADR-046）"
     },
     {
       "id": "secrets",

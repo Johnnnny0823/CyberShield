@@ -78,7 +78,8 @@ export function regexRisk(pattern: string): string | null {
     if (/(?<!\\)[*+]|\{\d+,\}/.test(inner) || /(?<!\\)\|/.test(inner)) return "不支援巢狀重複，例如 (a+)+ 或 (a|b)*";
   }
   if ((pattern.match(UNBOUNDED) ?? []).length > 2) return "最多只能有 2 個不限次數的重複（* 或 +）";
-  for (const m of pattern.matchAll(/\{(\d+)(?:,(\d+))?\}/g)) if (Number(m[2] ?? m[1]) > 100) return "重複次數上限為 100";
+  for (const m of pattern.matchAll(/\{(\d+)(?:,(\d+))?\}/g))
+    if (Number(m[2] ?? m[1]) > 100) return "重複次數上限為 100";
   return null;
 }
 
@@ -134,7 +135,10 @@ export const CUSTOM_BUDGET_MS = 50;
 const disabledCustom = new Set<string>();
 export const disabledCustomRules = () => [...disabledCustom];
 
-export function detectSensitive(text: string, custom: [string, RegExp][] = []): { spans: Span[]; counts: Record<string, number> } {
+export function detectSensitive(
+  text: string,
+  custom: [string, RegExp][] = [],
+): { spans: Span[]; counts: Record<string, number> } {
   const t = text.slice(0, MAX_SCAN);
   const spans: Span[] = [];
   const run = (type: string, category: Category, re: RegExp, ok?: (m: string) => boolean) => {

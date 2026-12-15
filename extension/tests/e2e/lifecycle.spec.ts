@@ -34,7 +34,11 @@ async function launch() {
   context = await chromium.launchPersistentContext(PROFILE, {
     channel: "chromium",
     headless: true,
-    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, "--host-resolver-rules=MAP *.example 127.0.0.1"],
+    args: [
+      `--disable-extensions-except=${EXT}`,
+      `--load-extension=${EXT}`,
+      "--host-resolver-rules=MAP *.example 127.0.0.1",
+    ],
   });
   sw = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
 }
@@ -44,11 +48,25 @@ test.beforeAll(async () => {
     if (req.url === "/api/browser/intel-bundle") {
       bundleRequests++;
       if (req.headers.authorization !== `Bearer ${TOKEN}`) return void res.writeHead(401).end();
-      const body = JSON.stringify({ feed: "tw165", title: "t", source_url: "s", license: "l", retrieved_at: new Date().toISOString(),
-        latest_period: "11510", max_age_days: 45, count: DOMAINS.length, sha256: SHA, domains: DOMAINS });
+      const body = JSON.stringify({
+        feed: "tw165",
+        title: "t",
+        source_url: "s",
+        license: "l",
+        retrieved_at: new Date().toISOString(),
+        latest_period: "11510",
+        max_age_days: 45,
+        count: DOMAINS.length,
+        sha256: SHA,
+        domains: DOMAINS,
+      });
       if (mode === "partial") {
         // interrupted update: headers promise the full body, the connection dies half-way
-        res.writeHead(200, { "Content-Type": "application/json", "Content-Length": String(body.length * 2), ETag: '"partial"' });
+        res.writeHead(200, {
+          "Content-Type": "application/json",
+          "Content-Length": String(body.length * 2),
+          ETag: '"partial"',
+        });
         res.write(body.slice(0, Math.floor(body.length / 2)));
         return void setTimeout(() => res.destroy(), 50);
       }
@@ -76,8 +94,16 @@ test.afterAll(async () => {
 
 const extId = () => sw.url().split("/")[2];
 const rules = () => sw.evaluate(async () => (await chrome.declarativeNetRequest.getDynamicRules()).length);
-const setting = () => sw.evaluate(async () => ((await chrome.storage.local.get("settings")).settings as { intelBlock?: boolean } | undefined)?.intelBlock ?? false);
-const sync = () => sw.evaluate(() => (globalThis as unknown as { __csSyncIntel: () => Promise<{ ok: boolean; message: string }> }).__csSyncIntel());
+const setting = () =>
+  sw.evaluate(
+    async () =>
+      ((await chrome.storage.local.get("settings")).settings as { intelBlock?: boolean } | undefined)?.intelBlock ??
+      false,
+  );
+const sync = () =>
+  sw.evaluate(() =>
+    (globalThis as unknown as { __csSyncIntel: () => Promise<{ ok: boolean; message: string }> }).__csSyncIntel(),
+  );
 
 async function blocked(host: string): Promise<boolean> {
   const p = await context.newPage();
@@ -103,7 +129,10 @@ async function popupIntel(): Promise<string> {
 }
 
 /** Toggle "auto-block" in the real options page and press Save; `consent` answers the confirm dialog if shown. */
-async function saveBlocking(on: boolean, consent = true): Promise<{ msg: string; saved: string; dialog: string | null }> {
+async function saveBlocking(
+  on: boolean,
+  consent = true,
+): Promise<{ msg: string; saved: string; dialog: string | null }> {
   const p: Page = await context.newPage();
   let dialog: string | null = null;
   p.on("dialog", (d) => {
@@ -114,7 +143,11 @@ async function saveBlocking(on: boolean, consent = true): Promise<{ msg: string;
   await p.locator("#intelBlock").setChecked(on);
   await p.locator("#save").click();
   await expect(p.locator("#saved")).not.toBeEmpty();
-  const out = { msg: (await p.locator("#intel-msg").textContent()) ?? "", saved: (await p.locator("#saved").textContent()) ?? "", dialog };
+  const out = {
+    msg: (await p.locator("#intel-msg").textContent()) ?? "",
+    saved: (await p.locator("#saved").textContent()) ?? "",
+    dialog,
+  };
   await p.close();
   return out;
 }
@@ -126,10 +159,13 @@ test("first install: DNR is granted at install, yet no rule exists and blocking 
   expect(await rules()).toBe(0);
   expect(await popupIntel()).toContain("尚未同步");
   // connect to the (mock) server and sync: the list arrives, still nothing is blocked
-  await sw.evaluate(async ([api, token]) => {
-    const cur = (await chrome.storage.local.get("settings")).settings ?? {};
-    await chrome.storage.local.set({ settings: { ...cur, apiBase: api, deviceToken: token } });
-  }, [`http://127.0.0.1:${port}`, TOKEN]);
+  await sw.evaluate(
+    async ([api, token]) => {
+      const cur = (await chrome.storage.local.get("settings")).settings ?? {};
+      await chrome.storage.local.set({ settings: { ...cur, apiBase: api, deviceToken: token } });
+    },
+    [`http://127.0.0.1:${port}`, TOKEN],
+  );
   expect((await sync()).ok).toBe(true);
   expect(await rules()).toBe(0);
   expect(await blocked("blocked-site.example")).toBe(false);
@@ -168,7 +204,9 @@ test("12-hour auto-sync (alarm fired early) never re-enables blocking the user t
   // the alarm exists with the 12 h period, and re-running the startup code does not push it back
   const before = await sw.evaluate(() => chrome.alarms.get("intel-sync"));
   expect(before?.periodInMinutes).toBe(720);
-  await sw.evaluate(() => (globalThis as unknown as { __csEnsureIntelAlarm: () => Promise<void> }).__csEnsureIntelAlarm());
+  await sw.evaluate(() =>
+    (globalThis as unknown as { __csEnsureIntelAlarm: () => Promise<void> }).__csEnsureIntelAlarm(),
+  );
   expect((await sw.evaluate(() => chrome.alarms.get("intel-sync")))?.scheduledTime).toBe(before?.scheduledTime);
   // force a full download (no ETag), then fire the SAME alarm name soon, through the real onAlarm listener
   await sw.evaluate(async () => {
@@ -178,7 +216,14 @@ test("12-hour auto-sync (alarm fired early) never re-enables blocking the user t
   });
   const n = bundleRequests;
   await expect.poll(() => bundleRequests, { timeout: 45_000 }).toBeGreaterThan(n);
-  await expect.poll(async () => (await sw.evaluate(async () => ((await chrome.storage.local.get("intelMeta")).intelMeta as { etag: string }).etag))).toBe(`"${SHA}"`);
+  await expect
+    .poll(
+      async () =>
+        await sw.evaluate(
+          async () => ((await chrome.storage.local.get("intelMeta")).intelMeta as { etag: string }).etag,
+        ),
+    )
+    .toBe(`"${SHA}"`);
   expect(await setting()).toBe(false);
   expect(await rules()).toBe(0);
   expect(await blocked("blocked-site.example")).toBe(false);
@@ -194,7 +239,9 @@ test("rule-creation failure is reported, not shown as enabled", async () => {
     const g = globalThis as unknown as { __realUpdate?: unknown };
     g.__realUpdate = chrome.declarativeNetRequest.updateDynamicRules;
     Object.defineProperty(chrome.declarativeNetRequest, "updateDynamicRules", {
-      configurable: true, writable: true, value: () => Promise.reject(new Error("simulated quota exceeded")),
+      configurable: true,
+      writable: true,
+      value: () => Promise.reject(new Error("simulated quota exceeded")),
     });
   });
   try {
@@ -209,7 +256,11 @@ test("rule-creation failure is reported, not shown as enabled", async () => {
   } finally {
     await sw.evaluate(() => {
       const g = globalThis as unknown as { __realUpdate: unknown };
-      Object.defineProperty(chrome.declarativeNetRequest, "updateDynamicRules", { configurable: true, writable: true, value: g.__realUpdate });
+      Object.defineProperty(chrome.declarativeNetRequest, "updateDynamicRules", {
+        configurable: true,
+        writable: true,
+        value: g.__realUpdate,
+      });
     });
   }
   // the next real save recovers
@@ -260,7 +311,9 @@ test("browser restart: setting, rules and alarm survive; blocking still enforced
 test("extension update (new version on disk, browser relaunched): enabled state carried over, rules re-aligned", async () => {
   // Simulated update: the unpacked build gets a higher version and Chrome loads it on the next start (onInstalled
   // reason "update"). A real Web Store update is a manual acceptance step (docs/BROWSER_EXTENSION.md).
-  const stamp = await sw.evaluate(async () => ((await chrome.storage.local.get("intelBlockState")).intelBlockState as { at: string }).at);
+  const stamp = await sw.evaluate(
+    async () => ((await chrome.storage.local.get("intelBlockState")).intelBlockState as { at: string }).at,
+  );
   await context.close();
   const mf = path.join(EXT, "manifest.json");
   const m = JSON.parse(readFileSync(mf, "utf8"));
@@ -269,7 +322,13 @@ test("extension update (new version on disk, browser relaunched): enabled state 
   await launch();
   expect(await sw.evaluate(() => chrome.runtime.getManifest().version)).toBe("0.1.1");
   // the onInstalled(update)/onStartup handlers re-applied the rules from the saved setting
-  await expect.poll(() => sw.evaluate(async () => ((await chrome.storage.local.get("intelBlockState")).intelBlockState as { at: string }).at)).not.toBe(stamp);
+  await expect
+    .poll(() =>
+      sw.evaluate(
+        async () => ((await chrome.storage.local.get("intelBlockState")).intelBlockState as { at: string }).at,
+      ),
+    )
+    .not.toBe(stamp);
   await expect.poll(rules).toBe(1);
   expect(await setting()).toBe(true);
   expect(await blocked("blocked-site.example")).toBe(true);

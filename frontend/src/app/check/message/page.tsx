@@ -47,7 +47,14 @@ export default function MessageCheck() {
       />
       <form className="card" onSubmit={submit}>
         <label htmlFor="msg">訊息內容（可包含網址）</label>
-        <textarea id="msg" value={text} onChange={(e) => setText(e.target.value)} required maxLength={100000} placeholder="例：您的帳號異常，請立即點擊 https://… 驗證密碼" />
+        <textarea
+          id="msg"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          required
+          maxLength={100000}
+          placeholder="例：您的帳號異常，請立即點擊 https://… 驗證密碼"
+        />
         <div className="row">
           <div>
             <label htmlFor="channel">來源管道</label>
@@ -60,7 +67,13 @@ export default function MessageCheck() {
           </div>
           <div>
             <label htmlFor="sender">寄件者（選填）</label>
-            <input id="sender" type="text" value={sender} onChange={(e) => setSender(e.target.value)} placeholder="name@example.com" />
+            <input
+              id="sender"
+              type="text"
+              value={sender}
+              onChange={(e) => setSender(e.target.value)}
+              placeholder="name@example.com"
+            />
           </div>
           <div>
             <label>關聯資產（選填）</label>

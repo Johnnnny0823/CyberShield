@@ -11,7 +11,8 @@ export function apiBaseProblem(url: string): string | null {
   }
   if (u.username || u.password) return "網址不可包含帳號密碼";
   if (u.protocol === "https:") return null;
-  if (u.protocol === "http:") return LOOPBACK.has(u.hostname) ? null : "遠端 Dashboard 必須使用 https（http 只限本機 127.0.0.1 / localhost）";
+  if (u.protocol === "http:")
+    return LOOPBACK.has(u.hostname) ? null : "遠端 Dashboard 必須使用 https（http 只限本機 127.0.0.1 / localhost）";
   return "只支援 https（本機開發可用 http://127.0.0.1）";
 }
 

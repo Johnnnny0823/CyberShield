@@ -1,5 +1,5 @@
 // Page-load baseline against an already-running CyberShield deployment (read-only: one login + GET pages).
-// Medians of 5 cold-cache loads per route: TTFB, DOMContentLoaded, load, JS bytes, and whether the nonce CSP is set.
+// Medians of 5 cold-cache loads per route: TTFB, DOMContentLoaded, load, JS bytes, and the CSP script-src directive.
 // Usage (from frontend/):  CS_DEMO_PASSWORD=... node scripts/bench_page_load.mjs http://127.0.0.1:3000 owner@demo-a.test out.json
 // Write out.json outside the repo (e.g. D:\AI-Workspace\benchmarks); results are summarised in docs/ENGINEERING_MODERNIZATION.md.
 import { writeFileSync } from "node:fs";
@@ -38,7 +38,10 @@ const measure = async (route, storageState) => {
   });
   const csp = resp.headers()["content-security-policy"] ?? "";
   await ctx.close();
-  return { ...m, status: resp.status(), cspNonce: csp.includes("'nonce-"), finalPath: new URL(page.url()).pathname };
+  const scriptSrc = (csp.split(";").find((d) => d.trim().startsWith("script-src")) ?? "")
+    .trim()
+    .replace(/'nonce-[^']+'/, "'nonce-…'");
+  return { ...m, status: resp.status(), scriptSrc, finalPath: new URL(page.url()).pathname };
 };
 
 const results = {};
@@ -55,9 +58,16 @@ for (const route of ["/login", ...ROUTES]) {
     requests: runs[0].requests,
     status: runs[0].status,
     final_path: runs[0].finalPath,
-    csp_nonce: runs.every((x) => x.cspNonce),
+    csp_script_src: runs[0].scriptSrc,
   };
   console.log(route, JSON.stringify(results[route]));
 }
 await browser.close();
-writeFileSync(out, JSON.stringify({ base, runs_per_route: RUNS, cold_cache_per_run: true, measured_at: new Date().toISOString(), results }, null, 1));
+writeFileSync(
+  out,
+  JSON.stringify(
+    { base, runs_per_route: RUNS, cold_cache_per_run: true, measured_at: new Date().toISOString(), results },
+    null,
+    1,
+  ),
+);

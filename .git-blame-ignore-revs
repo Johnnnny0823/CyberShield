@@ -1,0 +1,3 @@
+# Formatting-only commits (git blame --ignore-revs-file .git-blame-ignore-revs)
+# style: apply Oxfmt to frontend and extension
+f5e1568ac13e9bfa3ba81461165e6fb619ef0ef6

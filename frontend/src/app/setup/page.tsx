@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { useState } from "react";
 import PasswordField, { MIN_PASSWORD, pwLength } from "@/components/PasswordField";
 import { useApi } from "@/components/ui";
@@ -54,7 +54,9 @@ export default function Setup() {
         )}
         {done && (
           <div data-testid="setup-done">
-            <p className="form-ok">已建立公司與你的擁有者帳號。下一步建議：登入後到「我的帳號」開啟兩步驟驗證，再到「成員與邀請」邀請同事。</p>
+            <p className="form-ok">
+              已建立公司與你的擁有者帳號。下一步建議：登入後到「我的帳號」開啟兩步驟驗證，再到「成員與邀請」邀請同事。
+            </p>
             <Link className="btn block" href="/login">
               前往登入
             </Link>
@@ -64,13 +66,42 @@ export default function Setup() {
           <form onSubmit={submit} data-testid="setup-form">
             <p className="muted">建立公司與第一個「擁有者」帳號。設定碼顯示在執行安裝指令的視窗裡，只能使用一次。</p>
             <label htmlFor="s-code">設定碼</label>
-            <input id="s-code" type="text" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXX-XXXX-XXXX-XXXX" required />
+            <input
+              id="s-code"
+              type="text"
+              autoComplete="off"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="XXXX-XXXX-XXXX-XXXX"
+              required
+            />
             <label htmlFor="s-company">公司名稱</label>
-            <input id="s-company" type="text" value={company} onChange={(e) => setCompany(e.target.value)} required maxLength={200} />
+            <input
+              id="s-company"
+              type="text"
+              value={company}
+              onChange={(e) => setCompany(e.target.value)}
+              required
+              maxLength={200}
+            />
             <label htmlFor="s-name">你的名字</label>
-            <input id="s-name" type="text" value={name} onChange={(e) => setName(e.target.value)} required maxLength={200} />
+            <input
+              id="s-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              maxLength={200}
+            />
             <label htmlFor="s-email">電子郵件（登入帳號）</label>
-            <input id="s-email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input
+              id="s-email"
+              type="email"
+              autoComplete="username"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
             <PasswordField label="密碼" value={password} onChange={setPassword} />
             <PasswordField label="再輸入一次密碼" value={confirm} onChange={setConfirm} showMeter={false} />
             {confirm && confirm !== password && <p className="form-error">兩次輸入的密碼不一致</p>}
@@ -79,7 +110,11 @@ export default function Setup() {
                 {err}
               </p>
             )}
-            <button className="btn block" type="submit" disabled={busy || pwLength(password) < MIN_PASSWORD || password !== confirm}>
+            <button
+              className="btn block"
+              type="submit"
+              disabled={busy || pwLength(password) < MIN_PASSWORD || password !== confirm}
+            >
               {busy ? "建立中…" : "建立公司與帳號"}
             </button>
           </form>

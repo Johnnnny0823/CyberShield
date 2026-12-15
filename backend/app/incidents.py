@@ -182,6 +182,10 @@ def tags_for_finding(f: Finding) -> list[str]:
         tags |= {"supply_chain"}
     if r.startswith(("PRIV-PII", "MSG-CREDENTIAL")):
         tags |= {"data_leak"}
+    if f.source_module == "exposure":
+        tags |= {
+            "ransomware"
+        }  # CISA lists exposed services and unpatched internet-facing systems as ransomware entry points
     if "ransom" in f.title.lower() or "勒索" in f.title:
         tags |= {"ransomware"}
     return sorted(tags)

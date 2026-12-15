@@ -35,7 +35,8 @@ export function shieldStatus(i: ShieldInput): { level: ShieldLevel; message: str
   if (!i.moduleEnabled) return { level: "off", message: "AI Privacy Shield 未啟用（可在設定頁開啟）" };
   const supported = !!i.url && i.supportedPatterns.some((p) => matchesPattern(i.url!, p));
   if (!supported) return { level: "off", message: "此網站不在 AI Privacy Shield 的保護範圍" };
-  if (!i.permitted) return { level: "warning", message: "此 AI 網站尚未授權，目前未受保護（到設定頁重新啟用即可授權）" };
+  if (!i.permitted)
+    return { level: "warning", message: "此 AI 網站尚未授權，目前未受保護（到設定頁重新啟用即可授權）" };
   if (!i.probe) return { level: "warning", message: "無法檢查此頁，保護狀態未知" };
   if (!i.probe.active) return { level: "warning", message: "保護尚未在此頁載入，請重新整理頁面" };
   if (i.probe.inputs === 0)

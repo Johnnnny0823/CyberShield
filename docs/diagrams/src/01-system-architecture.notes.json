@@ -2,13 +2,13 @@
   "title": "01 系統架構 System Architecture",
   "subtitle": "使用者端、Docker Compose 單機部署的服務與資料流；聯防節點為同機模擬的研究原型",
   "status": "mixed",
-  "revision": "0f5b741",
-  "date": "2026-11-30",
+  "revision": "refactor/vite-frontend@b9cb870",
+  "date": "2026-12-14",
   "panels": [
     {
       "title": "閱讀重點",
       "items": [
-        "Dashboard 經 Next.js 同源 /api 呼叫 FastAPI，使用 session cookie＋CSRF token",
+        "Dashboard 經 nginx 同源 /api 代理呼叫 FastAPI，使用 session cookie＋CSRF token",
         "擴充功能不用 cookie，只用 browser:report 裝置權杖回報事件、下載 165 清單",
         "Decision Engine、Threat／Incident Intelligence 都是 api 容器內的模組",
         "Security Worker 只接 scan internal 網路，無法連外（含 DNS）",

@@ -8,7 +8,13 @@ const out = test ? "dist-test" : "dist";
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
-const common = { bundle: true, target: "chrome116", define: { __TEST__: String(test) }, logLevel: "warning", legalComments: "none" };
+const common = {
+  bundle: true,
+  target: "chrome116",
+  define: { __TEST__: String(test) },
+  logLevel: "warning",
+  legalComments: "none",
+};
 await build({ ...common, entryPoints: ["src/background.ts"], outfile: `${out}/background.js`, format: "esm" });
 await build({ ...common, entryPoints: ["src/popup.ts"], outfile: `${out}/popup.js`, format: "iife" });
 await build({ ...common, entryPoints: ["src/options.ts"], outfile: `${out}/options.js`, format: "iife" });

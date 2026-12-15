@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams } from "@/lib/router";
 import { useEffect } from "react";
 import { AnalysisResult } from "@/components/findings";
 import { ErrorBox, Loading, PageHeader, useApi } from "@/components/ui";

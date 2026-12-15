@@ -21,7 +21,11 @@ export default function FilePicker({
 }) {
   const id = useId();
   const ref = useRef<HTMLInputElement>(null);
-  const size = file ? (file.size < 1024 * 1024 ? `${Math.max(1, Math.round(file.size / 1024))} KB` : `${(file.size / 1024 / 1024).toFixed(1)} MB`) : "";
+  const size = file
+    ? file.size < 1024 * 1024
+      ? `${Math.max(1, Math.round(file.size / 1024))} KB`
+      : `${(file.size / 1024 / 1024).toFixed(1)} MB`
+    : "";
   return (
     <div className="file-picker">
       {label && <label htmlFor={id}>{label}</label>}
@@ -38,7 +42,9 @@ export default function FilePicker({
         <button type="button" className="btn ghost small" onClick={() => ref.current?.click()}>
           選擇檔案
         </button>
-        <span className={file ? "file-name" : "file-name muted"}>{file ? `${file.name}（${size}）` : "尚未選擇檔案"}</span>
+        <span className={file ? "file-name" : "file-name muted"}>
+          {file ? `${file.name}（${size}）` : "尚未選擇檔案"}
+        </span>
         {file && (
           <button
             type="button"

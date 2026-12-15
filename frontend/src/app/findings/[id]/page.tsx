@@ -1,12 +1,21 @@
 "use client";
 
-import Link from "next/link";
-import { useParams } from "next/navigation";
+import { Link } from "@/lib/router";
+import { useParams } from "@/lib/router";
 import { useState } from "react";
 import { canWrite, useMe } from "@/components/AppShell";
 import FindingPlaybook from "@/components/Playbook";
 import RemediationCard from "@/components/RemediationCard";
-import { ConfidenceBadge, ErrorBox, Loading, OriginBadge, PageHeader, SeverityBadge, StatusBadge, useApi } from "@/components/ui";
+import {
+  ConfidenceBadge,
+  ErrorBox,
+  Loading,
+  OriginBadge,
+  PageHeader,
+  SeverityBadge,
+  StatusBadge,
+  useApi,
+} from "@/components/ui";
 import { patch, post } from "@/lib/api";
 import { EXPOSURE_ZH, MODULE_ZH, ORIGIN_ZH, OUTCOME_ZH, STATUS_ZH, fmtTime } from "@/lib/labels";
 import type { FindingDetail } from "@/lib/types";
@@ -47,7 +56,8 @@ export default function FindingPage() {
   return (
     <>
       <PageHeader title={f.title} desc={`${MODULE_ZH[f.source_module] ?? f.source_module} · 規則 ${f.rule_id}`}>
-        <SeverityBadge s={f.severity} /> <ConfidenceBadge c={f.confidence} /> <StatusBadge s={f.status} /> <OriginBadge o={f.data_origin} />
+        <SeverityBadge s={f.severity} /> <ConfidenceBadge c={f.confidence} /> <StatusBadge s={f.status} />{" "}
+        <OriginBadge o={f.data_origin} />
       </PageHeader>
       {actionError && <ErrorBox message={actionError} />}
       <div className="grid cols-2">
@@ -60,7 +70,11 @@ export default function FindingPage() {
           </p>
           <dl className="kv">
             <dt>關聯資產</dt>
-            <dd>{f.asset ? `${f.asset.name}（重要性 ${f.asset.criticality}、${EXPOSURE_ZH[f.asset.exposure]}）` : "未關聯（影響範圍待確認）"}</dd>
+            <dd>
+              {f.asset
+                ? `${f.asset.name}（重要性 ${f.asset.criticality}、${EXPOSURE_ZH[f.asset.exposure]}）`
+                : "未關聯（影響範圍待確認）"}
+            </dd>
             <dt>分類</dt>
             <dd>{f.category === "quality" ? "程式碼品質" : "資安"}</dd>
             {f.analysis_id && (
@@ -105,7 +119,8 @@ export default function FindingPage() {
             <pre>{e.excerpt}</pre>
             {e.detail && <div className="hint">{e.detail}</div>}
             <div className="hint">
-              {e.tool} {e.tool_version} · 規則 {e.rule_id} · {fmtTime(e.collected_at)} · 內容 SHA-256 <span className="mono">{e.content_sha256.slice(0, 16)}…</span>
+              {e.tool} {e.tool_version} · 規則 {e.rule_id} · {fmtTime(e.collected_at)} · 內容 SHA-256{" "}
+              <span className="mono">{e.content_sha256.slice(0, 16)}…</span>
             </div>
           </div>
         ))}
@@ -114,7 +129,11 @@ export default function FindingPage() {
         <div className="row" style={{ alignItems: "center" }}>
           <h2 style={{ margin: 0 }}>AI 輔助說明</h2>
           <div style={{ flex: "0 0 auto" }}>
-            <button className="btn small" disabled={busy || !canWrite(me)} onClick={() => void run(() => post(`/api/findings/${f.id}/explain`))}>
+            <button
+              className="btn small"
+              disabled={busy || !canWrite(me)}
+              onClick={() => void run(() => post(`/api/findings/${f.id}/explain`))}
+            >
               產生說明
             </button>
           </div>
@@ -122,14 +141,15 @@ export default function FindingPage() {
         {f.explanation ? (
           <div data-testid="explanation">
             <p className="hint">
-              產生方式：{f.explanation.provider === "template" ? "確定性範本（未使用外部 AI 模型）" : f.explanation.provider} · {f.explanation.model} ·{" "}
-              {fmtTime(f.explanation.created_at)}
+              產生方式：
+              {f.explanation.provider === "template"
+                ? "確定性範本（未使用外部 AI 模型）"
+                : f.explanation.provider} ·{" "}
+              {f.explanation.model} · {fmtTime(f.explanation.created_at)}
             </p>
             <p>{f.explanation.content.summary}</p>
             <p>{f.explanation.content.why_it_matters}</p>
-            <p>
-              引用證據：{f.explanation.content.evidence_refs.map((r) => `#${evById[r] ?? "?"}`).join("、")}
-            </p>
+            <p>引用證據：{f.explanation.content.evidence_refs.map((r) => `#${evById[r] ?? "?"}`).join("、")}</p>
             {f.explanation.content.questions_to_confirm.length > 0 && (
               <>
                 <strong>待確認問題</strong>
@@ -161,7 +181,12 @@ export default function FindingPage() {
             <div className="row">
               <div>
                 <label htmlFor="status">變更狀態</label>
-                <select id="status" value={f.status} disabled={busy} onChange={(e) => void run(() => patch(`/api/findings/${f.id}/status`, { status: e.target.value }))}>
+                <select
+                  id="status"
+                  value={f.status}
+                  disabled={busy}
+                  onChange={(e) => void run(() => patch(`/api/findings/${f.id}/status`, { status: e.target.value }))}
+                >
                   {Object.entries(STATUS_ZH)
                     .filter(([k]) => k !== "remediated" || f.status === "remediated")
                     .map(([k, v]) => (
@@ -177,14 +202,24 @@ export default function FindingPage() {
               onSubmit={(e) => {
                 e.preventDefault();
                 void run(async () => {
-                  await post(`/api/findings/${f.id}/decisions`, { recommendation: rec || f.recommendation, outcome, rationale });
+                  await post(`/api/findings/${f.id}/decisions`, {
+                    recommendation: rec || f.recommendation,
+                    outcome,
+                    rationale,
+                  });
                   setRec("");
                   setRationale("");
                 });
               }}
             >
               <label htmlFor="rec">處置建議</label>
-              <input id="rec" type="text" value={rec} onChange={(e) => setRec(e.target.value)} placeholder={f.recommendation} />
+              <input
+                id="rec"
+                type="text"
+                value={rec}
+                onChange={(e) => setRec(e.target.value)}
+                placeholder={f.recommendation}
+              />
               <div className="row">
                 <div>
                   <label htmlFor="outcome">決策</label>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams } from "@/lib/router";
 import { useState } from "react";
 import { canWrite, useMe } from "@/components/AppShell";
 import { FindingTable } from "@/components/findings";
@@ -16,7 +16,14 @@ interface EvDetail {
   kind: string;
   basis: Record<string, unknown>;
   findings: FindingBrief[];
-  decisions: { id: string; recommendation: string; outcome: string; rationale: string; decided_by: string; created_at: string }[];
+  decisions: {
+    id: string;
+    recommendation: string;
+    outcome: string;
+    rationale: string;
+    decided_by: string;
+    created_at: string;
+  }[];
 }
 
 export default function EventPage() {
@@ -37,7 +44,10 @@ export default function EventPage() {
   if (!data) return null;
   return (
     <>
-      <PageHeader title={data.title} desc={`類型：${data.kind === "candidate" ? "候選事件（推論）" : "人工確認"} · 狀態：${EVENT_STATUS_ZH[data.status] ?? data.status}`} />
+      <PageHeader
+        title={data.title}
+        desc={`類型：${data.kind === "candidate" ? "候選事件（推論）" : "人工確認"} · 狀態：${EVENT_STATUS_ZH[data.status] ?? data.status}`}
+      />
       <section className="card">
         <h2>關聯依據</h2>
         <pre>{JSON.stringify(data.basis, null, 2)}</pre>

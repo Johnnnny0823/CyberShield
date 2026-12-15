@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "@/lib/router";
+import { useRouter } from "@/lib/router";
 import { useState } from "react";
 import { useApi } from "@/components/ui";
 import { post } from "@/lib/api";
@@ -62,7 +62,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="login-wrap">
+    <main className="login-wrap">
       {challenge === null ? (
         <form className="login-card" onSubmit={submit}>
           <h1>CyberShield AI</h1>
@@ -73,7 +73,14 @@ export default function LoginPage() {
             </p>
           )}
           <label htmlFor="email">電子郵件</label>
-          <input id="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input
+            id="email"
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
           <label htmlFor="password">密碼</label>
           <input
             id="password"
@@ -92,14 +99,17 @@ export default function LoginPage() {
             {busy ? "登入中…" : "登入"}
           </button>
           <p className="hint" style={{ marginTop: 14 }}>
-            忘記密碼？請公司的管理者在「成員與邀請」產生重設連結。本地示範帳號由 <code>python -m app.cli seed-demo</code> 建立，資料皆標示為「示範資料」。
+            忘記密碼？請公司的管理者在「成員與邀請」產生重設連結。本地示範帳號由{" "}
+            <code>python -m app.cli seed-demo</code> 建立，資料皆標示為「示範資料」。
           </p>
         </form>
       ) : (
         <form className="login-card" onSubmit={verify} data-testid="mfa-step">
           <h1>兩步驟驗證</h1>
           <p className="muted">
-            {useRecovery ? "請輸入一組備用碼（每組只能用一次）。" : "請打開手機上的驗證器 App，輸入 CyberShield AI 顯示的 6 位數字。"}
+            {useRecovery
+              ? "請輸入一組備用碼（每組只能用一次）。"
+              : "請打開手機上的驗證器 App，輸入 CyberShield AI 顯示的 6 位數字。"}
           </p>
           <label htmlFor="code">{useRecovery ? "備用碼" : "驗證碼"}</label>
           <input
@@ -149,6 +159,6 @@ export default function LoginPage() {
           </div>
         </form>
       )}
-    </div>
+    </main>
   );
 }

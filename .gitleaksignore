@@ -1,0 +1,6 @@
+# Reviewed gitleaks false positives (ADR-046). Format: commit:file:rule:line.
+# fixtures/kb/sources.json: "key" is a citation identifier (e.g. nist-sp800-61r3), not a credential.
+# backend/scripts/e2e_server.py: labelled E2E-only MFA key (decodes to e2e-only-key-32-bytes-long), used only in cybershield_e2e.
+ca9520cf9daad1dc29a93fd487616e64c388b7c0:backend/scripts/e2e_server.py:generic-api-key:40
+3db77f338735d7dd42e718301e1f6887d5e07797:fixtures/kb/sources.json:generic-api-key:19
+d0c9d59c5a36b63c8ba4e52bf5956d46c842dac7:fixtures/kb/sources.json:generic-api-key:19

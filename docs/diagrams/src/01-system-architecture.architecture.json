@@ -50,10 +50,10 @@
     {
       "id": "fe",
       "type": "frontend",
-      "label": "Next.js / React",
+      "label": "React + Vite（nginx）",
       "sublabel": "繁中 Dashboard :3000",
       "tag": "已實作",
-      "explanation": "程式位置：frontend/src/proxy.ts、docker-compose.yml",
+      "explanation": "程式位置：frontend/src/main.tsx、frontend/nginx.conf、frontend/security-headers.mjs、docker-compose.yml（ADR-046）",
       "pos": [
         340,
         230

@@ -63,7 +63,7 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
       <strong>發生錯誤：</strong>
       {message}
       {onRetry && (
-        <button className="btn small" onClick={onRetry}>
+        <button className="btn small ghost" onClick={onRetry}>
           重試
         </button>
       )}

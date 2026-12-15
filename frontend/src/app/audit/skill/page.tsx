@@ -63,13 +63,21 @@ export default function SkillAudit() {
       />
       {ghRepo && (
         <div className="notice" data-testid="github-handoff">
-          來自瀏覽器擴充功能：GitHub 專案 <strong>{ghRepo}</strong>。系統不會自動下載外部程式碼；請在 GitHub 頁面使用「Code → Download ZIP」下載後，於下方上傳 zip 進行靜態稽核（不安裝、不執行）。
+          來自瀏覽器擴充功能：GitHub 專案 <strong>{ghRepo}</strong>。系統不會自動下載外部程式碼；請在 GitHub
+          頁面使用「Code → Download ZIP」下載後，於下方上傳 zip 進行靜態稽核（不安裝、不執行）。
         </div>
       )}
       <form className="card" onSubmit={submit}>
         <FilePicker label="上傳檔案（.md 或 .zip，上限 10 MB）" accept=".md,.zip,.txt" file={file} onChange={setFile} />
         <label htmlFor="skill-text">或直接貼上 SKILL.md 內容</label>
-        <textarea id="skill-text" className="code" value={text} onChange={(e) => setText(e.target.value)} disabled={!!file} placeholder={"---\nname: my-skill\ndescription: ...\n---\n"} />
+        <textarea
+          id="skill-text"
+          className="code"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          disabled={!!file}
+          placeholder={"---\nname: my-skill\ndescription: ...\n---\n"}
+        />
         <div className="row">
           <div>
             <label>關聯資產（選填）</label>
@@ -80,7 +88,12 @@ export default function SkillAudit() {
             <OriginSelect value={origin} onChange={setOrigin} />
           </div>
         </div>
-        <button className="btn" type="submit" disabled={busy || (!file && !text.trim()) || !canWrite(me)} style={{ marginTop: 12 }}>
+        <button
+          className="btn"
+          type="submit"
+          disabled={busy || (!file && !text.trim()) || !canWrite(me)}
+          style={{ marginTop: 12 }}
+        >
           {busy ? "稽核中…" : "開始稽核"}
         </button>
       </form>
@@ -94,7 +107,13 @@ export default function SkillAudit() {
             <dt>消失的規則</dt>
             <dd>{diff.removed_rules.join("、") || "無"}</dd>
             <dt>變更檔案</dt>
-            <dd>{[...diff.added_files.map((f) => `+${f}`), ...diff.removed_files.map((f) => `-${f}`), ...diff.changed_files.map((f) => `~${f}`)].join("、") || "無"}</dd>
+            <dd>
+              {[
+                ...diff.added_files.map((f) => `+${f}`),
+                ...diff.removed_files.map((f) => `-${f}`),
+                ...diff.changed_files.map((f) => `~${f}`),
+              ].join("、") || "無"}
+            </dd>
           </dl>
         </section>
       )}

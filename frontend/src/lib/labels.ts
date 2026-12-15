@@ -8,7 +8,12 @@ export const SEVERITY_ZH: Record<string, string> = {
   pending: "處理中",
   unknown: "未知",
 };
-export const CONFIDENCE_ZH: Record<string, string> = { confirmed: "已確認", likely: "很可能", possible: "可能", unknown: "未知" };
+export const CONFIDENCE_ZH: Record<string, string> = {
+  confirmed: "已確認",
+  likely: "很可能",
+  possible: "可能",
+  unknown: "未知",
+};
 export const STATUS_ZH: Record<string, string> = {
   open: "待處理",
   needs_confirmation: "待確認",
@@ -39,6 +44,7 @@ export const MODULE_ZH: Record<string, string> = {
   mcp_audit: "MCP 稽核",
   code_scan: "程式碼掃描",
   browser: "瀏覽器擴充功能",
+  exposure: "外部曝險報告",
 };
 export const KIND_ZH: Record<string, string> = {
   message: "訊息/URL 檢查",
@@ -46,6 +52,7 @@ export const KIND_ZH: Record<string, string> = {
   mcp: "MCP 稽核",
   code_scan: "程式碼掃描",
   sarif_import: "SARIF 匯入",
+  exposure_import: "曝險報告匯入",
   browser: "瀏覽器回報",
 };
 export const ASSET_TYPE_ZH: Record<string, string> = {
@@ -60,7 +67,12 @@ export const ASSET_TYPE_ZH: Record<string, string> = {
   other: "其他",
 };
 export const EXPOSURE_ZH: Record<string, string> = { internet: "對外", internal: "內部", unknown: "未知" };
-export const ROLE_ZH: Record<string, string> = { owner: "擁有者", admin: "管理者", analyst: "分析人員", viewer: "檢視者" };
+export const ROLE_ZH: Record<string, string> = {
+  owner: "擁有者",
+  admin: "管理者",
+  analyst: "分析人員",
+  viewer: "檢視者",
+};
 export const OUTCOME_ZH: Record<string, string> = { approved: "核准", rejected: "拒絕", pending: "待確認" };
 
 export const fmtTime = (s: string) => new Date(s).toLocaleString("zh-TW", { hour12: false });
@@ -90,11 +102,14 @@ export const AUDIT_ACTION_ZH: Record<string, string> = {
   "asset.update": "更新資產",
   "asset.delete": "刪除資產",
   "asset.authorize": "記錄掃描授權",
+  "asset.reauthorize": "更新授權範圍",
   "analysis.message": "訊息 / URL 檢查",
   "analysis.skill": "Skill 稽核",
   "analysis.skill_rejected": "Skill 上傳被拒",
   "analysis.mcp": "MCP 稽核",
   "analysis.sarif": "匯入 SARIF",
+  "analysis.exposure_import": "匯入曝險／弱點報告",
+  "report.exposure": "產生曝險改善報告",
   "scan.queued": "排入程式碼掃描",
   "scan.finished": "程式碼掃描完成",
   "finding.status": "變更發現事項狀態",

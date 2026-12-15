@@ -10,11 +10,16 @@ async function login(page: Page) {
   await expect(page.getByRole("heading", { name: "資安總覽" })).toBeVisible();
 }
 
-test("remediation task: assign, tick steps, submit, and the submitter cannot verify their own fix", async ({ page }) => {
+test("remediation task: assign, tick steps, submit, and the submitter cannot verify their own fix", async ({
+  page,
+}) => {
   await login(page);
   // analyse a fresh synthetic message so the test does not depend on (or close) seeded findings
   await page.getByRole("link", { name: "訊息 / URL 檢查" }).click();
-  await page.locator("textarea").first().fill(`【微軟】您的帳號異常 ${Date.now()}，請立即點擊 https://secure-login-microsoft.example/verify 輸入密碼`);
+  await page
+    .locator("textarea")
+    .first()
+    .fill(`【微軟】您的帳號異常 ${Date.now()}，請立即點擊 https://secure-login-microsoft.example/verify 輸入密碼`);
   await page.getByLabel("資料來源", { exact: true }).selectOption("synthetic");
   await page.getByRole("button", { name: "開始分析" }).click();
   await page.getByRole("link", { name: "要求提供帳密或敏感資料" }).first().click();
@@ -53,7 +58,10 @@ test("remediation task: assign, tick steps, submit, and the submitter cannot ver
 
 test("simple mode turns a whole risk group into improvement tasks in one click (ADR-041)", async ({ page }) => {
   await login(page);
-  const group = page.getByTestId("risk-group").filter({ has: page.getByTestId("group-create-tasks") }).first();
+  const group = page
+    .getByTestId("risk-group")
+    .filter({ has: page.getByTestId("group-create-tasks") })
+    .first();
   const title = (await group.locator("h2").textContent()) ?? "";
   await group.getByTestId("group-create-tasks").click();
   const same = page.getByTestId("risk-group").filter({ hasText: title });

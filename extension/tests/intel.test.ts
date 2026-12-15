@@ -1,11 +1,30 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { DOMAINS_PER_RULE, RULE_ID_BASE, buildBlockRules, describe as describeIntel, isStale, matchHost, verifyBundle, type IntelBundle, type IntelMeta } from "../src/lib/intel";
+import {
+  DOMAINS_PER_RULE,
+  RULE_ID_BASE,
+  buildBlockRules,
+  describe as describeIntel,
+  isStale,
+  matchHost,
+  verifyBundle,
+  type IntelBundle,
+  type IntelMeta,
+} from "../src/lib/intel";
 
 function bundle(domains: string[], over: Partial<IntelBundle> = {}): IntelBundle {
   return {
-    feed: "tw165", title: "t", source_url: "s", license: "l", retrieved_at: new Date().toISOString(), latest_period: "11510",
-    max_age_days: 45, count: domains.length, sha256: createHash("sha256").update(domains.join("\n")).digest("hex"), domains, ...over,
+    feed: "tw165",
+    title: "t",
+    source_url: "s",
+    license: "l",
+    retrieved_at: new Date().toISOString(),
+    latest_period: "11510",
+    max_age_days: 45,
+    count: domains.length,
+    sha256: createHash("sha256").update(domains.join("\n")).digest("hex"),
+    domains,
+    ...over,
   };
 }
 
@@ -40,21 +59,41 @@ describe("165 intel in the extension (ADR-040)", () => {
   it("states staleness instead of silently trusting an old list", () => {
     const old = new Date(Date.now() - 60 * 86_400_000).toISOString();
     expect(isStale({ retrieved_at: old, max_age_days: 45 })).toBe(true);
-    const meta = { ...bundle([]), etag: "", synced_at: new Date().toISOString(), rules: 0, skipped_non_ascii: 0, retrieved_at: old } as IntelMeta;
+    const meta = {
+      ...bundle([]),
+      etag: "",
+      synced_at: new Date().toISOString(),
+      rules: 0,
+      skipped_non_ascii: 0,
+      retrieved_at: old,
+    } as IntelMeta;
     expect(describeIntel(meta, false).message).toContain("已過期");
     expect(describeIntel(null, false).message).toContain("尚未同步");
   });
 
   it("stale list keeps blocking but says so (blocking is not switched off by age)", () => {
     const old = new Date(Date.now() - 60 * 86_400_000).toISOString();
-    const meta = { ...bundle([]), etag: "", synced_at: old, rules: 1, skipped_non_ascii: 0, retrieved_at: old } as IntelMeta;
+    const meta = {
+      ...bundle([]),
+      etag: "",
+      synced_at: old,
+      rules: 1,
+      skipped_non_ascii: 0,
+      retrieved_at: old,
+    } as IntelMeta;
     const st = describeIntel(meta, true);
     expect(st.level).toBe("warning");
     expect(st.message).toContain("已過期");
   });
 
   it("status text matches the rules actually installed, never only the saved setting", () => {
-    const meta = { ...bundle(["a.example"]), etag: "", synced_at: new Date().toISOString(), rules: 1, skipped_non_ascii: 0 } as IntelMeta;
+    const meta = {
+      ...bundle(["a.example"]),
+      etag: "",
+      synced_at: new Date().toISOString(),
+      rules: 1,
+      skipped_non_ascii: 0,
+    } as IntelMeta;
     expect(describeIntel(meta, true, Date.now(), 1).message).toContain("已啟用自動封鎖");
     const missing = describeIntel(meta, true, Date.now(), 0); // setting on, no rule in effect
     expect(missing.level).toBe("warning");

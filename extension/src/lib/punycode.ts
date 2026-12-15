@@ -1,5 +1,11 @@
 // RFC 3492 Punycode decoding for IDN labels (xn--...). Small, dependency-free.
-const BASE = 36, TMIN = 1, TMAX = 26, SKEW = 38, DAMP = 700, INITIAL_BIAS = 72, INITIAL_N = 128;
+const BASE = 36,
+  TMIN = 1,
+  TMAX = 26,
+  SKEW = 38,
+  DAMP = 700,
+  INITIAL_BIAS = 72,
+  INITIAL_N = 128;
 
 function adapt(delta: number, numPoints: number, first: boolean): number {
   delta = first ? Math.floor(delta / DAMP) : delta >> 1;
@@ -21,10 +27,12 @@ function digit(c: number): number {
 
 export function decodeLabel(input: string): string {
   const out: number[] = [];
-  let i = 0, n = INITIAL_N, bias = INITIAL_BIAS;
+  let i = 0,
+    n = INITIAL_N,
+    bias = INITIAL_BIAS;
   const b = Math.max(input.lastIndexOf("-"), 0);
   for (let j = 0; j < b; j++) out.push(input.charCodeAt(j));
-  for (let idx = b > 0 ? b + 1 : 0; idx < input.length; ) {
+  for (let idx = b > 0 ? b + 1 : 0; idx < input.length;) {
     const oldi = i;
     let w = 1;
     for (let k = BASE; ; k += BASE) {

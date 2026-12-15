@@ -19,6 +19,7 @@ export interface Asset {
   authorized: boolean;
   authorized_at: string | null;
   authorization_scope: string;
+  authorization_targets?: string;
   workspace_path: string;
   data_origin: Origin;
   created_at: string;
@@ -65,9 +66,23 @@ export interface FindingDetail extends FindingBrief {
   rank_reasons: string[];
   asset: { id: string; name: string; criticality: number; exposure: string } | null;
   evidence: EvidenceItem[];
-  decisions: { id: string; recommendation: string; outcome: string; rationale: string; decided_by: string; created_at: string }[];
+  decisions: {
+    id: string;
+    recommendation: string;
+    outcome: string;
+    rationale: string;
+    decided_by: string;
+    created_at: string;
+  }[];
   explanation: { provider: string; model: string; content: Explanation; created_at: string } | null;
-  graph: { src_type: string; src_id: string; dst_type: string; dst_id: string; relation: string; observation: string }[];
+  graph: {
+    src_type: string;
+    src_id: string;
+    dst_type: string;
+    dst_id: string;
+    relation: string;
+    observation: string;
+  }[];
 }
 
 export interface Explanation {

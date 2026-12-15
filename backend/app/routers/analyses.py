@@ -14,6 +14,10 @@ from app.analyzers import mcp_audit, skill_audit
 from app.analyzers.archive import UnsafeArchive, read_zip, single_text
 from app.analyzers.code_scan.sarif import parse_sarif
 from app.analyzers.code_scan.tools import ADAPTERS
+from app.analyzers.exposure.nmap_xml import TOOL as NMAP_TOOL
+from app.analyzers.exposure.nmap_xml import parse_nmap_xml
+from app.analyzers.exposure.scope import _TOKEN, Scope, location_of
+from app.analyzers.exposure.vuln_table import parse_vuln_table
 from app.analyzers.message_url import analyze_message
 from app.config import get_settings
 from app.db import get_db
@@ -268,6 +272,117 @@ async def import_sarif(
         target_type="analysis",
         target_id=a.id,
         details={"findings": len(result.findings)},
+        ip=ctx.ip,
+    )
+    db.commit()
+    return analysis_dict(db, a)
+
+
+@router.post("/exposure-import", status_code=201)
+async def import_exposure_report(
+    file: UploadFile = File(...),
+    asset_id: uuid.UUID = Form(...),
+    report_format: Literal["nmap_xml", "vuln_table"] = Form(...),
+    source_tool: str = Form("", max_length=80),
+    tool_version: str = Form("", max_length=80),
+    covered_hosts: str = Form("", max_length=20_000),
+    data_origin: Origin = Form("authorized_real"),
+    ctx: Ctx = Depends(writer("analyst")),
+    db: Session = Depends(get_db),
+):
+    """ADR-045: import an exposure/vulnerability report the user already has. Never scans.
+
+    Only hosts inside the asset's recorded authorization scope are imported; the rest are counted and dropped.
+    `covered_hosts` lets a retest list declare hosts it examined that no longer have any finding.
+    """
+    asset = get_asset(db, ctx, asset_id)
+    if not asset.authorized:
+        raise HTTPException(403, "此資產尚未記錄授權，不可匯入（請由管理者於資產頁完成授權）")
+    scope = Scope(asset.authorization_scope)
+    if scope.empty:
+        raise HTTPException(
+            422,
+            "授權範圍沒有可辨識的 IP、網段或主機名稱；請由管理者在資產授權範圍填入，例如 203.0.113.0/28、erp.example.com",
+        )
+    if report_format == "vuln_table" and not source_tool.strip():
+        raise HTTPException(422, "請填寫報告來源（例如廠商名稱或工具名稱），複測時需使用相同名稱才能比對")
+    if report_format == "vuln_table" and source_tool.strip().lower() == NMAP_TOOL:
+        # V3.1 IR-01: "nmap" names nmap XML evidence; a list under that name must never pass for a scan result.
+        raise HTTPException(
+            422, "「nmap」保留給 nmap XML 報告；弱點清單請填寫實際提供清單的廠商或工具名稱（例如「某資安廠商」）"
+        )
+    limit = get_settings().max_archive_bytes
+    data = await file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(413, "檔案過大")
+    try:
+        if report_format == "nmap_xml":
+            result = parse_nmap_xml(data, scope)
+        else:
+            result = parse_vuln_table(data, scope, source_tool.strip(), tool_version.strip())
+    except ValueError as e:
+        raise HTTPException(422, f"報告解析失敗：{e}") from e
+    earlier = db.scalars(
+        select(Analysis).where(
+            Analysis.tenant_id == ctx.tenant_id, Analysis.asset_id == asset.id, Analysis.kind == "exposure_import"
+        )
+    ).all()
+    # Re-importing the same file, or an older nmap run after a newer one, would reopen fixed items as regressions.
+    # Same source = same report format AND same tool/vendor name (V3.1 IR-01): formats never stand in for each other.
+    same_source = [
+        a
+        for a in earlier
+        if set((a.summary or {}).get("tool_status") or {}) == set(result.tool_status)
+        and (a.input_meta or {}).get("format", report_format) == report_format
+    ]
+    if any(a.input_sha256 == sha256_hex(data) for a in same_source):
+        raise HTTPException(409, "同一來源的這份報告已經匯入過此資產")
+    start = result.meta.get("scan_start_epoch")
+    newer = [(a.input_meta or {}).get("scan_start_epoch") for a in same_source]
+    if start and any(t and t > start for t in newer):
+        raise HTTPException(409, "這份 nmap 報告的掃描時間早於已匯入的報告；舊報告會讓已修補項目被誤判為重新出現")
+    if report_format == "nmap_xml":
+        # V3.1 IR-03: closed ports only count when this run is known to come after every earlier run of the source.
+        why = None
+        if not result.meta.get("run_complete", True):
+            why = "這份 nmap 掃描未正常完成，closed 結果不用於判定修補"
+        elif not start:
+            why = "這份 nmap 報告沒有記錄掃描時間，無法確認與先前報告的先後順序"
+        elif any(not t for t in newer):
+            why = "先前匯入的同來源 nmap 報告沒有記錄掃描時間，無法確認觀測先後順序"
+        elif any(t == start for t in newer):
+            why = "這份 nmap 報告與先前報告的掃描時間相同，無法確認觀測先後順序"
+        if why:
+            result.meta["coverage"]["closed"] = {}
+            result.meta["closed_withheld"] = why
+            result.limitations.insert(0, f"{why}；本次不會將任何項目標記為已驗證修補。")
+    extra = [location_of(h) for h in _TOKEN.findall(covered_hosts) if scope.contains(h)]
+    cov = result.meta["coverage"]
+    cov["hosts"] = list(dict.fromkeys([*cov["hosts"], *extra]))
+    a = persist(
+        db,
+        tenant_id=ctx.tenant_id,
+        user_id=ctx.user.id,
+        kind="exposure_import",
+        module="exposure",
+        title=f"曝險報告匯入：{', '.join(result.meta['tools'])}",
+        input_bytes=data,
+        result=result,
+        asset=asset,
+        data_origin=data_origin,
+    )
+    audit.record(
+        db,
+        "analysis.exposure_import",
+        tenant_id=ctx.tenant_id,
+        actor_user_id=ctx.user.id,
+        target_type="analysis",
+        target_id=a.id,
+        details={
+            "format": report_format,
+            "findings": len(result.findings),
+            "out_of_scope": result.meta["out_of_scope_count"],
+        },
         ip=ctx.ip,
     )
     db.commit()

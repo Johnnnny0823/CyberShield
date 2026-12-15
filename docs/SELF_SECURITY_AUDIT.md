@@ -33,7 +33,7 @@
 
 | # | 弱點 | 影響 | 現況／後續 |
 |---|---|---|---|
-| K1 | ~~前端 CSP 需要 `'unsafe-inline'`~~ | — | **已解決（2026-11-29）**：`src/proxy.ts` 每次請求產生 nonce，`script-src 'self' 'nonce-…' 'strict-dynamic'`，頁面改為動態渲染；`style-src` 仍保留 `'unsafe-inline'`（React 行內樣式無法帶 nonce，樣式不能執行程式） |
+| K1 | ~~前端 CSP 需要 `'unsafe-inline'`~~ | — | **ADR-046（分支，未合併）改為靜態 `script-src 'self'`，不再使用 nonce，見 `frontend/security-headers.mjs`。** **已解決（2026-11-29）**：`src/proxy.ts` 每次請求產生 nonce，`script-src 'self' 'nonce-…' 'strict-dynamic'`，頁面改為動態渲染；`style-src` 仍保留 `'unsafe-inline'`（React 行內樣式無法帶 nonce，樣式不能執行程式） |
 | K2 | ~~無多因素驗證、無密碼重設流程~~ | — | **已大致解決（2026-11-29，ADR-033）**：TOTP 兩步驟驗證＋備用碼、自行改密碼、一次性邀請與重設連結、擁有者救援指令。仍未做：強制啟用政策、passkey、外洩密碼線上查詢 |
 | K3 | 聯防節點共用 bearer token、無 mTLS | 同主機模擬中可冒充參與者 | 研究原型限制（THREAT_MODEL T20） |
 | K4 | `.env` 以明文存放資料庫密碼與權杖 | 主機被入侵即外洩 | **部分處理（2026-11-29）**：API 啟動時若仍是 `.env.example` 的 `change-me` 值或金鑰長度不足即拒絕啟動。明文存放仍在；正式部署應改用秘密管理服務 |

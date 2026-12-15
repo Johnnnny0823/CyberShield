@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { useState } from "react";
 import { canWrite, useMe } from "./AppShell";
 import { ErrorBox, Loading, useApi } from "./ui";
@@ -11,6 +11,8 @@ export interface Task {
   id: string;
   finding: { id: string; title: string; rule_id: string; severity: string; source_module: string; status: string };
   owner: { id: string; name: string | null } | null;
+  external_owner: string | null;
+  external_contact: string | null;
   priority: string;
   due_date: string | null;
   overdue: boolean;
@@ -30,6 +32,8 @@ export interface Task {
   risk_until: string | null;
   risk_expiring_soon: boolean;
   self_attested: boolean;
+  verification_basis: "scan_observation" | "second_person" | "self_attested" | null;
+  verification_basis_zh: string | null;
 }
 
 export const TASK_STATUS_CLASS: Record<string, string> = {
@@ -99,7 +103,9 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
             className="row"
             onSubmit={(e) => {
               e.preventDefault();
-              void act(() => post(`/api/findings/${findingId}/task`, { owner_user_id: owner || null, due_date: due || null }));
+              void act(() =>
+                post(`/api/findings/${findingId}/task`, { owner_user_id: owner || null, due_date: due || null }),
+              );
             }}
           >
             <div>
@@ -158,7 +164,9 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
             value={t.owner?.id ?? ""}
             disabled={!write || busy || !OPEN.has(t.status)}
             onChange={(e) =>
-              void act(() => patch(`/api/tasks/${t.id}`, e.target.value ? { owner_user_id: e.target.value } : { clear_owner: true }))
+              void act(() =>
+                patch(`/api/tasks/${t.id}`, e.target.value ? { owner_user_id: e.target.value } : { clear_owner: true }),
+              )
             }
           >
             <option value="">（未指派）</option>
@@ -171,7 +179,12 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
         </div>
         <div style={{ maxWidth: 160 }}>
           <label htmlFor="t-prio">優先等級</label>
-          <select id="t-prio" value={t.priority} disabled={!write || busy || !OPEN.has(t.status)} onChange={(e) => void act(() => patch(`/api/tasks/${t.id}`, { priority: e.target.value }))}>
+          <select
+            id="t-prio"
+            value={t.priority}
+            disabled={!write || busy || !OPEN.has(t.status)}
+            onChange={(e) => void act(() => patch(`/api/tasks/${t.id}`, { priority: e.target.value }))}
+          >
             {["P1", "P2", "P3", "P4", "P5"].map((p) => (
               <option key={p}>{p}</option>
             ))}
@@ -184,10 +197,45 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
             type="date"
             value={t.due_date ?? ""}
             disabled={!write || busy || !OPEN.has(t.status)}
-            onChange={(e) => e.target.value && void act(() => patch(`/api/tasks/${t.id}`, { due_date: e.target.value }))}
+            onChange={(e) =>
+              e.target.value && void act(() => patch(`/api/tasks/${t.id}`, { due_date: e.target.value }))
+            }
           />
         </div>
       </div>
+      <div className="row">
+        <div>
+          <label htmlFor="t-vendor">負責廠商（外包，選填）</label>
+          <input
+            id="t-vendor"
+            key={`v-${t.external_owner ?? ""}`}
+            defaultValue={t.external_owner ?? ""}
+            maxLength={120}
+            placeholder="例如：某某資訊有限公司"
+            disabled={!write || busy || !OPEN.has(t.status)}
+            onBlur={(e) =>
+              e.target.value.trim() !== (t.external_owner ?? "") &&
+              void act(() => patch(`/api/tasks/${t.id}`, { external_owner: e.target.value }))
+            }
+          />
+        </div>
+        <div>
+          <label htmlFor="t-vendor-contact">廠商聯絡窗口</label>
+          <input
+            id="t-vendor-contact"
+            key={`c-${t.external_contact ?? ""}`}
+            defaultValue={t.external_contact ?? ""}
+            maxLength={120}
+            placeholder="公司信箱或客服電話（請勿填個人證號）"
+            disabled={!write || busy || !OPEN.has(t.status)}
+            onBlur={(e) =>
+              e.target.value.trim() !== (t.external_contact ?? "") &&
+              void act(() => patch(`/api/tasks/${t.id}`, { external_contact: e.target.value }))
+            }
+          />
+        </div>
+      </div>
+      {t.external_owner && <p className="hint">此項由外部廠商處理；會列入「外部曝險改善」報告的「請廠商回覆」清單。</p>}
 
       <h3 style={{ marginTop: 16 }}>
         處置步驟（{doneCount}/{t.steps.length}）
@@ -228,6 +276,12 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
       )}
       {t.verification_note && (
         <p className={t.status === "verification_failed" ? "form-error" : "form-ok"} data-testid="task-verification">
+          {t.verification_basis_zh && (
+            <>
+              <strong>{t.verification_basis_zh}</strong>
+              <br />
+            </>
+          )}
           {t.verification_note}
           {t.verified_by && `（${t.verified_by}${t.verified_at ? "，" + fmtTime(t.verified_at) : ""}）`}
           {t.verification_analysis_id && (
@@ -248,7 +302,11 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
       {write && (
         <div className="btn-row">
           {t.status === "todo" && (
-            <button className="btn ghost" disabled={busy} onClick={() => void act(() => patch(`/api/tasks/${t.id}`, { status: "in_progress" }))}>
+            <button
+              className="btn ghost"
+              disabled={busy}
+              onClick={() => void act(() => patch(`/api/tasks/${t.id}`, { status: "in_progress" }))}
+            >
               開始處理
             </button>
           )}
@@ -273,7 +331,11 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
             </>
           )}
           {admin && ["risk_accepted", "false_positive"].includes(t.status) && (
-            <button className="btn ghost" disabled={busy} onClick={() => void act(() => post(`/api/tasks/${t.id}/reopen`))}>
+            <button
+              className="btn ghost"
+              disabled={busy}
+              onClick={() => void act(() => post(`/api/tasks/${t.id}/reopen`))}
+            >
               重新開啟
             </button>
           )}
@@ -300,7 +362,14 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
                   ? "為什麼接受這個風險？"
                   : "為什麼判斷是誤報？"}
           </label>
-          <textarea id="t-note" style={{ minHeight: 80 }} value={note} onChange={(e) => setNote(e.target.value)} required minLength={2} />
+          <textarea
+            id="t-note"
+            style={{ minHeight: 80 }}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            required
+            minLength={2}
+          />
           {panel === "risk" && (
             <>
               <label htmlFor="t-until">重新檢視日期</label>
@@ -309,7 +378,8 @@ export default function RemediationCard({ findingId, onChange }: { findingId: st
           )}
           {panel === "confirm" && (
             <p className="hint">
-              確認者不能是處理人本人，會記錄為「人工確認，未經重新掃描驗證」。只有一位管理者的公司：提交後等 3 天，可由自己確認並具體說明，會標示「自我確認，未經獨立驗證」。
+              確認者不能是處理人本人，會記錄為「人工確認，未經重新掃描驗證」。只有一位管理者的公司：提交後等 3
+              天，可由自己確認並具體說明，會標示「自我確認，未經獨立驗證」。
             </p>
           )}
           <div className="btn-row">

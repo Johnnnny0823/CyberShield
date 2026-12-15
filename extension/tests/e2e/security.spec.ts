@@ -16,7 +16,13 @@ const EXT = path.resolve(__dirname, "../../dist-test");
 const TOKEN = "csdt_security_test";
 const DOMAINS = ["blocked-site.example", "listed-only.example"];
 const SHA = createHash("sha256").update(DOMAINS.join("\n")).digest("hex");
-const MODULES = { scamlens: true, privacy_shield: true, web_agent_shield: false, supply_chain: true, extension_guardian: false };
+const MODULES = {
+  scamlens: true,
+  privacy_shield: true,
+  web_agent_shield: false,
+  supply_chain: true,
+  extension_guardian: false,
+};
 
 let server: Server;
 let port = 0;
@@ -37,14 +43,25 @@ test.beforeAll(async () => {
       // a hostile or misconfigured server bouncing the credentialed request to another origin
       return void res.writeHead(302, { Location: `http://other.example:${port}/stolen` }).end();
     }
-    if (req.url === "/api/browser/events") return void res.writeHead(201, { "Content-Type": "application/json" }).end("{}");
+    if (req.url === "/api/browser/events")
+      return void res.writeHead(201, { "Content-Type": "application/json" }).end("{}");
     if (req.url === "/api/browser/intel-bundle") {
       if (mode === "hold304") {
         await new Promise<void>((r) => (release = r));
         return void res.writeHead(304).end();
       }
-      const b = JSON.stringify({ feed: "tw165", title: "t", source_url: "s", license: "l", retrieved_at: new Date().toISOString(),
-        latest_period: "11510", max_age_days: 45, count: DOMAINS.length, sha256: SHA, domains: DOMAINS });
+      const b = JSON.stringify({
+        feed: "tw165",
+        title: "t",
+        source_url: "s",
+        license: "l",
+        retrieved_at: new Date().toISOString(),
+        latest_period: "11510",
+        max_age_days: 45,
+        count: DOMAINS.length,
+        sha256: SHA,
+        domains: DOMAINS,
+      });
       return void res.writeHead(200, { "Content-Type": "application/json", ETag: `"${SHA}"` }).end(b);
     }
     const file = (req.url ?? "/").split("?")[0].replace(/^\//, "");
@@ -61,7 +78,11 @@ test.beforeAll(async () => {
   context = await chromium.launchPersistentContext(mkdtempSync(path.join(tmpdir(), "cs-sec-")), {
     channel: "chromium",
     headless: true,
-    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, "--host-resolver-rules=MAP *.example 127.0.0.1"],
+    args: [
+      `--disable-extensions-except=${EXT}`,
+      `--load-extension=${EXT}`,
+      "--host-resolver-rules=MAP *.example 127.0.0.1",
+    ],
   });
   sw = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
 });
@@ -94,7 +115,12 @@ async function aiPageWithContentScript(): Promise<{ page: Page; inCS: (expr: str
   const inCS = async (expr: string) => {
     const w = worlds.filter((c) => c.auxData?.type === "isolated" && c.name.includes("CyberShield")).pop();
     if (!w) throw new Error("content-script world not found");
-    const r = await cdp.send("Runtime.evaluate", { expression: expr, contextId: w.id, awaitPromise: true, returnByValue: true });
+    const r = await cdp.send("Runtime.evaluate", {
+      expression: expr,
+      contextId: w.id,
+      awaitPromise: true,
+      returnByValue: true,
+    });
     return r.result.value;
   };
   return { page, inCS };
@@ -111,8 +137,14 @@ test("SF-1: a content-script sender cannot use popup/options-only messages", asy
   }, `http://bank-a.example:${port}/benign.html`);
   const { page, inCS } = await aiPageWithContentScript();
   received.length = 0;
-  const report = (await inCS(`chrome.runtime.sendMessage({ type: "report-tab", tabId: ${tabId} })`)) as { ok?: boolean; error?: string };
-  const analyze = (await inCS(`chrome.runtime.sendMessage({ type: "analyze-active-tab" })`)) as { url?: string; error?: string };
+  const report = (await inCS(`chrome.runtime.sendMessage({ type: "report-tab", tabId: ${tabId} })`)) as {
+    ok?: boolean;
+    error?: string;
+  };
+  const analyze = (await inCS(`chrome.runtime.sendMessage({ type: "analyze-active-tab" })`)) as {
+    url?: string;
+    error?: string;
+  };
   const sync = (await inCS(`chrome.runtime.sendMessage({ type: "intel-sync" })`)) as { ok?: boolean; error?: string };
   expect(report.ok).not.toBe(true);
   expect(analyze.url).toBeUndefined();
@@ -128,7 +160,8 @@ test("SF-1/SF-5: privacy-event from the content script is schema-checked, attrib
   await configure({ modules: MODULES, autoReport: true, apiBase: api(), deviceToken: TOKEN });
   const { page, inCS } = await aiPageWithContentScript();
   received.length = 0;
-  const send = (m: object) => inCS(`chrome.runtime.sendMessage(${JSON.stringify({ type: "privacy-event", action: "masked-or-ignored", ...m })})`);
+  const send = (m: object) =>
+    inCS(`chrome.runtime.sendMessage(${JSON.stringify({ type: "privacy-event", action: "masked-or-ignored", ...m })})`);
   await send({ site: "forged.example", rules: ["PRIV-PII"], counts: { tw_national_id: 1 } });
   await expect.poll(() => events().length).toBe(1);
   expect(JSON.parse(events()[0].body).site).not.toBe("forged.example");
@@ -142,7 +175,10 @@ test("SF-1/SF-5: privacy-event from the content script is schema-checked, attrib
   expect(events()).toHaveLength(1);
   // module disabled: nothing is counted or reported even if an already-injected script keeps sending
   await sw.evaluate(async () => {
-    const cur = (await chrome.storage.local.get("settings")).settings as { modules: Record<string, boolean> } & Record<string, unknown>;
+    const cur = (await chrome.storage.local.get("settings")).settings as { modules: Record<string, boolean> } & Record<
+      string,
+      unknown
+    >;
     await chrome.storage.local.set({ settings: { ...cur, modules: { ...cur.modules, privacy_shield: false } } });
   });
   await send({ rules: ["PRIV-PII"], counts: { tw_national_id: 1 } });
@@ -154,7 +190,9 @@ test("SF-1/SF-5: privacy-event from the content script is schema-checked, attrib
 test("SF-2: the content-script context cannot read the device token or API settings", async () => {
   await configure({ modules: MODULES, autoReport: false, apiBase: api(), deviceToken: TOKEN });
   const { page, inCS } = await aiPageWithContentScript();
-  const seen = (await inCS(`chrome.storage.local.get("settings").then(s => JSON.stringify(s), e => "error:" + e.message)`)) as string;
+  const seen = (await inCS(
+    `chrome.storage.local.get("settings").then(s => JSON.stringify(s), e => "error:" + e.message)`,
+  )) as string;
   console.log("SF2_SEEN", seen);
   expect(seen).not.toContain(TOKEN);
   expect(seen).not.toContain("apiBase");
@@ -226,9 +264,17 @@ test("SF-3: a non-loopback http apiBase is refused before any request carries th
   await configure({ modules: MODULES, apiBase: `http://api.example:${port}`, deviceToken: TOKEN });
   received.length = 0;
   const r = await sw.evaluate(async () => {
-    const g = globalThis as unknown as { __csSyncIntel: () => Promise<{ ok: boolean }>; __csReport: (e: unknown) => Promise<{ ok: boolean }>;
-      __csBuildEvent: (m: string, s: string, f: { rule_id: string }[]) => unknown };
-    return [await g.__csSyncIntel(), await g.__csReport(g.__csBuildEvent("scamlens", "x.example", [{ rule_id: "URL-NO-TLS" }])).catch((e) => ({ ok: false, e: String(e) }))];
+    const g = globalThis as unknown as {
+      __csSyncIntel: () => Promise<{ ok: boolean }>;
+      __csReport: (e: unknown) => Promise<{ ok: boolean }>;
+      __csBuildEvent: (m: string, s: string, f: { rule_id: string }[]) => unknown;
+    };
+    return [
+      await g.__csSyncIntel(),
+      await g
+        .__csReport(g.__csBuildEvent("scamlens", "x.example", [{ rule_id: "URL-NO-TLS" }]))
+        .catch((e) => ({ ok: false, e: String(e) })),
+    ];
   });
   expect(r.map((x) => x.ok)).toEqual([false, false]);
   expect(received.filter((x) => x.auth.includes(TOKEN))).toHaveLength(0);
@@ -238,8 +284,11 @@ test("SF-3: credentialed requests do not follow redirects", async () => {
   await configure({ modules: MODULES, apiBase: `${api()}/redir`, deviceToken: TOKEN });
   received.length = 0;
   await sw.evaluate(async () => {
-    const g = globalThis as unknown as { __csSyncIntel: () => Promise<unknown>; __csReport: (e: unknown) => Promise<unknown>;
-      __csBuildEvent: (m: string, s: string, f: { rule_id: string }[]) => unknown };
+    const g = globalThis as unknown as {
+      __csSyncIntel: () => Promise<unknown>;
+      __csReport: (e: unknown) => Promise<unknown>;
+      __csBuildEvent: (m: string, s: string, f: { rule_id: string }[]) => unknown;
+    };
     await g.__csSyncIntel().catch(() => undefined);
     await g.__csReport(g.__csBuildEvent("scamlens", "x.example", [{ rule_id: "URL-NO-TLS" }])).catch(() => undefined);
   });
@@ -249,19 +298,29 @@ test("SF-3: credentialed requests do not follow redirects", async () => {
 test("SF-6: a 304 that completes after the user disabled blocking does not re-install rules", async () => {
   await configure({ modules: MODULES, apiBase: api(), deviceToken: TOKEN, intelBlock: true });
   mode = "ok";
-  const first = await sw.evaluate(() => (globalThis as unknown as { __csSyncIntel: () => Promise<{ ok: boolean }> }).__csSyncIntel());
+  const first = await sw.evaluate(() =>
+    (globalThis as unknown as { __csSyncIntel: () => Promise<{ ok: boolean }> }).__csSyncIntel(),
+  );
   expect(first.ok).toBe(true);
-  const rules = () => sw.evaluate(async () => (await chrome.declarativeNetRequest.getDynamicRules()).filter((r) => r.id >= 100000).length);
+  const rules = () =>
+    sw.evaluate(
+      async () => (await chrome.declarativeNetRequest.getDynamicRules()).filter((r) => r.id >= 100000).length,
+    );
   expect(await rules()).toBeGreaterThan(0);
   mode = "hold304";
   release = null;
   await sw.evaluate(() => {
-    (globalThis as unknown as Record<string, unknown>).__pending = (globalThis as unknown as { __csSyncIntel: () => Promise<unknown> }).__csSyncIntel();
+    (globalThis as unknown as Record<string, unknown>).__pending = (
+      globalThis as unknown as { __csSyncIntel: () => Promise<unknown> }
+    ).__csSyncIntel();
   });
   await expect.poll(() => release !== null).toBe(true); // the request is in flight
   // the user turns blocking off meanwhile (what options "save" does: store the setting, then re-align rules)
   await sw.evaluate(async () => {
-    const cur = (await chrome.storage.local.get("settings")).settings as { modules: Record<string, boolean> } & Record<string, unknown>;
+    const cur = (await chrome.storage.local.get("settings")).settings as { modules: Record<string, boolean> } & Record<
+      string,
+      unknown
+    >;
     await chrome.storage.local.set({ settings: { ...cur, intelBlock: false } });
     await (globalThis as unknown as { __csApplyBlocking: (on: boolean) => Promise<unknown> }).__csApplyBlocking(false);
   });

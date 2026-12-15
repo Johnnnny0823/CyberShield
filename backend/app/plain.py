@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Finding, RemediationTask
-from app.remediation import RESCANNABLE
+from app.remediation import RESCANNABLE, verification_basis
 
 ACTIVE = ("open", "needs_confirmation")
 SEV_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
@@ -148,13 +148,18 @@ def simple_summary(db: Session, tenant_id) -> dict:
             }
         )
     out.sort(key=lambda g: (SEV_ORDER.get(g["worst_severity"], 9), -g["high_count"], -g["count"]))
-    closed = db.scalars(select(RemediationTask.status).where(RemediationTask.tenant_id == tenant_id)).all()
+    tasks = db.scalars(select(RemediationTask).where(RemediationTask.tenant_id == tenant_id)).all()
+    closed = [t.status for t in tasks]
+    basis = [verification_basis(t) for t in tasks]
     return {
         "active_total": len(rows),
         "high_total": sum(f.severity in ("critical", "high") for f in rows),
         "groups": out,
         "tasks": {
             "verified": sum(s == "verified" for s in closed),
+            # V3.1 IR-02: a person's confirmation is not a scan observation; shown apart.
+            "verified_by_scan": basis.count("scan_observation"),
+            "confirmed_by_person": basis.count("second_person") + basis.count("self_attested"),
             "waiting_verification": sum(s == "fix_submitted" for s in closed),
             "in_progress": sum(s in ("todo", "in_progress", "verification_failed") for s in closed),
         },

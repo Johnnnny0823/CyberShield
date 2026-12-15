@@ -78,7 +78,10 @@ export function isStale(meta: Pick<IntelMeta, "retrieved_at" | "max_age_days">, 
 
 /** Host or any parent domain listed (same semantics as requestDomains). */
 export function matchHost(set: Set<string>, host: string): string | null {
-  const parts = host.toLowerCase().replace(/^www\./, "").split(".");
+  const parts = host
+    .toLowerCase()
+    .replace(/^www\./, "")
+    .split(".");
   for (let i = 0; i < parts.length - 1; i++) {
     const d = parts.slice(i).join(".");
     if (set.has(d)) return d;
@@ -97,13 +100,23 @@ export function describe(
   activeRules?: number,
 ): { level: "ok" | "warning" | "off"; message: string } {
   if (!blocking && activeRules) {
-    return { level: "warning", message: `165 涉詐網域情資：自動封鎖已關閉，但仍有 ${activeRules} 條封鎖規則存在。請到設定頁按「儲存」重新套用` };
+    return {
+      level: "warning",
+      message: `165 涉詐網域情資：自動封鎖已關閉，但仍有 ${activeRules} 條封鎖規則存在。請到設定頁按「儲存」重新套用`,
+    };
   }
   if (!meta) {
-    return { level: "off", message: `165 涉詐網域情資：尚未同步（需先用綁定碼連線 Dashboard）${blocking ? "；已勾選自動封鎖，但沒有清單可封鎖" : ""}` };
+    return {
+      level: "off",
+      message: `165 涉詐網域情資：尚未同步（需先用綁定碼連線 Dashboard）${blocking ? "；已勾選自動封鎖，但沒有清單可封鎖" : ""}`,
+    };
   }
   if (blocking && activeRules === 0 && meta.count > 0) {
-    return { level: "warning", message: "165 涉詐網域情資：已勾選自動封鎖，但目前沒有生效的封鎖規則（可能建立失敗）。請到設定頁按「立即同步情資」" };
+    return {
+      level: "warning",
+      message:
+        "165 涉詐網域情資：已勾選自動封鎖，但目前沒有生效的封鎖規則（可能建立失敗）。請到設定頁按「立即同步情資」",
+    };
   }
   const days = Math.floor((now - Date.parse(meta.synced_at)) / 86_400_000);
   const base = `165 涉詐網域情資：${meta.count.toLocaleString()} 個網域，資料至民國 ${meta.latest_period}，${days} 天前同步`;

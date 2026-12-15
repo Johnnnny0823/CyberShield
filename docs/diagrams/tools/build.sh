@@ -2,13 +2,13 @@
 # Rebuild all six diagrams. Run from the repo root in Git Bash (Windows) or any POSIX shell.
 #   ARCHIFY_DIR  path to the Archify skill (default ~/.claude/skills/archify; tt-a1i/archify v3.3.2 @ fe63737)
 #   OUT_DIR      scratch dir for Archify intermediates (default ../cs-scratch/archify-out, outside the repo)
-#   NODE_IMAGE   any local Linux image with Node >= 18 (default cybershield-frontend:0.1.0, built by this repo)
+#   NODE_IMAGE   any local Linux image with Node >= 18 (default node:22-alpine; the frontend image is nginx since ADR-046)
 # Why a container: Archify publishes files with hard links while the file is still open; Windows refuses that,
 # so Archify cannot write output on Windows (even its own demo fails). Linux in Docker works. --network none.
 set -e
 ARCHIFY_DIR=${ARCHIFY_DIR:-$HOME/.claude/skills/archify}
 OUT_DIR=${OUT_DIR:-$(cd .. && pwd)/cs-scratch/archify-out}
-NODE_IMAGE=${NODE_IMAGE:-cybershield-frontend:0.1.0}
+NODE_IMAGE=${NODE_IMAGE:-node:22-alpine}
 mkdir -p "$OUT_DIR"
 run() {
   MSYS_NO_PATHCONV=1 docker run --rm --network none --entrypoint sh \

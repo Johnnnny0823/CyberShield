@@ -15,12 +15,14 @@ from app.db import get_db
 from app.deps import Ctx, current_ctx, require_role, writer
 from app.models import Finding, Membership, RemediationTask, User, now
 from app.remediation import (
+    BASIS_ZH,
     CLOSED_STATES,
     attestation_evidence,
     default_steps,
     expire_risk_acceptances,
     method_for,
     priority_for,
+    verification_basis,
 )
 from app.routers.findings import get_finding
 
@@ -62,6 +64,8 @@ def task_dict(db: Session, t: RemediationTask, f: Finding | None = None) -> dict
             "recommendation": f.recommendation,
         },
         "owner": {"id": str(t.owner_user_id), "name": names.get(t.owner_user_id)} if t.owner_user_id else None,
+        "external_owner": t.external_owner or None,
+        "external_contact": t.external_contact or None,
         "priority": t.priority,
         "due_date": t.due_date.isoformat() if t.due_date else None,
         "overdue": bool(t.due_date and t.due_date < today and t.status not in CLOSED_STATES),
@@ -70,7 +74,9 @@ def task_dict(db: Session, t: RemediationTask, f: Finding | None = None) -> dict
         "status_zh": STATUS_ZH[t.status],
         "verification_method": t.verification_method,
         "verification_hint": (
-            "修正後對同一資產重新掃描，系統未再偵測到才會標記為已驗證。"
+            "修正後匯入同一工具的新 nmap 報告；只有報告明確回報此連接埠為 closed，才會標記為已驗證（filtered、無回應或未掃描都不算）。"
+            if t.verification_method == "rescan" and f.source_module == "exposure"
+            else "修正後對同一資產重新掃描，系統未再偵測到才會標記為已驗證。"
             if t.verification_method == "rescan"
             else "此類發現無法重新掃描；提交處置說明後，需由另一位管理者確認（人工確認，未經重新掃描驗證）。"
         ),
@@ -85,6 +91,8 @@ def task_dict(db: Session, t: RemediationTask, f: Finding | None = None) -> dict
         "risk_until": t.risk_until.isoformat() if t.risk_until else None,
         "risk_expiring_soon": bool(t.status == "risk_accepted" and t.risk_until and (t.risk_until - today).days <= 14),
         "self_attested": bool(t.self_attested),
+        "verification_basis": verification_basis(t),
+        "verification_basis_zh": BASIS_ZH.get(verification_basis(t) or "", None),
         "created_at": t.created_at.isoformat(),
         "updated_at": t.updated_at.isoformat(),
     }
@@ -105,6 +113,8 @@ def _audit(db, ctx, action, t, **details):
 class CreateIn(BaseModel):
     owner_user_id: uuid.UUID | None = None
     due_date: date | None = None
+    external_owner: str = Field(default="", max_length=120)
+    external_contact: str = Field(default="", max_length=120)
 
 
 @router.post("/findings/{finding_id}/task", status_code=201)
@@ -120,6 +130,7 @@ def create_task(finding_id: uuid.UUID, body: CreateIn, ctx: Ctx = Depends(writer
     t = RemediationTask(
         tenant_id=ctx.tenant_id, finding_id=f.id, owner_user_id=body.owner_user_id, priority=priority_for(f),
         due_date=body.due_date, steps=default_steps(f, method), verification_method=method, created_by=ctx.user.id,
+        external_owner=body.external_owner.strip(), external_contact=body.external_contact.strip(),
     )  # fmt: skip
     db.add(t)
     db.flush()
@@ -168,6 +179,8 @@ class UpdateIn(BaseModel):
     due_date: date | None = None
     steps: list[Step] | None = Field(default=None, max_length=20)
     status: Literal["todo", "in_progress"] | None = None  # verified/closed states are never set here
+    external_owner: str | None = Field(default=None, max_length=120)  # "" clears
+    external_contact: str | None = Field(default=None, max_length=120)
 
 
 @router.patch("/tasks/{task_id}")
@@ -182,6 +195,10 @@ def update_task(task_id: uuid.UUID, body: UpdateIn, ctx: Ctx = Depends(writer())
         t.owner_user_id, changes["owner"] = body.owner_user_id, str(body.owner_user_id)
     if body.clear_owner:
         t.owner_user_id, changes["owner"] = None, None
+    if body.external_owner is not None:
+        t.external_owner = changes["external_owner"] = body.external_owner.strip()
+    if body.external_contact is not None:
+        t.external_contact = changes["external_contact"] = body.external_contact.strip()
     if body.priority:
         t.priority, changes["priority"] = body.priority, body.priority
     if body.due_date:

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { useState } from "react";
 import { ApiError, post } from "@/lib/api";
 import { ErrorBox, Loading, PageHeader, SeverityBadge, useApi } from "./ui";
@@ -22,7 +22,13 @@ interface Simple {
   active_total: number;
   high_total: number;
   groups: Group[];
-  tasks: { verified: number; waiting_verification: number; in_progress: number };
+  tasks: {
+    verified: number;
+    verified_by_scan: number;
+    confirmed_by_person: number;
+    waiting_verification: number;
+    in_progress: number;
+  };
 }
 
 /** Simple mode: what are the risks, why they matter, what to do, how to confirm — in plain Traditional Chinese. */
@@ -70,7 +76,8 @@ export default function SimpleDashboard() {
         <div className="summary-chips">
           <span className="badge neutral">改善中 {data.tasks.in_progress}</span>
           <span className="badge warn">等待驗證 {data.tasks.waiting_verification}</span>
-          <span className="badge ok">已驗證改善 {data.tasks.verified}</span>
+          <span className="badge ok">掃描驗證 {data.tasks.verified_by_scan}</span>
+          <span className="badge neutral">人工確認（未經掃描驗證） {data.tasks.confirmed_by_person}</span>
           <Link href="/tasks" className="hint">
             查看改善任務 →
           </Link>
@@ -111,7 +118,13 @@ export default function SimpleDashboard() {
               {g.tasks.waiting_verification > 0 && `｜等待驗證 ${g.tasks.waiting_verification}`}
             </span>
             {g.tasks.none > 0 && (
-              <button type="button" className="btn small" disabled={busy === g.key} onClick={() => createTasks(g.key)} data-testid="group-create-tasks">
+              <button
+                type="button"
+                className="btn small ghost"
+                disabled={busy === g.key}
+                onClick={() => createTasks(g.key)}
+                data-testid="group-create-tasks"
+              >
                 {busy === g.key ? "建立中…" : `為這 ${g.tasks.none} 項建立改善任務`}
               </button>
             )}

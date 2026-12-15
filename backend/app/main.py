@@ -32,6 +32,7 @@ def create_app() -> FastAPI:
         findings,
         kb,
         onboarding,
+        reports,
         users,
     )
     from app.routers import settings as settings_router
@@ -53,6 +54,7 @@ def create_app() -> FastAPI:
         federation,
         tasks_router,
         onboarding,
+        reports,
     ):
         app.include_router(r.router)
 
